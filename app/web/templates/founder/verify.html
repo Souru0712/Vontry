@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Founder console</h1>
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+<div class="card" style="max-width:480px;">
+  <p style="margin:0 0 12px;">Enter a fresh code from your authenticator. The console stays open on this browser for 30 minutes.</p>
+  <form method="post" action="/founder/verify">{{ csrf_field(request) }}
+    <label class="small" for="code">Code</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+    <button class="btn" type="submit" style="margin-top:10px;">Open the console</button>
+  </form>
+</div>
+{% endblock %}

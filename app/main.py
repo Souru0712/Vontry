@@ -37,6 +37,7 @@ from app.web import (
     exceptions,
     exports,
     floor,
+    founder,
     health,
     item_import,
     locations,
@@ -65,6 +66,7 @@ from app.web import (
 from app.web import (
     settings as settings_page,
 )
+from app.web.body_limit import BodyLimit
 from app.web.csrf import CSRFProtect
 from app.web.headers import SecurityHeaders
 from app.web.templating import templates
@@ -99,6 +101,8 @@ app.add_middleware(
     https_only=settings.app_base_url.startswith("https"),
     same_site="lax",
 )
+# Outside the session and CSRF middleware, which read form bodies (C-76).
+app.add_middleware(BodyLimit)
 app.add_middleware(SecurityHeaders)
 # Added last, so it wraps everything else: every line of a request, including the security
 # headers' and the access line, carries its request id.
@@ -150,6 +154,7 @@ app.include_router(email_webhooks.router)
 app.include_router(billing.router)
 app.include_router(exports.router)
 app.include_router(deletion.router)
+app.include_router(founder.router)
 
 
 @app.exception_handler(NotEntitled)

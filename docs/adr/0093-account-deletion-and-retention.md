@@ -25,7 +25,9 @@ still points every user at a business, so a business row cannot simply be remove
   retention.py`), and schedules their deletion the same way, telling the Owners (PD-59).
   Subscribing again cancels a retention deletion; an Owner's own request stands.
 - **When due**, the `delete_business` job: cancels the Stripe subscription; revokes the POS
-  connection; deletes the business's invoice, import and export files; deletes every row
+  connection; deletes the business's files: those its rows name, then everything under its
+  folders (`<id>/` and `exports/<id>/`, `file_prefixes()`), so files no table names, such as item
+  import CSVs, go too (fixed 2026-11-29); deletes every row
   carrying its `tenant_id`, children before parents (`erase_business()` in
   `app/access/system.py`), with the sessions of its memberships and the accounts of people whose
   only business it was (SAAS-D-05); empties the business's own row as a tombstone (name

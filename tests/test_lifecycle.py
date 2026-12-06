@@ -54,6 +54,10 @@ OPEN_WHEN_READ_ONLY = {
     "/app/exports": "an export works in every state (SAAS-D-02)",
     "/app/settings/deletion": "deleting the business works in every state (SAAS-D-04)",
     "/app/settings/deletion/cancel": "keeping the business works in every state",
+    "/founder/verify": "the founder console acts for Vontry, not the business",
+    "/founder/tenants/{tenant_id}/jobs/{job_id}/retry": "the founder console acts for Vontry",
+    "/founder/tenants/{tenant_id}/support": "support access is read-only already",
+    "/founder/support/end": "leaving support access",
 }
 
 
@@ -229,6 +233,7 @@ def test_a_trial_nearly_over_is_billed_at_once(trialing):
 
 
 def test_a_read_only_business_still_reads_and_can_subscribe_again(trialing):
+    # AC-SAAS-05: resubscribe, nothing lost.
     """AC-SAAS-07 and SAAS-B-08: pages and billing work; a write is refused."""
     client, fake = trialing
     with SessionLocal() as db:

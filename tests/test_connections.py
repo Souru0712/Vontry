@@ -300,9 +300,7 @@ def test_a_token_with_nothing_to_refresh_it_is_used_until_it_expires(db, tenant,
 def test_ac_pos_09_a_revoked_authorization_is_marked_raised_and_emailed_to_the_owner(
     db, tenant, square, monkeypatch
 ):
-    manager = User(
-        tenant_id=tenant.id, email="m@rosewood.test", password_hash=hash_password("pw-long-1")
-    )
+    manager = User(email="m@rosewood.test", password_hash=hash_password("pw-long-1"))
     db.add(manager)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=manager.id, role="manager"))

@@ -32,7 +32,6 @@ from app.models import (
     Location,
     ProductionOrder,
     RecipeVersion,
-    StockItem,
 )
 from app.recipes import Owner, effective_version, recipe_of
 from app.transform.business_days import business_date
@@ -168,8 +167,8 @@ def record_run(
     else:
         actual = planned.expected_yield
     stock = db.scalars(
-        select_scoped(org, StockItem).where(
-            StockItem.location_id == place.id, StockItem.inventory_item_id == item.id
+        select_scoped(org, ItemLocation).where(
+            ItemLocation.location_id == place.id, ItemLocation.inventory_item_id == item.id
         )
     ).first()
     if stock is None:

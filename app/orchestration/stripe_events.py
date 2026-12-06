@@ -67,6 +67,29 @@ def _moment(value: Any) -> datetime | None:
         return None
 
 
+def _period(subscription: dict) -> tuple[datetime | None, datetime | None]:
+    """The billing period: on the subscription's item since Stripe API 2025-03-31, on the
+    subscription itself before (found in the T4.04 run)."""
+    items = ((subscription.get("items") or {}).get("data")) or []
+    item = items[0] if items else {}
+    start = subscription.get("current_period_start") or item.get("current_period_start")
+    end = subscription.get("current_period_end") or item.get("current_period_end")
+    return _moment(start), _moment(end)
+
+
+def _invoice_period(invoice: dict) -> tuple[datetime | None, datetime | None]:
+    """The period an invoice pays for, from its lines. The invoice's own period_start and
+    period_end are when it gathered items: for a subscription invoice, the moment it was made
+    (found in the T4.04 run)."""
+    lines = ((invoice.get("lines") or {}).get("data")) or []
+    periods = [line.get("period") or {} for line in lines]
+    dated = [period for period in periods if period.get("end")]
+    if not dated:
+        return None, None
+    latest = max(dated, key=lambda period: int(period["end"]))
+    return _moment(latest.get("start")), _moment(latest["end"])
+
+
 def _subscription_plan(db: Session, subscription: dict) -> str | None:
     """The catalogue plan whose provider price the subscription is for (E-03)."""
     items = ((subscription.get("items") or {}).get("data")) or []
@@ -122,8 +145,7 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
     """Bring the account in line with one Stripe subscription object."""
     status = STATUS_MAP.get(subscription.get("status") or "", SubscriptionStatus.EXPIRED)
     plan = _subscription_plan(db, subscription) or plan_of(tenant).code
-    period_start = _moment(subscription.get("current_period_start"))
-    period_end = _moment(subscription.get("current_period_end"))
+    period_start, period_end = _period(subscription)
 
     if status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
         start_subscription(
@@ -152,6 +174,12 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
         tenant.current_period_end = period_end or tenant.current_period_end
         end_subscription(db, tenant, status)
 
+    # Cancelled in the portal: paid to the end, then over. Stripe API 2025+ sets `cancel_at`;
+    # older versions `cancel_at_period_end`. Resuming clears both (found in the T4.04 run).
+    ends = _moment(subscription.get("cancel_at"))
+    if ends is None and subscription.get("cancel_at_period_end"):
+        ends = period_end
+    tenant.subscription_ends_at = ends if status not in ENDED else None
     if subscription.get("id"):
         tenant.stripe_subscription_id = subscription["id"]
     # The one item a plan is billed through, and how many units Stripe bills (T4.02).
@@ -174,6 +202,31 @@ def _plan_state(tenant: Tenant) -> dict:
     }
 
 
+ENDED = (SubscriptionStatus.CANCELED, SubscriptionStatus.PAUSED, SubscriptionStatus.EXPIRED)
+
+
+def _invoice_subscription(invoice: dict) -> str | None:
+    """The subscription an invoice bills: under `parent` since Stripe API 2025-03-31."""
+    named = invoice.get("subscription")
+    if not isinstance(named, str):
+        details = ((invoice.get("parent") or {}).get("subscription_details")) or {}
+        named = details.get("subscription")
+    return named if isinstance(named, str) else None
+
+
+def _invoice_ignored(tenant: Tenant, invoice: dict) -> str | None:
+    """Why an invoice event must not touch the account, if it must not. Stripe's last retry fails
+    in the same second it cancels, and its event may arrive after the cancellation: it must not
+    reopen a grace period (found in the T4.04 run). Only the subscription's own events end or
+    restart one."""
+    billed = _invoice_subscription(invoice)
+    if billed and tenant.stripe_subscription_id and billed != tenant.stripe_subscription_id:
+        return "another subscription's invoice"
+    if tenant.subscription_status in ENDED:
+        return "subscription ended"
+    return None
+
+
 def handle_event(db: Session, event: dict) -> dict:
     """Apply one Stripe event. Returns what was done, for the log and for the tests."""
     kind = event.get("type") or ""
@@ -189,9 +242,16 @@ def handle_event(db: Session, event: dict) -> dict:
     if _is_stale(tenant, event):
         log.info("dropped a stale stripe %s for tenant %s", kind, tenant.id)
         return {"ignored": "stale event", "tenant_id": tenant.id}
+    if kind.startswith("invoice."):
+        ignored = _invoice_ignored(tenant, payload)
+        if ignored:
+            log.info("dropped stripe %s for tenant %s: %s", kind, tenant.id, ignored)
+            return {"ignored": ignored, "tenant_id": tenant.id}
 
     result: dict = {"tenant_id": tenant.id, "event": kind}
     was = _plan_state(tenant)
+    # Whether this event says what the subscription now is; only those make older ones stale.
+    states_subscription = True
 
     if kind == "checkout.session.completed":
         # The session carries who they are; the subscription events carry what they bought.
@@ -200,10 +260,17 @@ def handle_event(db: Session, event: dict) -> dict:
         if isinstance(subscription, dict):
             result["status"] = apply_subscription(db, tenant, subscription)
         else:
+            states_subscription = False
+            # Stripe sends the session and the subscription's own events in the same second, in
+            # any order. When the subscription's event came first it said what it is (a trial,
+            # its period): the session knows less and leaves it (found in the T4.04 run).
+            applied = (
+                isinstance(subscription, str) and subscription == tenant.stripe_subscription_id
+            )
             if isinstance(subscription, str):
                 tenant.stripe_subscription_id = subscription
             plan = (payload.get("metadata") or {}).get("plan")
-            if plan and plan_by_code(db, plan) is not None:
+            if not applied and plan and plan_by_code(db, plan) is not None:
                 start_subscription(
                     db,
                     tenant,
@@ -211,14 +278,13 @@ def handle_event(db: Session, event: dict) -> dict:
                     subscription_id=tenant.stripe_subscription_id,
                     customer_id=tenant.stripe_customer_id,
                 )
-                result["status"] = SubscriptionStatus.ACTIVE.value
+            result["status"] = tenant.subscription_status.value
         log.info("tenant %s completed checkout", tenant.id)
 
     elif kind.startswith("customer.subscription."):
         if kind.endswith(".deleted"):
-            tenant.current_period_end = (
-                _moment(payload.get("current_period_end")) or tenant.current_period_end
-            )
+            tenant.current_period_end = _period(payload)[1] or tenant.current_period_end
+            tenant.subscription_ends_at = None
             end_subscription(db, tenant, SubscriptionStatus.CANCELED)
             result["status"] = SubscriptionStatus.CANCELED.value
         elif kind.endswith(".paused"):
@@ -240,10 +306,9 @@ def handle_event(db: Session, event: dict) -> dict:
         if tenant.subscription_status is SubscriptionStatus.PAST_DUE:
             tenant.subscription_status = SubscriptionStatus.ACTIVE
             tenant.past_due_since = None
-        tenant.current_period_start = (
-            _moment(payload.get("period_start")) or tenant.current_period_start
-        )
-        tenant.current_period_end = _moment(payload.get("period_end")) or tenant.current_period_end
+        period_start, period_end = _invoice_period(payload)
+        tenant.current_period_start = period_start or tenant.current_period_start
+        tenant.current_period_end = period_end or tenant.current_period_end
         result["status"] = tenant.subscription_status.value
 
     now = _plan_state(tenant)
@@ -259,7 +324,8 @@ def handle_event(db: Session, event: dict) -> dict:
             before=was,
             after=now,
         )
-    _mark_seen(tenant, event)
+    if states_subscription:
+        _mark_seen(tenant, event)
     db.flush()
     log.info("stripe %s applied to tenant %s: %s", kind, tenant.id, result.get("status"))
     return result

@@ -12,7 +12,7 @@ from app.access.permissions import role_permissions
 from app.batches import batch_view, date_stock
 from app.items import NewItem, create_item, update_item
 from app.ledger.posting import batch_remaining
-from app.models import AuditEvent, ExceptionRecord, StockItem, Tenant, WasteEvent
+from app.models import AuditEvent, ExceptionRecord, ItemLocation, Tenant, WasteEvent
 from app.orchestration.alerts import evaluate_and_store
 from app.products import NewVariation, create_product
 from app.recipes import NewLine, Owner, save_recipe
@@ -42,7 +42,9 @@ def shelf(db, tenant, location):
                 cost_per_unit="1",
             ),
         )
-        stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == item.id)).one()
+        stock = db.scalars(
+            select(ItemLocation).where(ItemLocation.inventory_item_id == item.id)
+        ).one()
         return item, stock
 
     db.commit()
@@ -148,6 +150,15 @@ def test_disposing_a_lot_from_the_queue_logs_it_as_waste(db, shelf):
 
     with TestClient(app) as client:
         client.post("/login", data={"email": "owner@rosewood.test", "password": "a-good-password"})
+        # T4.13: lots of two items dated the same day are told apart by their item.
+        _cheese, other = stocked("Cheese")
+        date_stock(db, org, other, Decimal(2), batch.expires_on)
+        db.commit()
+        queue = client.get("/app/expiring").text
+        dated = (TODAY - timedelta(days=2)).strftime("%d %b %Y")
+        for name in ("Ham", "Cheese"):
+            assert f'aria-label="Dispose of the {name} dated {dated}"' in queue
+            assert f'aria-label="Remove the date {dated} from {name}"' in queue
         done = client.post(f"/app/expiring/{batch.id}/dispose", follow_redirects=False)
         assert done.headers["location"] == "/app/expiring?disposed=1"
         empty = client.post(f"/app/expiring/{batch.id}/dispose", follow_redirects=False)

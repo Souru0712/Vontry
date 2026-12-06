@@ -18,9 +18,9 @@ from app.models import (
     InventoryItem,
     InventoryMovement,
     ItemCostHistory,
+    ItemLocation,
     Membership,
     StockBatch,
-    StockItem,
     User,
 )
 from app.production import record_run, void_run
@@ -37,9 +37,7 @@ LB = to_base("1", "lb").quantize(D("0.0001"))  # how the recipe stores its 1 lb
 
 
 def _person(db, tenant, role):
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password("x" * 12)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password("x" * 12))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))
@@ -182,7 +180,9 @@ def test_ac_prd_05_a_void_gives_everything_back_and_empties_the_batch(db, prep, 
 
 def test_ac_prd_06_inputs_come_from_the_soonest_expiring_batch(db, prep, location):
     _owner, staff, _manager, ginger, juice, _item = prep
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == ginger.id)).one()
+    stock = db.scalars(
+        select(ItemLocation).where(ItemLocation.inventory_item_id == ginger.id)
+    ).one()
     later = date_stock(db, staff, stock, to_base("3", "lb"), date.today() + timedelta(days=9))
     sooner = date_stock(db, staff, stock, to_base("3", "lb"), date.today() + timedelta(days=2))
     record_run(db, staff, location_id=location.id, inventory_item_id=juice.id, multiplier=D(2))

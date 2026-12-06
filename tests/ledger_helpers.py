@@ -1,8 +1,8 @@
 """Test stock that starts with a quantity starts with the ledger history the product gives it.
 
-Since T1.18 the posting service is the only writer of quantities and keeps stock_items.qty_base
-equal to the balance (ADR-0042). A fixture that builds a StockItem with qty_base=... by hand
-calls opened() so the balance and movements agree with it, as a new item's opening would.
+The posting service is the only writer of quantities, and screens read the balance (DM-16). A
+fixture that makes a setting with qty_base=... calls opened() so the ledger holds it, as a new
+item's opening would.
 """
 
 from datetime import UTC, datetime
@@ -10,10 +10,10 @@ from decimal import Decimal
 
 from app.access import OrgContext
 from app.ledger.posting import SYSTEM, post_opening
-from app.models import StockItem
+from app.models import ItemLocation
 
 
-def opened(db, *items: StockItem, at: datetime | None = None) -> None:
+def opened(db, *items, at: datetime | None = None, qty=None) -> None:
     """Post each row's quantity as its opening balance (once; a zero needs none), now or at
     `at` (a test whose counts happen at a fixed instant opens its stock before it)."""
     db.flush()
@@ -23,7 +23,12 @@ def opened(db, *items: StockItem, at: datetime | None = None) -> None:
             OrgContext.system(item.tenant_id),
             location_id=item.location_id,
             inventory_item_id=item.inventory_item_id,
-            qty_base=Decimal(item.qty_base or 0),
+            # A setting carries the quantity it was made with until it is opened.
+            qty_base=Decimal(
+                qty
+                if qty is not None
+                else getattr(item, "_opening_qty", None) or getattr(item, "qty_base", 0) or 0
+            ),
             source_type="test",
             source_id=str(item.id),
             occurred_at=at or datetime.now(UTC),
@@ -32,7 +37,7 @@ def opened(db, *items: StockItem, at: datetime | None = None) -> None:
     db.flush()
 
 
-def consumed_on(db, stock: StockItem, day, qty) -> None:
+def consumed_on(db, stock: ItemLocation, day, qty) -> None:
     """What sales took of the stock on a day, as sale consumption posts it: velocity reads use
     from the ledger (T2.15). The item is opened first if it is not yet."""
     from datetime import time
@@ -59,7 +64,7 @@ def consumed_on(db, stock: StockItem, day, qty) -> None:
     db.flush()
 
 
-def counted_to(db, stock: StockItem, qty, at: datetime | None = None) -> None:
+def counted_to(db, stock: ItemLocation, qty, at: datetime | None = None) -> None:
     """A count that finds the shelf holding qty (post them in time order: a count compares
     with the balance as it stands)."""
     from uuid import uuid4

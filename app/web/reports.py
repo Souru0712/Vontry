@@ -32,6 +32,7 @@ from app.reports import (
     days,
     expiry_report,
     margin_report,
+    period_ledger,
     receiving_report,
     sales_coverage_report,
     variance_report,
@@ -107,9 +108,15 @@ def reports_page(
     costs = _costs(org)
     places = list(db.scalars(select_scoped(org, Location).order_by(Location.id)))
     items = {i.id: i for i in db.scalars(select_scoped(org, InventoryItem))}
-    used = consumption_report(db, org, chosen, location_id=location, now=now)
-    counted = variance_report(db, org, chosen, location_id=location, now=now)
-    expired = expiry_report(db, org, chosen, location_id=location, now=now)
+    # Every section reads the same window of movements: once for the page (T4.14).
+    ledger = period_ledger(db, org, chosen, now, location)
+    used = consumption_report(db, org, chosen, location_id=location, now=now, ledger=ledger)
+    counted = variance_report(db, org, chosen, location_id=location, now=now, ledger=ledger)
+    expired = expiry_report(db, org, chosen, location_id=location, now=now, ledger=ledger)
+    sold = cost_of_sales_report(
+        db, org, chosen, location_id=location, now=now, ledger=ledger, used=used
+    )
+    usage = count_usage_report(db, org, chosen, location_id=location, now=now, ledger=ledger)
     margin_place, margins = margin_report(db, org, location_id=location) if costs else (None, [])
     coverage = sales_coverage_report(db, org, chosen, location_id=location, now=now)
     query: dict[str, object] = {"range": chosen.choice}
@@ -135,13 +142,11 @@ def reports_page(
             "interval_parts": INTERVAL_PARTS,
             "consumption": used,
             "consumption_rows": _by_name(used.rows, items),
-            "cost_of_sales": cost_of_sales_report(db, org, chosen, location_id=location, now=now),
+            "cost_of_sales": sold,
             "coverage": coverage,
             "sales_from": sales_from(coverage),
             "origin_labels": ORIGIN_LABELS,
-            "count_usage": _by_name(
-                count_usage_report(db, org, chosen, location_id=location, now=now), items
-            ),
+            "count_usage": _by_name(usage, items),
             "variance": counted,
             "variance_rows": _by_name(counted.rows, items),
             "expiry": expired,

@@ -10,7 +10,7 @@
 <h1>{{ view.stock.name }}</h1>
 <p class="muted">Batch at {{ view.location.name }}, {{ {"best_before": "best before", "use_by": "use by", "sell_by": "sell by"}.get(view.batch.date_type, "dated") }} {{ view.batch.expires_on.strftime("%d %b %Y") }}.
   {% if view.batch.lot_code %}Lot {{ view.batch.lot_code }}.{% endif %}
-  Received {{ view.batch.received_at.strftime("%d %b %Y") }}: {{ view.batch.received_qty_base|qty(unit) }}.</p>
+  Received {{ view.batch.received_at|local("%d %b %Y") }}: {{ view.batch.received_qty_base|qty(unit) }}.</p>
 
 {% if view.item_type == "prepared" %}
 <div class="card" style="border-style:dashed;">
@@ -44,7 +44,7 @@
   <tbody>
   {% for m in view.history %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ m.business_day.strftime("%d %b %Y") }}<div class="muted">{{ m.occurred_at.strftime("%H:%M") }} UTC</div></td>
+      <td class="small" style="white-space:nowrap;">{{ m.business_day.strftime("%d %b %Y") }}<div class="muted">{{ m.occurred_at|local("%H:%M %Z") }}</div></td>
       <td>{{ kind_labels.get(m.kind, m.kind) }}</td>
       <td class="small muted">{{ {"inferred": "Soonest first, by the ledger", "explicit": "Chosen"}.get(m.allocation_mode, "") }}</td>
       <td style="white-space:nowrap;">{{ "+" if m.qty_base > 0 else "" }}{{ m.qty_base|qty(unit) }}</td>

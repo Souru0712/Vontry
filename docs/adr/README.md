@@ -125,3 +125,14 @@ Task status and the record of work follow the roadmap's
 | [ADR-0091](0091-subscription-lifecycle-policies.md) | Subscription lifecycle policies as configuration; read-only refuses every write | C-44 | Proposed |
 | [ADR-0092](0092-full-data-export.md) | Full data export: a job writes a zip of every table and invoice file | SAAS-D-01 | Proposed |
 | [ADR-0093](0093-account-deletion-and-retention.md) | Account deletion and retention: a cancellable window, then a full erase | C-44 | Proposed |
+| [ADR-0094](0094-founder-console-and-support-access.md) | Founder console behind its own sign-in; support access read-only and time-boxed | SEC-19 | Proposed |
+| [ADR-0095](0095-integrity-metrics-and-founder-alerts.md) | Integrity metrics, founder alerts and the scheduler heartbeat | OBS-06 | Proposed |
+| [ADR-0096](0096-simulated-square-for-the-customer-demo.md) | A simulated Square for the customer demo, registered only by the demo | none | Accepted |
+| [ADR-0097](0097-load-test-scripts.md) | Load test scripts: seeded through the services, driven over HTTP, scored per PERF target | none | Proposed |
+| [ADR-0098](0098-browser-accessibility-check.md) | A real-browser accessibility check with Playwright and axe-core | none | Accepted |
+| [ADR-0099](0099-contract-migration-stock-items-removed.md) | The DM-16 contract: `stock_items` and `qty_base` removed, in five steps | none | Accepted |
+| [ADR-0100](0100-daily-movement-totals.md) | Daily movement totals, kept by the posting service, for reports over long periods | none | Accepted |
+| [ADR-0101](0101-photo-draft-pages-new-items-quantities.md) | The photo draft: several pages, new items from lines, invoiced, arrived and kept | none | Accepted |
+| [ADR-0102](0102-encryption-key-ring.md) | `ENCRYPTION_KEY` is a key ring, rotated without losing what it encrypts | none | Accepted |
+| [ADR-0103](0103-request-size-cap-and-upload-limits.md) | A request-size cap before the body is read, and uploads limited per business and address | none | Accepted |
+| [ADR-0104](0104-forgetting-a-person.md) | A person's own account is erased by a founder command; the business's records stay | none | Accepted |

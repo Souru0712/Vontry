@@ -42,6 +42,11 @@ exactly-once posting, and corrections that keep the original.
 - Reading invoice photos stops at `extraction_daily_cap` (40) per business in any 24 hours;
   beyond it the document waits for entry by hand, pointing to Deliveries (RCV-FR-14, S9).
 
+## Addendum (T4.18, 2026-12-04)
+
+- The photo draft takes several pages as one invoice, makes a new item from a line nothing
+  matched, and records invoiced, arrived and kept with their discrepancies: ADR-0101 (C-72).
+
 ## Consequences
 
 - Invoices keep their own receipt posting; their receivings are the record beside it (see the

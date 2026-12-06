@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/items/import">← Add items</a></p>
 <h1>Quick add</h1>
 <p class="small muted">One item per row; only the name is needed. Empty rows are skipped.</p>

@@ -25,8 +25,8 @@ from app.models import (
     ExceptionRecord,
     InventoryItem,
     InventoryMovement,
+    ItemLocation,
     StockBatch,
-    StockItem,
 )
 from app.orchestration.alerts import evaluate_and_store
 from app.orchestration.scanning import receive_scanned
@@ -103,7 +103,7 @@ def shelf(db, tenant, location):
             cost_per_unit="1",
         ),
     )
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == item.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == item.id)).one()
     db.commit()
     return org, item, stock
 
@@ -112,7 +112,7 @@ def _receive(db, org, stock, qty, expires_in, at):
     receive_scanned(db, org, stock, D(qty), expires_on=TODAY + timedelta(days=expires_in), now=at)
     return db.scalars(
         select(StockBatch)
-        .where(StockBatch.stock_item_id == stock.id)
+        .where(StockBatch.item_location_id == stock.item_location_id)
         .order_by(StockBatch.id.desc())
     ).first()
 
@@ -207,7 +207,7 @@ def test_dating_stock_on_the_shelf_and_removing_a_wrong_date_keep_every_batch(db
             quantity="20",
         ),
     )
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == item.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == item.id)).one()
     batch = date_stock(db, org, stock, D(8), TODAY + timedelta(days=3))
     assert _held_now(db, org, batch) == [D(8)]
     assert (balance(db, org, location.id, item.id), undated_stock(db, org, stock)) == (D(20), D(12))

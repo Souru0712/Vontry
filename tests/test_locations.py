@@ -12,8 +12,8 @@ from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import (
     AlertKind,
+    ItemLocation,
     Location,
-    StockItem,
     SubscriptionStatus,
     Tenant,
 )
@@ -88,7 +88,7 @@ def test_a_business_without_square_adds_a_location_then_its_stock(client):
     )
     assert created.status_code == 303
     with SessionLocal() as db:
-        assert db.scalars(select(StockItem)).one().location_id == location.id
+        assert db.scalars(select(ItemLocation)).one().location_id == location.id
 
 
 def test_the_item_form_says_to_add_a_location_first(client):
@@ -259,8 +259,8 @@ def test_a_business_profile_it_cannot_use_is_refused(client, form, error):
 # --- AC-ADM-01: "today" follows the location's clock --------------------------------------------
 
 
-def _dated_lot(db, tenant, location, expires_on: date) -> StockItem:
-    item = StockItem(
+def _dated_lot(db, tenant, location, expires_on: date) -> ItemLocation:
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug=f"milk-{location.id}",

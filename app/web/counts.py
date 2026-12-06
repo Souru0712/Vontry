@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.access import OrgContext, get_scoped, select_scoped, team
+from app.access import OrgContext, get_scoped, member_names, select_scoped
 from app.access.permissions import VIEW_COSTS
 from app.counts import NotFound, count_items, get_count, post_count, record_line, start_count
 from app.counts import summaries as count_summaries
@@ -124,7 +124,7 @@ def count_page(
                 )
             }
         )
-    people = {user.id: user.email for _membership, user in team(db, org)}
+    people = member_names(db, org)
     return templates.TemplateResponse(
         request,
         "app/count_session.html",

@@ -15,7 +15,7 @@ from app.access.permissions import role_permissions
 from app.daily_sales import save_day
 from app.items import NewItem, create_item
 from app.ledger.posting import post_transaction
-from app.models import StockItem
+from app.models import ItemLocation
 from app.products import NewVariation, create_product
 from app.receivings import add_line, post_receiving, start_receiving
 from app.recipes import NewLine, Owner, save_recipe
@@ -69,7 +69,7 @@ def shop(db, tenant, location):
             cost_per_unit="2",
         ),
     )
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == beans.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == beans.id)).one()
     today = business_date(datetime.now(UTC), location.timezone, location.business_day_cutoff_hour)
     db.commit()
     return org, beans, stock, today

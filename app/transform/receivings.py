@@ -33,12 +33,17 @@ class Discrepancies:
     def describe(self, unit: str) -> list[str]:
         found = []
         if self.short:
-            found.append(f"short {self.short.normalize()} {unit}".strip())
+            found.append(f"short {_plain(self.short)} {unit}".strip())
         if self.over:
-            found.append(f"over {self.over.normalize()} {unit}".strip())
+            found.append(f"over {_plain(self.over)} {unit}".strip())
         if self.rejected:
-            found.append(f"rejected {self.rejected.normalize()} {unit}".strip())
+            found.append(f"rejected {_plain(self.rejected)} {unit}".strip())
         return found
+
+
+def _plain(amount: Decimal) -> str:
+    """10, not 1E+1: normalize() alone writes round numbers as exponents."""
+    return format(amount.normalize(), "f")
 
 
 def check_quantities(

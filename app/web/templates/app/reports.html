@@ -139,7 +139,7 @@
 <div class="table-wrap">
 <table>
   <thead><tr><th>Posted</th><th>Supplier</th><th>Item</th><th>What happened</th></tr></thead>
-  <tbody>{% for s in receiving.shortfalls %}{% set i = items.get(s.item_id) %}<tr><td class="small">{{ s.posted_at.strftime("%d %b") }}</td><td class="small">{{ s.supplier or "No supplier" }}</td><td>{{ i.name if i else "item" }}</td><td class="small">{{ s.found.describe(s.unit)|join(", ") }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for s in receiving.shortfalls %}{% set i = items.get(s.item_id) %}<tr><td class="small">{{ s.posted_at|local("%d %b") }}</td><td class="small">{{ s.supplier or "No supplier" }}</td><td>{{ i.name if i else "item" }}</td><td class="small">{{ s.found.describe(s.unit)|join(", ") }}</td></tr>{% endfor %}</tbody>
 </table>
 </div>
 {% else %}<p class="muted">Every delivery posted in this period matched.</p>{% endif %}
@@ -149,7 +149,7 @@
 <div class="table-wrap">
 <table>
   <thead><tr><th>Paid on</th><th>Supplier</th><th>Item</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
-  <tbody>{% for c in receiving.changes %}{% set i = items.get(c.key[1]) %}<tr><td class="small">{{ c.at.strftime("%d %b") }}</td><td class="small">{{ receiving.suppliers.get(c.key[0], "") }}</td><td>{{ i.name if i else "item" }}</td><td class="small">{{ c.before_cents|unit_cost(i.display_unit if i else "each", currency) }}</td><td class="small">{{ c.after_cents|unit_cost(i.display_unit if i else "each", currency) }}</td><td class="small">{{ "+" if c.percent > 0 else "" }}{{ c.percent }} %</td></tr>{% endfor %}</tbody>
+  <tbody>{% for c in receiving.changes %}{% set i = items.get(c.key[1]) %}<tr><td class="small">{{ c.at|local("%d %b") }}</td><td class="small">{{ receiving.suppliers.get(c.key[0], "") }}</td><td>{{ i.name if i else "item" }}</td><td class="small">{{ c.before_cents|unit_cost(i.display_unit if i else "each", currency) }}</td><td class="small">{{ c.after_cents|unit_cost(i.display_unit if i else "each", currency) }}</td><td class="small">{{ "+" if c.percent > 0 else "" }}{{ c.percent }} %</td></tr>{% endfor %}</tbody>
 </table>
 </div>
 {% else %}<p class="muted">No supplier price changed in this period.</p>{% endif %}

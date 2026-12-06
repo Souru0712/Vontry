@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/suppliers">← Suppliers</a></p>
 <h1>{{ supplier.name }}{% if not supplier.is_active %} <span class="small muted">deactivated</span>{% endif %}</h1>
 {% set manage = can(request, "supplier.manage") %}
@@ -49,16 +49,16 @@
       {% if money %}<td class="small">{% if si.last_price_cents is not none %}{{ si.last_price_cents|money(currency) }}{% else %}—{% endif %}</td>{% endif %}
       <td>
         {% if manage %}
-        <details><summary class="small">Edit</summary>
+        <details><summary class="small" aria-label="Edit {{ item.name if item else 'this item' }}">Edit</summary>
         <form method="post" action="/app/suppliers/items/{{ si.id }}">{{ csrf_field(request) }}
           <div class="row">
-            <div class="field"><label>Unit</label><input name="purchase_unit" value="{{ si.purchase_unit }}"></div>
-            <div class="field"><label>Holds ({{ item.base_unit|unit if item else "" }})</label><input name="pack_quantity" value="{{ si.pack_size_base|num }}" inputmode="decimal"><input type="hidden" name="pack_unit" value="{{ item.base_unit if item else '' }}"></div>
-            {% if money %}<div class="field"><label>Price</label><input name="price" value="{{ '%.2f'|format(si.last_price_cents / 100) if si.last_price_cents is not none else '' }}" inputmode="decimal"></div>{% endif %}
+            <div class="field"><label>Unit <input name="purchase_unit" value="{{ si.purchase_unit }}"></label></div>
+            <div class="field"><label>Holds ({{ item.base_unit|unit if item else "" }}) <input name="pack_quantity" value="{{ si.pack_size_base|num }}" inputmode="decimal"></label><input type="hidden" name="pack_unit" value="{{ item.base_unit if item else '' }}"></div>
+            {% if money %}<div class="field"><label>Price <input name="price" value="{{ '%.2f'|format(si.last_price_cents / 100) if si.last_price_cents is not none else '' }}" inputmode="decimal"></label></div>{% endif %}
           </div>
           <div class="row">
-            <div class="field"><label>Their code</label><input name="code" value="{{ si.code or '' }}"></div>
-            <div class="field"><label>Their name</label><input name="name" value="{{ si.name or '' }}"></div>
+            <div class="field"><label>Their code <input name="code" value="{{ si.code or '' }}"></label></div>
+            <div class="field"><label>Their name <input name="name" value="{{ si.name or '' }}"></label></div>
           </div>
           <label class="small"><input type="checkbox" name="preferred" value="yes"{% if si.preferred %} checked{% endif %}> Preferred for this item</label>
           <label class="small"><input type="checkbox" name="active" value="yes"{% if si.is_active %} checked{% endif %}> Still bought</label>
@@ -100,7 +100,7 @@
 <div class="table-wrap">
 <table>
   <thead><tr><th>Received</th><th>Invoice</th>{% if money %}<th>Total</th>{% endif %}</tr></thead>
-  <tbody>{% for d in deliveries %}<tr><td class="small"><a href="/app/receiving/{{ d.id }}">{{ (d.applied_at or d.uploaded_at).strftime("%d %b %Y") }}</a></td><td class="small">{{ d.invoice_number or "" }}</td>{% if money %}<td class="small">{% if d.total_cents is not none %}{{ d.total_cents|money(d.currency) }}{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+  <tbody>{% for d in deliveries %}<tr><td class="small"><a href="/app/receiving/{{ d.id }}">{{ (d.applied_at or d.uploaded_at)|local("%d %b %Y") }}</a></td><td class="small">{{ d.invoice_number or "" }}</td>{% if money %}<td class="small">{% if d.total_cents is not none %}{{ d.total_cents|money(d.currency) }}{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
 </table>
 </div>
 {% endif %}

@@ -23,7 +23,7 @@ from app.ledger.posting import (
     reverse_transaction,
     reversed_by,
 )
-from app.models import InventoryTransaction, Location, StockItem, Tenant, TrackMode
+from app.models import InventoryTransaction, ItemLocation, Location, Tenant, TrackMode
 from app.transform.ledger import LedgerRuleError, Line
 from app.units import Dimension
 
@@ -35,8 +35,8 @@ postgres_only = pytest.mark.skipif(
 )
 
 
-def stock(db, location: Location, slug: str) -> StockItem:
-    row = StockItem(
+def stock(db, location: Location, slug: str) -> ItemLocation:
+    row = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=slug,
@@ -50,7 +50,7 @@ def stock(db, location: Location, slug: str) -> StockItem:
     return row
 
 
-def pair(item: StockItem) -> tuple[int, int]:
+def pair(item: ItemLocation) -> tuple[int, int]:
     return (item.location_id, item.inventory_item_id)
 
 

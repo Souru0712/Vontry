@@ -7,6 +7,7 @@ corrections recorded during review add up to.
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -54,6 +55,7 @@ def correction_stats(
             "by_field": {},
             "suppliers": [],
             "products": [],
+            "usage": _usage([]),
         }
 
     lines = list(
@@ -122,7 +124,36 @@ def correction_stats(
         "by_field": by_field,
         "suppliers": suppliers[:10],
         "products": products,
+        "usage": _usage(documents),
     }
+
+
+def _usage(documents: list[Document]) -> dict:
+    """Tokens per invoice the model read; the CLI turns them into money at the rates it is given."""
+    read = [json.loads(document.extract_usage) for document in documents if document.extract_usage]
+    input_tokens = sum(row.get("input_tokens", 0) for row in read)
+    output_tokens = sum(row.get("output_tokens", 0) for row in read)
+    return {
+        "documents": len(read),
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "input_per_document": round(input_tokens / len(read)) if read else None,
+        "output_per_document": round(output_tokens / len(read)) if read else None,
+        "per_document": [(row.get("input_tokens", 0), row.get("output_tokens", 0)) for row in read],
+    }
+
+
+def usage_cost_cents(
+    usage: dict, input_usd_per_mtok: float, output_usd_per_mtok: float
+) -> tuple[float, float] | None:
+    """Average and highest cost of one invoice in cents, at the model's rates per million tokens."""
+    if not usage["per_document"]:
+        return None
+    costs = [
+        (tokens_in * input_usd_per_mtok + tokens_out * output_usd_per_mtok) / 10_000
+        for tokens_in, tokens_out in usage["per_document"]
+    ]
+    return sum(costs) / len(costs), max(costs)
 
 
 def correction_summary(stats: dict) -> str:

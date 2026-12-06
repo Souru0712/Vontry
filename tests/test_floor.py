@@ -19,7 +19,6 @@ PASSWORD = "a-good-password"
 
 def _member(db, tenant, email, role):
     user = User(
-        tenant_id=tenant.id,
         email=email,
         password_hash=hash_password(PASSWORD),
         email_verified_at=datetime.now(UTC),

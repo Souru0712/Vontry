@@ -41,7 +41,7 @@ waste, use those instead. Now {{ place.stock.qty_base|qty(item.display_unit) }} 
   {% if may_override %}
   <div class="field">
     <label><input type="checkbox" name="override" value="yes"{% if values.override == "yes" %} checked{% endif %}> Allow it to take stock below zero</label>
-    <input name="override_reason" maxlength="300" placeholder="Why stock may go below zero" value="{{ values.override_reason or '' }}">
+    <input name="override_reason" maxlength="300" placeholder="Why stock may go below zero" aria-label="Why stock may go below zero" value="{{ values.override_reason or '' }}">
   </div>
   {% endif %}
   <button class="btn" type="submit">Post adjustment</button>

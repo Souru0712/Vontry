@@ -51,6 +51,11 @@ def stripe_client() -> Any:
     return stripe
 
 
+def plain(obj: Any) -> dict:
+    """A Stripe object as plain data: stripe-python 15+ objects are not dicts (T4.04 run)."""
+    return obj.to_dict() if hasattr(obj, "to_dict") else dict(obj)
+
+
 def offer(plan: BillingPlan) -> Offer:
     granted = plan.entitlement
     return Offer(
@@ -188,7 +193,7 @@ def sync(db: Session, org: OrgContext, reason: str = "locations") -> dict:
 
 
 def _first_item(stripe: Any, tenant: Tenant) -> str:
-    subscription = stripe.Subscription.retrieve(tenant.stripe_subscription_id)
+    subscription = plain(stripe.Subscription.retrieve(tenant.stripe_subscription_id))
     items = (subscription.get("items") or {}).get("data") or []
     if not items:
         raise BillingNotConfigured(f"subscription {tenant.stripe_subscription_id} has no item")
@@ -229,7 +234,7 @@ def set_price(db: Session, plan: BillingPlan, price_id: str) -> BillingPlan:
     The price must be active and recurring. New checkouts use it at once; subscriptions already
     on the old price keep it (E-08).
     """
-    price = stripe_client().Price.retrieve(price_id)
+    price = plain(stripe_client().Price.retrieve(price_id))
     recurring = price.get("recurring") or {}
     if not price.get("active") or not recurring.get("interval"):
         raise ValueError(f"{price_id} is not an active recurring price")

@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.access import OrgContext, get_scoped, members, select_scoped
 from app.access.permissions import VIEW_COSTS
@@ -91,7 +91,11 @@ def waste_page(
     ]
     sizes = [
         v
-        for v in db.scalars(select_scoped(org, ProductVariation).order_by(ProductVariation.id))
+        for v in db.scalars(
+            select_scoped(org, ProductVariation)
+            .order_by(ProductVariation.id)
+            .options(selectinload(ProductVariation.product))  # not one read per size (T4.14)
+        )
         if v.is_active and v.product.is_active
     ]
     sizes.sort(key=lambda v: (v.product.name, v.id))

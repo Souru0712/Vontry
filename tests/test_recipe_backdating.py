@@ -13,7 +13,7 @@ from app.daily_sales import save_day
 from app.items import NewItem, create_item
 from app.jobs import _handlers, drain
 from app.ledger.posting import balance
-from app.models import AuditEvent, StockItem
+from app.models import AuditEvent, ItemLocation
 from app.products import NewVariation, create_product
 from app.recipe_reprocess import apply, back_dated, preview, queue_apply
 from app.recipes import NewLine, Owner, save_recipe
@@ -125,7 +125,7 @@ def test_a_later_version_dated_back_keeps_counted_history(db, bar, location):
     org, juice, size = bar
     _recipe(db, org, size, juice, 200, from_the_start=True)
     _sold(db, org, location, size, TODAY - timedelta(days=5))  # 49,800 left
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == juice.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == juice.id)).one()
     counted_on = TODAY - timedelta(days=4)
     counted_to(db, stock, 49700, at=datetime.combine(counted_on, time(12), UTC))
     _sold(db, org, location, size, TODAY - timedelta(days=3))  # 49,500 left

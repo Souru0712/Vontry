@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Production</h1>
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/production?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
@@ -69,7 +69,7 @@
   {% for r in runs %}
     {% set thing = names.get(r.inventory_item_id) %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ r.occurred_at.strftime("%H:%M") }} UTC</td>
+      <td class="small" style="white-space:nowrap;">{{ r.occurred_at|local("%a %d %b %H:%M %Z") }}</td>
       <td>{{ thing.name if thing else "" }}</td>
       <td>{{ r.actual_yield_base|qty(thing.display_unit if thing else "") }}</td>
       <td class="small">{{ r.batch_code }}</td>
@@ -78,7 +78,7 @@
         {% elif r.recorded_at >= void_until or can(request, "production.void") %}
         <form method="post" action="/app/production/{{ r.id }}/void" class="inline-form">{{ csrf_field(request) }}
           {% if can(request, "production.void") %}<input name="reason" placeholder="Why void it" aria-label="Why void it" maxlength="300">{% endif %}
-          <button class="btn small secondary" type="submit">Void</button>
+          <button class="btn small secondary" type="submit" aria-label="Void the run of {{ thing.name if thing else 'this item' }} made {{ r.occurred_at|local('%d %b %H:%M') }}">Void</button>
         </form>
         {% endif %}
       </td>

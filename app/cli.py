@@ -26,12 +26,12 @@ from app.models import (
     BillingPlan,
     EmailSuppression,
     IdentifierType,
+    ItemLocation,
     Location,
     Membership,
     ProductIdentifier,
     ProductVariation,
     SoldItem,
-    StockItem,
     Tenant,
     TrackMode,
     User,
@@ -50,7 +50,11 @@ from app.orchestration.expiry_corpus import (
 from app.orchestration.expiry_corpus import (
     report as corpus_report,
 )
-from app.orchestration.extraction_quality import correction_stats, correction_summary
+from app.orchestration.extraction_quality import (
+    correction_stats,
+    correction_summary,
+    usage_cost_cents,
+)
 from app.orchestration.health import current as current_health
 from app.orchestration.health import record_snapshot
 from app.orchestration.receiving import parse_document
@@ -248,6 +252,42 @@ def cmd_reset_mfa(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_forget_person(args: argparse.Namespace) -> int:
+    """Erase a person's own account at their request (C-78). Support only, after confirming the
+    request came from the account's own address."""
+    from app.forget import ForgetRefused, forget_person
+
+    try:
+        with session_scope() as db:
+            done = forget_person(db, args.email)
+    except ForgetRefused as exc:
+        print(f"nothing changed: {exc}")
+        return 1
+    print(
+        f"user {done.user_id} erased; recorded in {done.businesses} businesses' history; "
+        f"{done.emails_redacted} sent emails no longer name the address"
+    )
+    return 0
+
+
+def cmd_rotate_encryption(_: argparse.Namespace) -> int:
+    """Re-encrypt every stored secret under ENCRYPTION_KEY's newest key (C-75), so the old key
+    can then be removed. All or nothing; safe to run again."""
+    from app.crypto import CryptoUnavailable, rotate_stored_secrets
+
+    try:
+        with session_scope() as db:
+            counts = rotate_stored_secrets(db)
+    except CryptoUnavailable as exc:
+        print(f"nothing changed: {exc}")
+        return 1
+    print(
+        f"re-encrypted {counts['pos_tokens']} POS tokens and "
+        f"{counts['two_step_secrets']} two-step sign-in secrets under the newest key"
+    )
+    return 0
+
+
 def cmd_plans(args: argparse.Namespace) -> int:
     """List the plan catalogue, or point a plan at a Stripe price (T4.02, ADR-0090)."""
     with session_scope() as db:
@@ -375,6 +415,16 @@ def cmd_extraction_quality(args: argparse.Namespace) -> int:
         print(f"  {supplier['supplier'][:30]:<30} {supplier['per_document']:>5} per invoice")
     for product in stats["products"]:
         print(f"  ! {product['name'][:40]:<40} corrected {product['corrections']} times")
+    usage = stats["usage"]
+    if usage["documents"]:
+        print(
+            f"  tokens per invoice     {usage['input_per_document']} in, "
+            f"{usage['output_per_document']} out ({usage['documents']} read by the model)"
+        )
+        if args.input_price is not None and args.output_price is not None:
+            cost = usage_cost_cents(usage, args.input_price, args.output_price)
+            if cost is not None:
+                print(f"  cost per invoice       {cost[0]:.2f}c on average, {cost[1]:.2f}c at most")
     return 0
 
 
@@ -419,7 +469,6 @@ def cmd_demo(args: argparse.Namespace) -> int:
         db.add(tenant)
         db.flush()
         owner = User(
-            tenant_id=tenant.id,
             email=args.email.lower(),
             password_hash=hash_password(args.password),
             email_verified_at=datetime.now(UTC),  # a demo has nobody to email
@@ -437,7 +486,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         db.add(location)
         db.flush()
 
-        stock: dict[str, StockItem] = {}
+        stock: dict[str, ItemLocation] = {}
         shelf: dict[str, Decimal] = {}
         item_ids: dict[str, int] = {}
         anchor = datetime.combine(today - timedelta(days=1), datetime.min.time(), UTC)
@@ -445,7 +494,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         start = datetime.combine(today - timedelta(days=args.days), datetime.min.time(), UTC)
         for name, category, dimension, unit, on_hand, reorder, par, cost, recv, pack in DEMO_STOCK:
             qty_base = to_base(on_hand, unit)
-            item = StockItem(
+            item = ItemLocation(
                 tenant_id=tenant.id,
                 location_id=location.id,
                 slug=name.lower().replace(" ", "-")[:160],
@@ -484,7 +533,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
                 db.add(
                     ProductIdentifier(
                         tenant_id=tenant.id,
-                        stock_item_id=item.id,
+                        item_location_id=item.item_location_id,
                         identifier_type=IdentifierType.UPC,
                         value=body + check_digit(body),
                         source="manual",
@@ -572,7 +621,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         pass
 
     with session_scope() as db:
-        stock = {name: db.get_one(StockItem, item_id) for name, item_id in stock_ids.items()}
+        stock = {name: db.get_one(ItemLocation, item_id) for name, item_id in stock_ids.items()}
         for name, share, days in DEMO_LOTS:
             item = stock[name]
             step = Decimal("1") if item.dimension is Dimension.COUNT else Decimal("0.0001")
@@ -580,10 +629,12 @@ def cmd_demo(args: argparse.Namespace) -> int:
             if lot_base <= 0:
                 # Random demo sales can empty an item; a lot of nothing is not a lot.
                 continue
+            if item.item_location is None:
+                raise RuntimeError(f"demo item {item.id} has no location setting")
             date_stock(
                 db,
                 OrgContext.system(tenant_id),
-                item,
+                item.item_location,
                 lot_base,
                 today + timedelta(days=days),
                 now=anchor,
@@ -649,6 +700,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--email", required=True)
     p.set_defaults(func=cmd_reset_mfa)
 
+    sub.add_parser(
+        "rotate-encryption", help="re-encrypt stored secrets under ENCRYPTION_KEY's newest key"
+    ).set_defaults(func=cmd_rotate_encryption)
+
+    p = sub.add_parser("forget-person", help="erase a person's own account at their request")
+    p.add_argument("--email", required=True)
+    p.set_defaults(func=cmd_forget_person)
+
     p = sub.add_parser("plans", help="see the plan catalogue, or set a plan's Stripe price")
     p.add_argument("--code", help="the plan to change, e.g. complete")
     p.add_argument("--price", help="the Stripe price id it sells at from now on")
@@ -683,6 +742,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("extraction-quality", help="how much of each invoice is corrected by hand")
     p.add_argument("--tenant", type=int, required=True)
     p.add_argument("--days", type=int, default=90)
+    # The model's published rates, given at the time: no vendor price is kept in the code.
+    p.add_argument("--input-price", type=float, help="USD per million input tokens")
+    p.add_argument("--output-price", type=float, help="USD per million output tokens")
     p.set_defaults(func=cmd_extraction_quality)
 
     p = sub.add_parser("expiry-corpus", help="score the date reader against real photographs")

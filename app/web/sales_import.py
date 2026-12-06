@@ -24,9 +24,11 @@ from app.sales_import import (
     upload,
 )
 from app.security import require_permission, require_tenant, require_user, require_writable
+from app.throttle import client_ip, upload_wait, wait_words
 from app.transform.imports import DATE_FORMATS, ColumnMap, ImportRuleError
 from app.transform.sales import ORIGIN_LABELS, SalesRuleError
 from app.web.flash import flash, pop_flash
+from app.web.inputs import upload_bytes
 from app.web.templating import templates
 
 router = APIRouter()
@@ -81,13 +83,17 @@ def upload_file(
     user: User = Depends(require_user),
     org: OrgContext = Depends(require_permission("sales.import")),
 ):
+    wait = upload_wait(db, org.tenant_id, client_ip(request))
+    if wait is not None:
+        flash(request, f"Not uploaded: {wait_words(wait)}.", "error")
+        return RedirectResponse(BASE, status_code=303)
     try:
         row = upload(
             db,
             org,
             location_id=location_id,
             filename=file.filename or "sales.csv",
-            content=file.file.read(),
+            content=upload_bytes(file),
             uploaded_by=user.id,
         )
     except NotFound as exc:

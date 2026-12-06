@@ -1,45 +1,99 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Terms of Service</h1>
-<p class="lede">Last updated: {{ "%s"|format("on first publication") }}. Draft for review &mdash; have a
-lawyer check this before you take money.</p>
+<p class="lede">Last updated {{ legal.updated }}. Draft for review &mdash; have a lawyer check this before
+you take money.</p>
 
 <div class="card small">
-  <h2 style="margin-top:0;">1. The service</h2>
-  <p>Vontry reads inventory, catalog and order data from your point-of-sale account, shows it
-  back to you, alerts you about low stock, and can write corrected counts back to that account when
-  you ask it to.</p>
+  <h2 style="margin-top:0;">1. Who these terms are between</h2>
+  <p>These terms are an agreement between the business that creates a Vontry workspace (&ldquo;you&rdquo;)
+  and {{ legal.company }}, which operates Vontry (&ldquo;we&rdquo;). Whoever creates the workspace
+  confirms they may bind the business. Vontry is for businesses in the United States; it is not for
+  personal or household use.</p>
 
-  <h2>2. Your account</h2>
-  <p>You are responsible for keeping your login credentials secret and for the actions taken under
-  your account. Tell us promptly if you believe your account has been used without permission.</p>
+  <h2>2. The service</h2>
+  <p>Vontry keeps your inventory from the sales, deliveries, counts and waste you record, and from
+  the orders in your point-of-sale account if you connect one. It reads your point-of-sale system
+  and never changes it. We may improve or change features over time; we will not remove the
+  ability to export your data.</p>
 
-  <h2>3. Your data</h2>
-  <p>Your business data remains yours. You grant us permission to process it solely to provide the
-  service. You can export it or ask us to delete it at any time.</p>
+  <h2>3. Your account and your team</h2>
+  <p>You decide who joins your workspace and what each person may do, and you are responsible for
+  what they do in it. Keep sign-in details secret, turn on two-step sign-in for the people who run
+  the account, and tell us promptly at
+  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a> if you believe your
+  account has been used without permission.</p>
 
-  <h2>4. Accuracy</h2>
-  <p>Quantities shown are calculated from the data your point-of-sale system provides, from documents
-  you upload, and from counts you enter. They are an aid to running your business, not a guarantee.
-  Verify before making purchasing decisions with material consequences.</p>
+  <h2>4. Trial, subscription and billing</h2>
+  <p>A new business starts with a {{ trial_days }}-day free trial, without a card. A subscription is
+  billed monthly in advance through our payment processor, at the price shown on the
+  <a href="/pricing">pricing page</a> when you subscribe; a plan billed per location is billed for
+  the locations it counts. Prices exclude any taxes that apply. We will tell you by email before a
+  price change takes effect, and it applies from your next billing period.</p>
 
-  <h2>5. Payment</h2>
-  <p>Subscriptions are billed monthly in advance and can be canceled at any time, effective at the end
-  of the current period. Setup fees are one-off and non-refundable once the work has been done.</p>
+  <h2>5. Cancelling, refunds and failed payments</h2>
+  <p>You can cancel at any time from your plan page; the subscription stays active to the end of
+  the period already paid, and is not renewed. Payments are not refunded, in whole or in part. If
+  a payment fails, the account keeps full access for {{ grace_days }} days while the card is
+  retried, then becomes read-only until it is paid; your data stays readable and can be exported.
+  A business that stays read-only for {{ retention_days }} days is deleted, after notice to its
+  Owners.</p>
 
-  <h2>6. Availability</h2>
+  <h2>6. Your data</h2>
+  <p>Your business data remains yours. You grant us permission to host and process it solely to
+  provide and support the service, with the services listed on our
+  <a href="/subprocessors">sub-processor list</a>. You can export it or delete it at any time; our
+  <a href="/privacy">privacy policy</a> says how we handle it. You are responsible for having the
+  right to put into Vontry what you put into it.</p>
+
+  <h2>7. Acceptable use</h2>
+  <p>Do not use Vontry to break the law; to store anything you have no right to; to probe, scan or
+  test its security without our written permission; to interfere with its operation or other
+  customers' use; to copy or resell it; or to reach it by automated means other than the
+  integrations it offers.</p>
+
+  <h2>8. Other services</h2>
+  <p>Your point-of-sale provider, our payment processor and the other services Vontry connects to
+  are run by others under their own terms. We are not responsible for their availability or for
+  what they do with data you give them directly.</p>
+
+  <h2>9. Accuracy</h2>
+  <p>Quantities shown are calculated from the data your point-of-sale system provides, from
+  documents you upload, and from counts you enter. They are an aid to running your business, not a
+  guarantee. Verify before making purchasing decisions with material consequences.</p>
+
+  <h2>10. Availability and support</h2>
   <p>We aim to keep the service available but do not promise uninterrupted access. Scheduled
-  maintenance will be announced where practical.</p>
+  maintenance will be announced where practical. Support is by email at
+  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
 
-  <h2>7. Liability</h2>
-  <p>To the extent permitted by law, our total liability is limited to the fees you paid in the three
-  months before the claim arose.</p>
+  <h2>11. No other promises</h2>
+  <p>Apart from what these terms say, the service is provided &ldquo;as is&rdquo; and &ldquo;as
+  available&rdquo;, and to the extent the law allows we disclaim all other warranties, including
+  merchantability, fitness for a particular purpose and non-infringement.</p>
 
-  <h2>8. Ending the agreement</h2>
-  <p>You may stop using the service at any time. We may suspend an account for non-payment or misuse,
-  with notice where reasonable.</p>
+  <h2>12. Limits on liability</h2>
+  <p>To the extent the law allows, neither of us is liable to the other for lost profits, lost
+  revenue, lost data or any indirect, incidental, special or consequential damages, and our total
+  liability for any claims about the service is limited to the fees you paid us in the
+  {{ legal.liability_months }} months before the claim arose.</p>
 
-  <h2>9. Contact</h2>
-  <p style="margin-bottom:0;">Questions: <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
+  <h2>13. Ending the agreement</h2>
+  <p>You may stop using the service at any time. We may suspend an account for non-payment or for a
+  serious breach of these terms, with notice where reasonable, and may end the agreement if the
+  breach is not fixed. Sections 6, 11, 12 and 15 continue after it ends.</p>
+
+  <h2>14. Changes to these terms</h2>
+  <p>We will tell you by email or in the app before a material change takes effect. Using the
+  service after it takes effect means you accept the change; if you do not, you can cancel.</p>
+
+  <h2>15. Governing law</h2>
+  <p>These terms are governed by the laws of the State of {{ legal.governing_law }}, without regard
+  to its conflict-of-laws rules. Any dispute is decided by the state or federal courts located in
+  {{ legal.venue }}, and both of us consent to their jurisdiction.</p>
+
+  <h2>16. Contact</h2>
+  <p style="margin-bottom:0;">{{ legal.company }}:
+  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
 </div>
 {% endblock %}

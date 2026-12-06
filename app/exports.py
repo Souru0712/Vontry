@@ -33,6 +33,7 @@ from app.jobs import enqueue
 from app.models import DataExport, Document, Tenant
 from app.notify.email import render_pair, send_email
 from app.storage import StorageError, get_storage
+from app.zones import business_zone
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +53,6 @@ TABLES: tuple[str, ...] = (
     "item_unit_conversions",
     "item_packages",
     "product_identifiers",
-    "stock_items",
     "suppliers",
     "supplier_items",
     "products",
@@ -69,6 +69,7 @@ TABLES: tuple[str, ...] = (
     "inventory_transactions",
     "inventory_movements",
     "stock_balances",
+    "movement_days",
     "stock_batches",
     "item_cost_history",
     "inventory_adjustments",
@@ -76,6 +77,7 @@ TABLES: tuple[str, ...] = (
     "receiving_lines",
     "documents",
     "document_lines",
+    "document_pages",
     "waste_reasons",
     "waste_events",
     "waste_lines",
@@ -206,13 +208,19 @@ def build(db: Session, org: OrgContext, export_id: int) -> DataExport | None:
             archive.writestr(f"{name}.csv", text)
             counts.append(f"  {name}.csv: {count} row{'' if count == 1 else 's'}")
         for document in db.scalars(select_scoped(org, Document).order_by(Document.id)):
-            extension = EXTENSIONS.get(document.content_type, "")
-            try:
-                archive.writestr(
-                    f"invoices/{document.id}{extension}", storage.get(document.storage_key)
-                )
-            except StorageError:
-                missing.append(f"  invoices/{document.id}{extension}")
+            if document.photo_deleted_at is not None:
+                continue
+            # Page one keeps its old name; a several-page invoice's others follow it (T4.18).
+            pages = [(document.storage_key, document.content_type, "")] + [
+                (page.storage_key, page.content_type, f"-{page.page_no}")
+                for page in document.more_pages
+            ]
+            for key, content_type, suffix in pages:
+                name = f"invoices/{document.id}{suffix}{EXTENSIONS.get(content_type, '')}"
+                try:
+                    archive.writestr(name, storage.get(key))
+                except StorageError:
+                    missing.append(f"  {name}")
         archive.writestr("README.txt", _readme(tenant, now, row.with_costs, counts, missing))
     data = buffer.getvalue()
     key = f"exports/{row.tenant_id}/{row.id}.zip"
@@ -240,6 +248,8 @@ def _readme(
         "",
         "One CSV per table, with every row of your business's records; invoice files under",
         "invoices/, named by their id in documents.csv. Times are UTC.",
+        "Invoice photos are kept until the delivery is received plus 7 days, so older ones are",
+        "not included; what was read from them is in document_lines.csv.",
     ]
     if not with_costs:
         lines.append(
@@ -259,6 +269,7 @@ def _tell(db: Session, org: OrgContext, row: DataExport) -> None:
         "email/data_export",
         link=f"{get_settings().app_base_url}/app/exports",
         expires_at=row.expires_at,
+        tz=business_zone(db, org),
     )
     send_email(
         db,

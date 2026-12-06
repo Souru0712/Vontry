@@ -274,13 +274,30 @@ def floor_person(request: Request, db: Session, membership: Membership) -> int |
 
 def require_org(
     request: Request,
-    membership: Membership = Depends(require_membership),
+    user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> OrgContext:
     """The member's scope; every product query in the request runs in it (C-33). On a shared
     floor device the person picked is who the records name; the device's account keeps its own
-    permissions, and its own session (PD-14)."""
+    permissions, and its own session (PD-14). A founder inside a business as support acts in
+    that business, read-only, until the support access ends (T4.07, SAAS-T-10)."""
+    from app.support import active_support, support_context
+    from app.zones import business_zone
+
+    support = active_support(db, request.state.auth_session, user)
+    if support is not None:
+        org = support_context(support, user)
+        request.state.support = support
+        request.state.businesses = []
+        request.state.permissions = org.permissions
+        request.state.mfa_prompt = False
+        request.state.tz = business_zone(db, org)
+        bind(tenant_id=support.tenant_id)
+        return org
+    membership = require_membership(request, user, db)
     org = OrgContext.for_membership(membership, member_permissions(db, membership))
+    # Templates show instants in the business's own zone (C-57).
+    request.state.tz = business_zone(db, org)
     picked = floor_person(request, db, membership)
     return replace(org, user_id=picked) if picked is not None else org
 

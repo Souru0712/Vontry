@@ -14,9 +14,9 @@ from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import (
     HealthSnapshot,
+    ItemLocation,
     Location,
     SoldItem,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -25,13 +25,14 @@ from app.orchestration.views import expiry_positions
 from app.units import Dimension
 from app.web.dashboard import _expiry_summary
 from tests.batch_helpers import dated
+from tests.ledger_helpers import counted_to, opened
 from tests.sales_helpers import sold_on
 
 NOW = datetime(2026, 9, 14, 8, 0, tzinfo=UTC)
 TODAY = NOW.date()
 
 
-def stock(db, tenant, location, slug, **overrides) -> StockItem:
+def stock(db, tenant, location, slug, **overrides) -> ItemLocation:
     defaults = dict(
         tenant_id=tenant.id,
         location_id=location.id,
@@ -46,8 +47,9 @@ def stock(db, tenant, location, slug, **overrides) -> StockItem:
         cost_per_base_cents=Decimal("100"),
         lead_time_days=3,
     )
-    item = StockItem(**{**defaults, **overrides})
+    item = ItemLocation(**{**defaults, **overrides})
     db.add(item)
+    opened(db, item)  # the screens read the ledger (DM-16 step 4)
     db.flush()
     return item
 
@@ -133,7 +135,7 @@ def test_the_next_day_explains_why_the_score_moved(db, tenant, location):
 
     yesterday = NOW - timedelta(days=1)
     record_snapshot(db, OrgContext.system(tenant.id), now=yesterday)
-    coke.qty_base = Decimal("300")  # the delivery arrived overnight
+    counted_to(db, coke, Decimal("300"))  # the delivery arrived overnight
     db.commit()
 
     report = current(db, OrgContext.system(tenant.id), now=NOW).report
@@ -240,9 +242,10 @@ def workspace(client, name="Rosewood", email="o@rosewood.test", items=()) -> int
         )
         db.add(location)
         db.flush()
+        made = []
         for spec in items:
-            db.add(
-                StockItem(
+            made.append(
+                ItemLocation(
                     tenant_id=tenant.id,
                     location_id=location.id,
                     dimension=Dimension.COUNT,
@@ -253,6 +256,9 @@ def workspace(client, name="Rosewood", email="o@rosewood.test", items=()) -> int
                     **spec,
                 )
             )
+        db.add_all(made)
+        db.commit()
+        opened(db, *made)  # the screens read the ledger (DM-16 step 4)
         db.commit()
         return tenant.id
 

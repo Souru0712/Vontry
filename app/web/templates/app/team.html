@@ -15,7 +15,7 @@
   {% if all_locations %}All locations{% else %}{% for link in links %}{{ location_names.get(link.location_id, "Archived location") }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
 {% endmacro %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 
 <h1>Team</h1>
 <p class="lede">Invite the people who work here. Each person gets a role, which decides what they
@@ -90,7 +90,7 @@ can see and change, and the locations they work at.</p>
       <td class="small">{{ scope_text(invitation.all_locations, invitation.locations) }}</td>
       <td>
         {% if status == "pending" %}<span class="pill ok">pending</span>
-          <div class="small muted">until {{ invitation.expires_at.strftime("%b %d") }}</div>
+          <div class="small muted">until {{ invitation.expires_at|local("%b %d") }}</div>
         {% else %}<span class="pill expired">expired</span>{% endif %}
       </td>
       <td>

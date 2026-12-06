@@ -19,6 +19,7 @@ from app.audit import changes, record_audit
 from app.billing import queue as queue_billing
 from app.db import get_db
 from app.entitlements import location_allowance
+from app.ledger.daily import rebuild as rebuild_days
 from app.models import Location, Tenant
 from app.security import require_permission, require_tenant, require_writable
 from app.throttle import client_ip
@@ -278,6 +279,10 @@ def save_location(
     for key, value in values.items():
         setattr(location, key, value)
     before, after = changes(was, _values(location))
+    if {"timezone", "business_day_cutoff_hour"} & set(after):
+        # Its business days moved: the daily movement totals follow them (ADR-0100).
+        db.flush()
+        rebuild_days(db, org, [location.id])
     if after:
         record_audit(
             db,

@@ -11,10 +11,11 @@ from app.access import OrgContext, members
 from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import (
+    InventoryItem,
+    ItemLocation,
     Location,
     Membership,
     MembershipLocation,
-    StockItem,
     Tenant,
     User,
 )
@@ -32,7 +33,7 @@ def _business_with_item(db, name: str, item: str) -> Tenant:
     db.add(location)
     db.flush()
     db.add(
-        StockItem(
+        ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug=item.lower().replace(" ", "-"),
@@ -71,7 +72,7 @@ def two_businesses():
             db.add(location)
             db.flush()
             db.add(
-                StockItem(
+                ItemLocation(
                     tenant_id=rosewood.id,
                     location_id=location.id,
                     slug="rosewood-beans",
@@ -177,7 +178,11 @@ def test_writes_land_in_the_selected_business(two_businesses):
         },
     )
     with SessionLocal() as db:
-        made = db.scalars(select(StockItem).where(StockItem.name == "Oat milk")).one()
+        made = db.scalars(
+            select(ItemLocation)
+            .join(InventoryItem, InventoryItem.id == ItemLocation.inventory_item_id)
+            .where(InventoryItem.name == "Oat milk")
+        ).one()
         assert made.tenant_id == ids["juniper"]
 
 
@@ -185,9 +190,7 @@ def test_a_business_the_person_does_not_belong_to_cannot_be_chosen(two_businesse
     client, ids = two_businesses
     with SessionLocal() as db:
         stranger = _business_with_item(db, "Stranger", "Stranger stock")
-        their_owner = User(
-            tenant_id=stranger.id, email="x@stranger.test", password_hash=hash_password("p" * 10)
-        )
+        their_owner = User(email="x@stranger.test", password_hash=hash_password("p" * 10))
         db.add(their_owner)
         db.flush()
         theirs = Membership(tenant_id=stranger.id, user_id=their_owner.id, role="owner")
@@ -261,7 +264,7 @@ def test_alerts_and_reports_go_to_the_business_members(db, tenant):
     db.add(other)
     db.flush()
     db.add(Membership(tenant_id=other.id, user_id=owner.id, role="manager"))
-    leaver = User(tenant_id=other.id, email="gone@second.test", password_hash="x")
+    leaver = User(email="gone@second.test", password_hash="x")
     db.add(leaver)
     db.flush()
     db.add(Membership(tenant_id=other.id, user_id=leaver.id, role="employee", status="revoked"))

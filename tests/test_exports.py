@@ -18,7 +18,7 @@ from app.access.system import expired_exports
 from app.db import SessionLocal
 from app.exports import TABLES, ExportRefused, build, expire, request_export
 from app.jobs import _handlers, drain
-from app.models import DataExport, EmailLog, Location, SubscriptionStatus, Tenant, User
+from app.models import DataExport, EmailLog, Location, Membership, SubscriptionStatus, Tenant, User
 from app.storage import StorageError, get_storage
 from tests.test_audit import corner, member  # noqa: F401  (the fixture, by name)
 from tests.test_isolation import A_CODE, _business
@@ -48,7 +48,11 @@ def _rows(archive: zipfile.ZipFile, name: str) -> list[dict]:
 def shop(db, tenant):
     """A business with one of everything, as the isolation suite builds it."""
     ids = _business(db, tenant.id, "Rosewood", A_CODE)
-    owner = db.scalars(select(User).where(User.tenant_id == tenant.id)).first()
+    owner = db.scalars(
+        select(User)
+        .join(Membership, Membership.user_id == User.id)
+        .where(Membership.tenant_id == tenant.id)
+    ).first()
     db.commit()
     org = OrgContext(tenant_id=tenant.id, user_id=owner.id, permissions=role_permissions("owner"))
     return org, owner, ids
@@ -104,8 +108,10 @@ def test_someone_without_costs_gets_no_money_columns(db, shop):
         permissions=role_permissions("owner") - {VIEW_COSTS},
     )
     archive = _export(db, org, owner)
-    header = archive.read("stock_items.csv").decode("utf-8").splitlines()[0]
-    assert "cost_per_base_cents" not in header and "name" in header
+    # Stock is held on the location settings since DM-16; their cost and price are money.
+    header = archive.read("item_locations.csv").decode("utf-8").splitlines()[0]
+    assert "cost_per_base_cents" not in header and "retail_per_base_cents" not in header
+    assert "reorder_point_base" in header
     assert "Costs, prices and values are left out" in archive.read("README.txt").decode()
 
 

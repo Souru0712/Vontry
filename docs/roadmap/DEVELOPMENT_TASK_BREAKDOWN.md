@@ -44,7 +44,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T0.06 | Security quick fixes (S3, S10, S11, S12) | P0 | S | M0 | T0.01 | Completed (2026-11-05; probe R7 retired) |
 | T0.07 | Async correctness (C8) | P0 | S | M0 | T0.01 | Completed (2026-11-05; no async routes, 60 s Anthropic timeout) |
 | T0.08 | Disable Square write-back; no swallowed failures (C-34, C4) | P0 | S | M0 | T0.01 | Completed (2026-11-05; write-back only, Square count overwrite left to T1.18 by the owner) |
-| T0.09 | Staging environment on the chosen host | P1 | M | M0 | T0.02, ID-02 | Deferred (C-49, C-52: T3.11 ran on this computer through a tunnel; staging is mandatory before production and validates the C-52 list; render.yaml on main, Blueprint and C-48 photo storage to do) |
+| T0.09 | Staging environment on the chosen host | P1 | M | M0 | T0.02, ID-02 | Deferred (C-49, C-52: T3.11 ran on this computer through a tunnel; staging is mandatory before production and validates the C-52 list; render.yaml on main; C-48's file store built 2026-11-27 (ADR-0024), Blueprint and checks to do) |
 | T0.10 | Structured logs and request ids | P1 | S | M0 | T0.01 | Completed (2026-11-06; JSON logs with request, tenant and user ids) |
 | T0.11 | Governance scaffolding (ADRs, status tracking) | P1 | S | M0 | — | Completed (2026-11-06; one ADR per approved ID, enforced by the docs checker) |
 | T1.01 | Schema hygiene: timestamptz, constraints, delete rules | P0 | M | M1 | T0.02, T0.05 | Completed (2026-11-06; DM-2 applied, probe PA5 retired) |
@@ -109,20 +109,21 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T4.01 | Plan and entitlement data model (C-41) | P1 | M | M6 | T1.06 | Completed (2026-11-26; plans and entitlements tables, Complete and Standalone seeded, every business on Complete (DM-15); allows() reads the plan's entitlements, core never gated; invoice cap is a plan limit; PA2 retired; PD-56 proposed) |
 | T4.02 | Stripe catalogue and per-location billing | P1 | M | M6 | T4.01 | Completed (2026-11-27; Complete billed per POS-connected location, Standalone per business; a cutover moves the plan to the narrowest that fits, prorated by Stripe; prices set by CLI from Stripe; pricing page from the catalogue; PD-57 proposed; AC-SAAS-11's manual half is T4.04) |
 | T4.03 | Subscription lifecycle policies | P1 | S | M6 | T4.02, ID-14 | Completed (2026-11-27; trial and grace days as configuration (30, 7); paying mid-trial keeps its days; Stripe unpaid read-only; every write route guarded or listed with a reason, six guarded; AC-SAAS-07) |
-| T4.04 | Stripe test-mode lifecycle run | P1 | S | M6 | T4.03, T0.09 | Not started |
+| T4.04 | Stripe test-mode lifecycle run | P1 | S | M6 | T4.03, T0.09 | Completed (2026-11-27; run locally against the Stripe sandbox with `stripe listen` and a test clock, AC-SAAS-05 and -06 passing; the Customer Portal's switch and cancellation too; seven defects found and fixed on the branch; repeated on staging before production, C-52) |
 | T4.05 | Full data export | P1 | M | M6 | T2.17 | Completed (2026-11-27; a job writes one CSV per business table and every invoice file into a zip; asker-only download for 3 days, then deleted; works read-only; secrets never, money only with costs; AC-ADM-03; PD-58 proposed) |
 | T4.06 | Account deletion and retention | P1 | M | M6 | T4.05 | Completed (2026-11-27; Owner request with password, 7-day cancellable window, banner; retention sweep after 90 days read-only; the due job cancels Stripe, revokes the POS, deletes files and every business row and its sole members, keeps a tombstone, confirms; AC-ADM-05; PD-59 proposed) |
-| T4.07 | Founder console and audited support access | P1 | M | M6 | T1.12, T1.20 | Not started |
+| T4.07 | Founder console and audited support access | P1 | M | M6 | T1.12, T1.20 | Completed (2026-11-27; FOUNDER_EMAILS with two-step sign-in and a fresh code per session; find a business, its health, retry dead jobs; read-only support access with a reason, 5-60 min, in the business's history as support, ending by itself; PD-60 proposed) |
 | T4.08 | Plan and entitlements view | P1 | S | M6 | T4.01 | Completed (2026-11-27; /app/subscription: plan, status, billed or would-be quantity, what it includes, locations and invoices read against the limits, portal; `subscription.view` for Owners and Administrators) |
-| T4.09 | Production environment, backups, email | P1 | M | M6 | T0.09 | Not started |
-| T4.10 | Monitoring and alerting | P1 | M | M6 | T4.09 | Not started |
+| T4.09 | Production environment, backups, email | P1 | M | M6 | T0.09 | Deferred (C-56: until a first customer is lined up; what is left in the 2026-11-27 execution-log entry) |
+| T4.10 | Monitoring and alerting | P1 | M | M6 | T4.09 | In progress (2026-11-27; integrity metrics per business and OBS-06 thresholds on /founder/health; hourly founder alert email, deduplicated; scheduler heartbeat in /readyz. Left: Sentry alert rule, uptime monitor with phone alerts, backup-failure alert (with T4.09)) |
 | T4.11 | Rebrand to Vontry | P1 | S | M6 | — | Completed (2026-11-26; pages, emails, senders and marketing say Vontry since C-55; grep test on templates, app strings and public pages; the project name stays an internal identifier) |
-| T4.12 | Legal and support pages | P1 | S | M6 | owner content | Not started |
-| T4.13 | Accessibility review and fixes | P1 | M | M6 | Stage 2 UI | Not started |
-| T4.14 | Load test at design headroom | P1 | M | M6 | T4.09 | Not started |
-| T4.15 | Invoice extraction trial on real invoices | P1 | S | M6 | T2.11, OA-4 | Not started |
-| T4.16 | Contract migration (DM-16) | P1 | S | M6 | T1.05, T1.13, T1.18, T3.12 | Not started |
-| T4.17 | Launch gate review | P1 | S | M6 | all P1, incl. T4.16 | Not started |
+| T4.12 | Legal and support pages | P1 | S | M6 | owner content | In progress (2026-11-27: /support and /subprocessors, links, the drafts' facts corrected; 2026-12-02: full Terms and Privacy drafts on the owner's business terms (C-68: Synchro Labs LLC, New York law, 12-month cap, no refunds, US only); left: the lawyer's review, the host confirmed with T4.09, publication on production) |
+| T4.13 | Accessibility review and fixes | P1 | M | M6 | Stage 2 UI | In progress (2026-11-27; every page an Owner and an Employee see passes an automated audit: language, one heading, named fields, buttons and links, image alt, unique ids, pills with words; 44px touch targets; 14 fixes; 2026-11-29: axe-core in Chromium on every Owner and Employee page in a CI job of its own (C-64, ADR-0098), two contrast failures fixed; 2026-12-02: keyboard-only pass on the demo (waste, a count, a delivery, a day's sales) with four fixes: a visible focus ring on fields, every row's button named after its row, messages announced as a status or alert, count fields named after their item; 2026-12-06: Chromium's computed names checked on the Employee's pages, the invoice review's fields named after their product with problems listed in the alert, Expiring's buttons named after their item, a refused delivery line kept as typed, jump links on the waste page. Left: the screen-reader pass on a phone and the axe required check (owner)) |
+| T4.14 | Load test at design headroom | P1 | M | M6 | T4.09 | In progress (2026-11-29; scripts in `load/` ahead of T4.09, kept working by a test; hotspots fixed and daily movement totals built (C-67, ADR-0100): on a full 90-day A-03 business (660k movements, SQLite) the 90-day report takes 1.7 s, the dashboard 0.6 s, the 1,000-line count 0.2 s; two indexes added; PD-65 decided as proposed (C-69). Left: the recorded run on Postgres) |
+| T4.15 | Invoice extraction trial on real invoices | P1 | S | M6 | T2.11, OA-4 | Completed (2026-12-03; each reading's tokens kept on its invoice (`documents.extract_usage`, migration `d6f1b8e3a5c7`), `extraction-quality` reports tokens and cost per invoice beside per-field accuracy; the trial runs locally while staging waits (C-56). Run on four real invoices (JFC and Hadson, 16 pages, 284 lines), kept out of the repository: quantities, prices and amounts right on every line, 57 of 59 dates; receiving's piece count fixed for ounces written Z, pieces times a pack size and bracketed packs; 23¢ to 65¢ an invoice; a reading the API refuses now points to receiving by hand. PD-25's cap kept at 40 (C-70); the photo draft against the owner's purpose (C-71) is PD-70, with PD-67 and PD-68, OPEN) |
+| T4.16 | Contract migration (DM-16) | P1 | L | M6 | T1.05, T1.13, T1.18, T3.12 | Completed (2026-12-02; C-65, ADR-0099: `users.tenant_id`, `tenants.plan` and `stock_items` with its `qty_base` projection dropped; stock is held on `item_locations`, its quantity the ledger's balance; eight references re-pointed, history kept; migrations `d1f4a8c3e6b2`, `f2b6d8a4c1e9`, `a3c7e1f5b9d2`, `b5d9f3a7c2e4`, `c8e2a4f6d1b3`) |
+| T4.18 | The photo draft to the owner's purpose (C-71) | P1 | L | M6 | T4.15 | Completed (2026-12-04; C-72: a new item made from an invoice line, invoiced, arrived and kept a line with discrepancies (AC-RCV-06), several pages read as one invoice (ADR-0101); C-73: a counted item received in single pieces unless its own case is a group the notation prints (PD-68)) |
+| T4.17 | Launch gate review | P1 | S | M6 | all P1, incl. T4.16, T4.18 | In progress (2026-12-06; G-R1 evidence prepared in GATE_REVIEWS, gate by gate, ahead of its deferred and in-progress dependencies: not passed; `scripts/trace_criteria.py` traces every R1 criterion, kept by a test; `docs/RUNBOOKS.md` written; PD-71..75 decided as C-74..C-78 and built where they are code: the encryption key ring, a request-size cap with upload limits, `forget-person`. Left: secret scanning turned on (owner), hosting, monitoring, the owner's checks, onboarding sessions, pilots, the load run, sign-off) |
 | T4B.01–13 | R1.1 increment (outline) | P2 | — | M7 | G-R1 | Not started |
 | T5.01–04 | JuJu validation (outline; plan in JUJU_VALIDATION_PLAN) | P2 | — | M3, M4, M7 | M3/M4/M7 | Not started |
 | T6.01–05 | Multi-location (outline) | P3 | — | M8 | Stage 6 gate | Not started |
@@ -1203,6 +1204,8 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Acceptance:** support access appears in the tenant's audit history; expires automatically.
 - **Tests:** access and audit tests.
 - **Done when:** merged.
+- **Outcome (2026-11-27):** ADR-0094. `app/support.py`, `app/web/founder.py`, the support path in
+  `require_org()`, migration `f6b9c4e2a8d3`, `tests/test_founder.py`.
 
 ### T4.08 Plan and entitlements view · P1 · S
 - **Objective:** customers see what their plan includes, limits and usage.
@@ -1227,7 +1230,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Technical:** production services as staging; PITR backups; **restore drill executed and logged**; object storage with versioning; email provider with SPF, DKIM, DMARC and bounce handling into `email_suppressions`; custom domain and TLS.
 - **Existing code:** `email_suppressions`, deploy assets.
 - **DB:** managed Postgres. **API · UI:** none.
-- **Security:** production secrets separate from staging; least-privilege DB role.
+- **Security:** production secrets separate from staging; least-privilege DB role: migrations and the application on separate roles (C-77); the webhooks' rate limits at the host's edge, allowing the providers' bursts (C-76).
 - **Depends on:** T0.09; owner accounts and DNS.
 - **Acceptance:** restore drill log; verification and reset emails received in real inboxes with passing SPF/DKIM/DMARC.
 - **Tests:** drill and delivery evidence.
@@ -1288,6 +1291,12 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Acceptance:** zero serious axe violations on R1 screens; manual checklist passed for employee workflows.
 - **Tests:** axe checks in the browser suite.
 - **Done when:** merged.
+- **Progress (2026-11-27):** `tests/test_accessibility.py` renders every HTML page for an Owner
+  (49+) and an Employee of a business with one of everything and checks what a screen reader
+  and keyboard need, without a browser; the 14 problems it found are fixed (unlabelled fields
+  in table rows and inline forms, a footer link the business-settings pages blanked). Touch
+  screens get 44px controls (UX-03). axe in Playwright needs a new dependency (PD-61); the
+  manual keyboard and screen-reader pass on Employee workflows is the owner's (NEEDS-YOU).
 
 ### T4.14 Load test at design headroom · P1 · M
 - **Objective:** evidence that PERF-01..07 hold at the A-03 headroom (SCL-01).
@@ -1301,6 +1310,26 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Acceptance:** p95 targets met or deviations accepted by the owner.
 - **Tests:** load scripts kept in the repository.
 - **Done when:** results recorded.
+- **Progress (2026-11-29):** built ahead of T4.09, since the scripts need no host (ADR-0097).
+  `load/seed.py` builds businesses at A-03's maximum through the real services: 1,000 items, 15
+  people and 90 days of 1,500 Square order lines a day, read by the real ingestion from a
+  simulated Square in the seed process and consumed by the real jobs. Light businesses make up
+  the count to 500. `load/run.py` signs virtual users in through `/login` and opens each role's
+  screens, posts signed webhooks, and scores p95 per target on the full businesses.
+  `tests/test_load.py` opens every screen the driver opens. The request profile is PD-65's
+  proposal. A local SQLite run (indicative only) found the hotspots listed in
+  `docs/LOAD_TEST.md`: `item_moves()` re-reads the movement window for each report section and
+  for velocity, and margin costing lazy-loads per size. Fixed the same day: column-only movement
+  reads, one read per report page, opening balances from the projection, unmapped POS units
+  read in SQL, velocity once per dashboard, and batched recipe versions, costs and line reads.
+  On a 29-day snapshot of a full business: the 90-day report went from 144 s to 16.6 s, the
+  dashboard from 4.8 s to 1.3 s, and the count from 1.4 s to 0.31 s. Left: the 90-day report at
+  headroom (PD-66) and the recorded run on Postgres (the compose replica or T4.09's staging).
+  PD-66 was decided the same day (C-67): daily movement totals (`movement_days`, ADR-0100), kept by
+  the posting service and backfilled by migration, are what period reports read. Count-based
+  usage reads movements only on count days. Two indexes were added: a location's movements by
+  time, and a sale's revisions. On the full 90-day business (660k movements) the report takes
+  1.7 s, the dashboard 0.6 s and the count 0.2 s. Left: the recorded run on Postgres.
 
 ### T4.15 Invoice extraction trial on real invoices · P1 · S
 - **Objective:** measure extraction accuracy and cost on the owner's real invoices (U3, TR-28).
@@ -1315,11 +1344,11 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Tests:** the report.
 - **Done when:** results recorded; PD-25 cap value confirmed.
 
-### T4.16 Contract migration (DM-16) · P1 · S
+### T4.16 Contract migration (DM-16) · P1 · L
 - **Objective:** remove the transition structures once nothing reads them: `users.tenant_id`, the `stock_items` compatibility layer, `stock_items.qty_base`, legacy writers.
 - **Business reason:** two sources of truth (a balance column and the ledger) invite the overwrite bugs the ledger exists to prevent.
 - **Requirements:** DR-01, DR-03, REL-10.
-- **Technical:** prove no reader remains (static test + grep); forward migration dropping the columns and the compatibility layer; legacy history tables (`inventory_counts`, `inventory_events`, `sales_daily`) stay read-only and are not dropped.
+- **Technical:** five steps (ADR-0099, C-65): the accounts columns; `item_locations` as the per-location row; the eight references moved to it; every reader moved to the view, the catalog and `stock_balances`; then the drop. Legacy history tables (`inventory_counts`, `inventory_events`, `alerts`) keep every row, re-pointed, never dropped.
 - **Existing code:** `users.tenant_id` (`app/models.py:128`), `stock_items` (`app/models.py:195-238`).
 - **DB:** destructive contract migration — owner approval at the time (REL-10). **API · UI:** none.
 - **Security:** none.
@@ -1329,6 +1358,29 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Tests:** migration test; static test.
 - **Done when:** merged before the launch gate review (T4.17).
 
+### T4.18 The photo draft to the owner's purpose (C-71) · P1 · L
+- **Objective:** a scanned invoice becomes a draft the person only verifies: its products (a new
+  one made from its line), its quantities, and what physically arrived (C-71, C-72).
+- **Business reason:** without it a new business's first invoice needs every item made by hand
+  first, and a short or damaged delivery received from a photo is lost.
+- **Requirements:** RCV-FR-03, RCV-FR-04, RCV-FR-05, RCV-FR-07, RCV-FR-14, AC-RCV-06; PD-67 (A),
+  PD-68 (C-73).
+- **Technical:** an item made from an unmatched line through `create_item()` (name, unit and case
+  read from the line, changeable before it is saved); invoiced, arrived and accepted a line on the
+  draft, discrepancies recorded by `record_invoice()`; several photos a document, read in one
+  request as one invoice.
+- **Existing code:** `app/orchestration/receiving.py`, `app/receivings.py`,
+  `app/extract/invoice.py`, `app/web/receiving.py`.
+- **DB · API · UI:** `document_pages`; arrived, accepted and reason on `document_lines` (additive);
+  the review page.
+- **Security:** making an item needs `item.edit`; every page is served like the first, by its
+  stored type; pages a document are bounded.
+- **Depends on:** T4.15.
+- **Acceptance:** AC-RCV-06 on the photo path; a first invoice with nothing in the catalog
+  received in one pass; a several-page invoice is one draft against one total.
+- **Tests:** receiving flow, web and extractor tests.
+- **Done when:** merged before the launch gate review (T4.17), with PD-68's answer applied.
+
 ### T4.17 Launch gate review · P1 · S
 - **Objective:** confirm every NFR §8 production-readiness gate with evidence (G-R1).
 - **Business reason:** "built" is not "production-ready" (owner's standing distinction).
@@ -1336,10 +1388,17 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 - **Technical:** walk the [security and release checklist](SECURITY_AND_RELEASE_CHECKLIST.md); observed onboarding sessions with non-founders for both paths.
 - **Existing code:** —
 - **DB · API · UI · Security:** checklist.
-- **Depends on:** every P1 task, including T4.16.
+- **Depends on:** every P1 task, including T4.16 and T4.18.
 - **Acceptance:** every gate has evidence; owner signs off.
 - **Tests:** —
 - **Done when:** owner approval recorded as a C-decision.
+- **Progress (2026-12-06):** the evidence review is in [GATE_REVIEWS](GATE_REVIEWS.md) (G-R1):
+  R-05 met; R-02 met locally; R-01 and R-13 met in their automated half; the rest wait on
+  hosting (T4.09), monitoring (T4.10), the owner, pilots or the load run (T4.14). The review
+  found four security controls open and one upload defect (PD-71..74) and a missing tool for a
+  person's own deletion request (PD-75). The owner decided all five as proposed the same day
+  (C-74..C-78); the key ring (ADR-0102), the request cap and upload limits (ADR-0103) and
+  erasing a person's account (ADR-0104) are built.
 
 ---
 

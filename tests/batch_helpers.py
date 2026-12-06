@@ -9,13 +9,13 @@ from decimal import Decimal
 
 from app.access import OrgContext
 from app.batches import date_stock
-from app.models import StockBatch, StockItem
+from app.models import ItemLocation, StockBatch
 from tests.ledger_helpers import opened
 
 
 def dated(
     db,
-    stock: StockItem,
+    stock: ItemLocation,
     qty,
     expires_on: date,
     cost=None,

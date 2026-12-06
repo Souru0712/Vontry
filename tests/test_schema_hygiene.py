@@ -16,17 +16,18 @@ from app.models import (
     EmailSuppression,
     ExtractionCorrection,
     InventoryCount,
+    ItemLocation,
     Location,
     ProductIdentifier,
     StockBatch,
-    StockItem,
     Tenant,
 )
 from app.units import Dimension
+from tests.ledger_helpers import opened
 
 
-def _item(db, tenant, location, **values) -> StockItem:
-    item = StockItem(
+def _item(db, tenant, location, **values) -> ItemLocation:
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug=values.pop("slug", "milk"),
@@ -105,7 +106,7 @@ def test_every_timestamp_column_is_an_aware_instant():
 def _batch(tenant, item, **values) -> StockBatch:
     return StockBatch(
         tenant_id=tenant.id,
-        stock_item_id=item.id,
+        item_location_id=item.item_location_id,
         received_qty_base=values.pop("received_qty_base", Decimal("5")),
         expires_on=date(2026, 12, 1),
         **values,
@@ -121,10 +122,13 @@ IMPOSSIBLE = {
     "negative batch": lambda t, i: _batch(t, i, received_qty_base=Decimal("-3")),
     "unknown batch source": lambda t, i: _batch(t, i, source="snack_box"),
     "unknown count source": lambda t, i: InventoryCount(
-        tenant_id=t.id, stock_item_id=i.id, qty_base=Decimal("1"), source="square_sync"
+        tenant_id=t.id,
+        item_location_id=i.item_location_id,
+        qty_base=Decimal("1"),
+        source="square_sync",
     ),
     "unknown code source": lambda t, i: ProductIdentifier(
-        tenant_id=t.id, stock_item_id=i.id, value="0123", source="guess"
+        tenant_id=t.id, item_location_id=i.item_location_id, value="0123", source="guess"
     ),
     "unknown suppression source": lambda t, i: EmailSuppression(email="a@b.test", source="unknown"),
 }
@@ -157,13 +161,18 @@ def test_what_the_rules_allow_is_still_accepted(db, tenant, location):
     db.add(_batch(tenant, item, source="scan"))
     db.add(
         InventoryCount(
-            tenant_id=tenant.id, stock_item_id=item.id, qty_base=Decimal("-4"), source="receipt"
+            tenant_id=tenant.id,
+            item_location_id=item.item_location_id,
+            qty_base=Decimal("-4"),
+            source="receipt",
         )
     )
     db.add(EmailSuppression(email="a@b.test", source="complaint"))
     db.commit()
+    opened(db, item)  # the balance is the ledger's, and may be negative (DR-08)
+    db.commit()
     db.expire_all()
-    assert db.get(StockItem, item.id).qty_base == Decimal("-4")
+    assert db.get(ItemLocation, item.id).qty_base == Decimal("-4")
 
 
 # --- delete rules ---------------------------------------------------------------------------------
@@ -180,11 +189,16 @@ def test_a_reference_to_a_missing_row_is_refused(db, tenant):
 def test_deleting_referenced_master_data_is_refused(db, tenant, location):
     """DR-24: an item with history is deactivated, never deleted."""
     item = _item(db, tenant, location)
-    db.add(InventoryCount(tenant_id=tenant.id, stock_item_id=item.id, qty_base=Decimal("1")))
+    db.add(
+        InventoryCount(
+            tenant_id=tenant.id, item_location_id=item.item_location_id, qty_base=Decimal("1")
+        )
+    )
     db.commit()
 
+    # History names the location setting (DM-16 step 3): it is what cannot go.
     with pytest.raises(IntegrityError):
-        db.execute(delete(StockItem).where(StockItem.id == item.id))
+        db.execute(delete(ItemLocation).where(ItemLocation.id == item.item_location_id))
         db.commit()
     db.rollback()
 
@@ -192,7 +206,7 @@ def test_deleting_referenced_master_data_is_refused(db, tenant, location):
         db.execute(delete(Tenant).where(Tenant.id == tenant.id))
         db.commit()
     db.rollback()
-    assert db.get(StockItem, item.id) is not None
+    assert db.get(ItemLocation, item.item_location_id) is not None
 
 
 def test_deleting_a_document_takes_its_lines_and_corrections(db, tenant, location):
@@ -261,7 +275,7 @@ def test_negative_thresholds_are_refused_with_a_reason(client, form):
     response = client.post("/app/items/1/thresholds", data=form, follow_redirects=False)
     assert response.status_code == 400
     with SessionLocal() as db:
-        assert db.get(StockItem, 1).reorder_point_base == Decimal("2")
+        assert db.get(ItemLocation, 1).reorder_point_base == Decimal("2")
 
 
 def test_a_new_item_with_an_empty_pack_is_refused(client):
@@ -278,4 +292,4 @@ def test_a_new_item_with_an_empty_pack_is_refused(client):
     assert response.status_code == 400
     assert "pack size above zero" in response.text
     with SessionLocal() as db:
-        assert db.query(StockItem).count() == 1
+        assert db.query(ItemLocation).count() == 1

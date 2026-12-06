@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
 from app.access import OrgContext
@@ -19,7 +20,7 @@ GOOD_PRODUCTION = dict(
     app_env="production",
     database_url="postgresql+psycopg://stockpulse:pw@db.internal:5432/stockpulse",
     secret_key="x" * 48,
-    encryption_key="a-fernet-key",
+    encryption_key=Fernet.generate_key().decode(),
     app_base_url="https://app.stockpulse.test",
 )
 
@@ -71,6 +72,16 @@ def test_production_refuses_sqlite_placeholder_secrets_missing_keys_and_plain_ht
     )
     for expected in ("SQLite", "SECRET_KEY", "ENCRYPTION_KEY", "https"):
         assert expected in problems
+
+
+def test_production_refuses_an_encryption_key_ring_holding_a_non_key():
+    good = Fernet.generate_key().decode()
+    ring = settings(**(GOOD_PRODUCTION | {"encryption_key": f"{good}, {good[::-1]}"}))
+    assert ring.deployment_problems() == ["ENCRYPTION_KEY holds a value that is not a Fernet key"]
+    two = settings(
+        **(GOOD_PRODUCTION | {"encryption_key": f"{good},{Fernet.generate_key().decode()}"})
+    )
+    assert two.deployment_problems() == []
 
 
 def test_staging_may_run_over_plain_http_for_a_local_replica():
@@ -159,6 +170,8 @@ def test_readiness_checks_the_database_and_storage(client):
     assert response.json() == {
         "status": "ready",
         "checks": {"database": "ok", "schema": "skipped", "storage": "ok"},
+        # Shown, not required (T4.10): no scheduler runs in the tests.
+        "scheduler": "never",
     }
 
 

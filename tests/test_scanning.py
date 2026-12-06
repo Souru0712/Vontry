@@ -14,10 +14,10 @@ from app.models import (
     InventoryCount,
     InventoryEvent,
     InventoryTransaction,
+    ItemLocation,
     Location,
     ProductIdentifier,
     StockBatch,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -37,7 +37,7 @@ COKE = "049000028911"  # a real-looking 12 digit UPC-A
 
 @pytest.fixture
 def coke(db, tenant, location):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="coke-12oz",
@@ -55,7 +55,7 @@ def coke(db, tenant, location):
     db.add(
         ProductIdentifier(
             tenant_id=tenant.id,
-            stock_item_id=item.id,
+            item_location_id=item.item_location_id,
             identifier_type=IdentifierType.UPC,
             value=COKE,
             source="square",
@@ -70,16 +70,25 @@ def coke(db, tenant, location):
 
 
 def test_a_scanned_code_finds_its_item(db, tenant, coke):
-    assert find_by_code(db, OrgContext.system(tenant.id), COKE).stock_item_id == coke.id
+    assert (
+        find_by_code(db, OrgContext.system(tenant.id), COKE).item_location_id
+        == coke.item_location_id
+    )
 
 
 def test_the_thirteen_digit_spelling_of_the_same_product_also_finds_it(db, tenant, coke):
     # The phone reports EAN-13 with a leading zero; Square stored the 12-digit UPC.
-    assert find_by_code(db, OrgContext.system(tenant.id), "0" + COKE).stock_item_id == coke.id
+    assert (
+        find_by_code(db, OrgContext.system(tenant.id), "0" + COKE).item_location_id
+        == coke.item_location_id
+    )
 
 
 def test_whitespace_from_the_scanner_does_not_stop_a_match(db, tenant, coke):
-    assert find_by_code(db, OrgContext.system(tenant.id), f"  {COKE}\n").stock_item_id == coke.id
+    assert (
+        find_by_code(db, OrgContext.system(tenant.id), f"  {COKE}\n").item_location_id
+        == coke.item_location_id
+    )
 
 
 def test_an_unknown_code_finds_nothing(db, tenant, coke):
@@ -103,7 +112,7 @@ def test_a_misread_code_is_flagged_before_it_is_linked():
 
 
 def test_linking_teaches_the_scanner(db, tenant, location, coke):
-    water = StockItem(
+    water = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="water",
@@ -119,17 +128,20 @@ def test_linking_teaches_the_scanner(db, tenant, location, coke):
     db.commit()
     assert identifier.value == "5012345678900"
     assert identifier.identifier_type is IdentifierType.EAN
-    assert find_by_code(db, OrgContext.system(tenant.id), "5012345678900").stock_item_id == water.id
+    assert (
+        find_by_code(db, OrgContext.system(tenant.id), "5012345678900").item_location_id
+        == water.item_location_id
+    )
 
 
 def test_linking_the_same_code_to_the_same_item_twice_is_harmless(db, tenant, coke):
     first = link_code(db, OrgContext.system(tenant.id), coke.id, COKE)
-    assert first.stock_item_id == coke.id
+    assert first.item_location_id == coke.item_location_id
     assert db.query(ProductIdentifier).count() == 1
 
 
 def test_one_code_cannot_point_at_two_products(db, tenant, location, coke):
-    other = StockItem(
+    other = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="other",
@@ -215,7 +227,7 @@ def signed_up(client, name="Rosewood", email="owner@rosewood.test") -> int:
         )
         db.add(location)
         db.flush()
-        item = StockItem(
+        item = ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="beans",

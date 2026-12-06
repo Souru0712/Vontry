@@ -136,7 +136,6 @@ def test_revoking_a_member_blocks_their_next_request_and_ends_their_session(clie
     with SessionLocal() as db:
         tenant = db.scalars(select(Tenant)).one()
         user = User(
-            tenant_id=tenant.id,
             email="sam@corner.test",
             password_hash=hash_password("staff-password-1"),
         )

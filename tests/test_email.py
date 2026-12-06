@@ -11,8 +11,8 @@ from app.models import (
     AlertKind,
     EmailLog,
     ExceptionRecord,
+    ItemLocation,
     Membership,
-    StockItem,
     TrackMode,
     User,
 )
@@ -66,8 +66,8 @@ def html_of(message) -> str:
 
 
 @pytest.fixture
-def milk(db, tenant, location) -> StockItem:
-    item = StockItem(
+def milk(db, tenant, location) -> ItemLocation:
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="whole-milk",
@@ -106,7 +106,6 @@ def alert(
 
 def second_user(db, tenant, email: str, **preferences) -> User:
     user = User(
-        tenant_id=tenant.id,
         email=email,
         password_hash=hash_password("a-good-password"),
         **preferences,

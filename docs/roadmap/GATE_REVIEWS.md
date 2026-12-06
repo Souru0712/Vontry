@@ -11,6 +11,118 @@ is complete.
 Stage 2's gates G3 and G4 were reviewed on 2026-11-25, after Stage 2 was merged. Neither has
 passed: G3 waits on two manual checks, and G4 on an unbuilt criterion and two manual checks.
 
+The release gate G-R1 (T4.17) was reviewed on 2026-12-06, ahead of its deferred and
+in-progress dependencies, so the owner can see what is left. It has not passed.
+
+---
+
+## G-R1 Production readiness (T4.17)
+
+**Status:** evidence prepared 2026-12-06; **not passed**. The checklist is
+[SECURITY_AND_RELEASE_CHECKLIST](SECURITY_AND_RELEASE_CHECKLIST.md) §1, §2 and §4 (NFR §8). T4.17's
+dependencies are not all complete: T0.09 and T4.09 are deferred until hosting is chosen (C-56),
+and T4.10, T4.12, T4.13 and T4.14 are in progress. Of the fifteen release gates, R-05 is met;
+R-12 is met; R-02 is met locally and waits for CI; R-01 and R-13 are met in their automated
+half; the rest wait on hosting, on the owner, on pilots or on the load run. The owner answered
+the review's five decisions the same day (C-74..C-78) and three were built at once: the
+encryption key ring, the upload cap and limits, and erasing a person's own account. Sign-off is
+recorded as a C-decision.
+
+**CI evidence.** None yet for most of Stage 4: `stage4` was last pushed at `90abc4c` (T4.06), and
+the work since (T4.13 to T4.18 and this review) is uncommitted on this machine, by the lean
+workflow. Before sign-off the branch is pushed and every CI job (SQLite, PostgreSQL 16 with no
+skips, Standalone, axe, lint and types, dependency audit, Docker image) must be green on its head.
+
+**Local evidence** on `stage4` (uncommitted, on `90abc4c`), 2026-12-04 to 2026-12-06:
+- the full suite on SQLite: 1,587 passed, 37 skipped (Postgres-only), browser check deselected;
+- the accessibility suites and axe on every page: 254 passed (T4.13);
+- `python scripts/trace_criteria.py` (new, R-01): every R1 criterion verified by a test is named
+  by one; the tests touched by this review: 226 passed.
+
+### Release gates (R-01..R-14), item by item
+
+| Gate | Status | Evidence, and what is missing |
+|---|---|---|
+| R-01 All R1 criteria pass | **Automated half met locally; manual half not met** | `scripts/trace_criteria.py` reads the 130 R1 criteria from PRODUCT_ACCEPTANCE_CRITERIA and finds a test naming each one verified automatically: none missing (the review tagged 22 tests with the criterion they verify, and added `tests/test_adjustments.py::test_ac_stf_03_each_movement_names_who_made_it` and `tests/test_plan_follows.py::test_ac_saas_11_a_cutover_to_square_moves_a_standalone_subscription_to_complete`). It locates manual checks but cannot judge them; the nine are judged in the next table: four met, five not. CI green: see above |
+| R-02 Tenant isolation suite | **Met locally** | `tests/test_isolation.py` (`test_every_route_that_takes_an_identifier_has_a_case`, `test_another_business_identifiers_reach_nothing`), `tests/test_scoped_access.py::test_routes_and_services_never_query_outside_the_access_layer`, in the SQLite run above. On Postgres: CI at sign-off |
+| R-03 Ledger integrity on Postgres | **Not yet evidenced for Stage 4** | Idempotency, concurrency (`tests/test_ledger_concurrency.py`, Postgres-only), reversal and nightly verification (`tests/test_ledger_verification.py`) passed on Postgres in Stage 3's CI (`601c7d1`); Stage 4 changed the posting path (daily totals, ADR-0100; balances on the setting, ADR-0099), so the Postgres job must pass on the pushed head |
+| R-04 Square end to end | **Sandbox met; pilot not done** | Sandbox run recorded (T3.11, G5). One real merchant pilot before Connected is sold widely: NEEDS-YOU §8 |
+| R-04a Standalone end to end | **CI job met; pilot not done** | The Standalone (no POS) CI job and `tests/test_standalone.py`. One real Standalone pilot: not done |
+| R-05 Stripe lifecycle | **Met** | Test-mode run recorded 2026-11-27 (T4.04): checkout, renewal, failed payment and grace, cancellation, resubscription (AC-SAAS-05); duplicates and out-of-order events with real signed events (AC-SAAS-06). The repeat on staging (C-52) waits for hosting |
+| R-06 Email delivery | **Partly met** | SPF, DKIM and DMARC set at Resend for `vontry.app`; the weekly summary delivered to a real Gmail inbox (AC-ANL-07, 2026-11-26) and a test forwarded through `support@vontry.app` (2026-11-27). **Missing:** verification, reset and invitation emails received in real inboxes, one of them Outlook, and the bounce webhook on a public URL (NEEDS-YOU §3) |
+| R-07 Backups and restore | **Not met** | Waits for T4.09 (deferred, C-56): point-in-time recovery on the chosen host and a logged restore drill. The procedure is drafted (`docs/RUNBOOKS.md` §1) |
+| R-08 Monitoring and alerts | **Not met** | T4.10 built the founder emails (`app/founder_alerts.py`), the scheduler heartbeat on `/readyz` and Sentry reporting. **Missing:** a test alert of each type reaching the founder's phone: the Sentry alert rule, the uptime monitor and `FOUNDER_EMAILS` (NEEDS-YOU §3b, §3d); the backup alert waits for T4.09 |
+| R-09 Security checks | **Not met: three controls wait** | S-01..S-18 below: S-04 waits for the owner to turn on secret scanning (C-74) and for production secrets (T4.09); S-15 and S-16 wait for T4.09 (C-77); S-17's webhook limits wait for the host's edge (C-76). S-08's defect is fixed |
+| R-10 Legal and support | **Drafts live; not met** | `/privacy`, `/terms`, `/support` and `/subprocessors` are served by the app (T4.12, business terms C-68). **Missing:** a lawyer's review, the sub-processor list with the production host (T4.09), and the pages live on the production domain |
+| R-11 Onboarding | **Not met** | AC-SAAS-09 (a Square-connected café in under 45 minutes) and AC-SAAS-10 (a Standalone business end to end), each by someone other than the founder: not observed (NEEDS-YOU §8) |
+| R-12 Decisions closed | **Met** | Open in PRODUCT_DECISIONS §3: PD-06, PD-33, PD-34 (P2, after launch) and PD-35 (native POS, Phase 3): none blocks R1. The review's PD-71..75 were decided on 2026-12-06 (C-74..C-78). IMPLEMENTATION_DECISIONS §3: Q-1..Q-3 are planning and JuJu questions; Q-4 (default cutoff, proposed 04:00) is built as midnight and each location sets its own: the owner confirms or asks for 04:00; Q-5 was answered by the rename (C-55) and can be closed |
+| R-13 Accessibility | **Automated half met; manual half not done** | axe (WCAG 2.1 AA) in Chromium on every Owner and Employee page passes (C-64, T4.13); keyboard-only pass on the demo (2026-12-02). **Missing:** the screen-reader pass on a phone, and the axe job made a required check (NEEDS-YOU §3c) |
+| R-14 Performance | **Not yet measured** | The A-03-size seed into Postgres is running (T4.14); then the recorded run against PERF-01..07 at PD-65's profile (C-69). Any target missed goes to the owner (NEEDS-YOU §3c-2) |
+
+**Manual criteria** (R-01's second half):
+
+| Criterion | Status |
+|---|---|
+| AC-WST-01 waste in three taps at 375 px | Met 2026-11-26 (G3) |
+| AC-POS-01 connect through Square OAuth (sandbox) | Met in the sandbox run (T3.11, G5) |
+| AC-ANL-07 the weekly summary delivered | Met 2026-11-26 (G4) |
+| AC-SAAS-05 Stripe test mode, the whole lifecycle | Met 2026-11-27 (T4.04) |
+| AC-SAAS-11 Stripe test mode, Standalone → Complete at a cutover | **Not recorded:** T4.04's run switched Standalone → Complete through Stripe's API (prorated) and in the Customer Portal; the switch the app itself asks for at a cutover (`sync_subscription`) was not run in test mode |
+| AC-RCV-04 an invoice read and every line reviewed | **Not recorded:** four real invoices were read and checked line by line against the paper (T4.15, 2026-12-03), but not uploaded, reviewed and applied in the app by the owner (NEEDS-YOU §4, steps 1–3) |
+| AC-ADM-05 a deletion revokes a real POS connection | **Not recorded:** the deletion job's revocation is tested against a fake Square; a real revocation waits for a run |
+| AC-SAAS-09, AC-SAAS-10 onboarding by non-founders | **Not observed** (R-11) |
+
+### Security controls (S-01..S-18)
+
+| Control | Status | Evidence |
+|---|---|---|
+| S-01 Tenant isolation | Met locally | As R-02; file routes included (`tests/test_storage.py::test_an_invoice_photo_uploaded_through_the_app_is_served_back_from_storage`) |
+| S-02 Authorization | Met locally | `tests/test_permissions.py::test_every_route_declares_a_permission_or_is_public_or_personal`, `test_the_owner_holds_every_key_and_the_presets_follow_the_matrix` (AC-STF-02); location scope (AC-STF-08) in its tagged tests |
+| S-03 Authentication | Met locally | Throttling `tests/test_throttling.py` (AC-SAAS-03); verification and single-use expiring reset `tests/test_accounts.py` (AC-SAAS-02, -04); revocable sessions `tests/test_sessions.py::test_revoking_a_member_blocks_their_next_request_and_ends_their_session` (AC-STF-04); CSRF `test_every_form_that_posts_carries_the_token`, `test_a_post_without_this_sessions_token_is_refused`; POST logout `test_logging_out_takes_a_post`; two-step sign-in `tests/test_mfa.py` |
+| S-04 Secrets protected | **Waits for the owner and T4.09** | No secret in the repository: GitHub's secret scanning and push protection, turned on by the owner (C-74), not yet on. Separate test and live keys: Stripe test keys only so far. Production secrets in the host's environment: T4.09. Rotation procedure: written (`docs/RUNBOOKS.md` §2), and `ENCRYPTION_KEY` is now a key ring that rotates without loss (C-75, ADR-0102; `tests/test_crypto.py`) |
+| S-05 POS credentials | Met locally | `tests/test_connections.py`: `test_ac_pos_01_connecting_asks_for_product_scopes_and_stores_tokens_encrypted`, `test_disconnecting_revokes_at_square_stops_ingestion_and_keeps_history`, `test_ac_pos_11_a_second_business_cannot_connect_the_same_merchant`; revoked on deletion `tests/test_deletion.py::test_a_due_deletion_removes_every_row_and_file` |
+| S-06 Webhooks validated | Met locally | Square `tests/test_webhook_jobs.py::test_ac_pos_10_an_invalid_signature_is_refused_and_does_nothing`, `test_an_event_is_stored_once_and_answered_without_reading_square`; Stripe `tests/test_billing.py::test_the_webhook_applies_the_event_and_only_with_a_signature`, `test_the_same_event_twice_changes_nothing_the_second_time`; Resend `tests/test_resend_webhook.py` |
+| S-07 Nothing sensitive in logs | Met locally | `tests/test_observability.py`: `test_a_sign_in_leaves_no_password_or_email_in_the_logs`, `test_query_strings_never_reach_the_log`, `test_an_email_address_in_a_message_is_masked`; Sentry `tests/test_deployment.py::test_error_reports_never_carry_cookies_auth_tokens_or_form_bodies` |
+| S-08 XSS and uploads | Met locally | Type from the bytes `tests/test_receiving_web.py::test_the_stored_type_comes_from_the_bytes_not_the_file_name`; unknown types download `test_a_stored_file_of_an_unknown_type_downloads_instead_of_rendering`; size `test_an_upload_over_15_mb_is_refused`; autoescaping and no inline handlers `tests/test_security_headers.py`. The defect this review found (the size checked after the whole upload was read, and no cap on a request) is fixed (C-76, ADR-0103): `tests/test_upload_limits.py::test_a_request_declaring_more_than_the_cap_is_refused_unread`, `test_reading_stops_at_the_piece_that_passes_the_cap`, `test_an_uploaded_file_is_read_no_further_than_one_byte_past_its_limit` |
+| S-09 Security headers | Met locally | `tests/test_security_headers.py`: headers on public and signed-in responses, `test_hsts_only_over_https`, a fresh nonce per response |
+| S-10 Settings kept from templates | Met locally | `tests/test_security_headers.py::test_templates_see_only_public_settings` |
+| S-11 Vulnerabilities | Met in CI | `pip-audit` on the lock in CI (Dependency audit job); Dependabot weekly (`.github/dependabot.yml`) |
+| S-12 AI cost abuse | Met locally | Extraction behind `require_verified` (ADR-0031); 40 readings a day per business (C-70), `tests/test_receivings.py::test_reading_invoices_stops_at_the_daily_cap` (AC-RCV-10) |
+| S-13 Billing | Met locally | No card data handled (Stripe Checkout and Portal); entitlements change only from signed Stripe events (S-06) or audited changes (`tests/test_audit.py::test_a_plan_change_from_stripe_is_recorded_as_the_product`) |
+| S-14 Support access | Met locally | `tests/test_founder.py`: `test_nobody_else_knows_the_console_is_there`, `test_a_founder_needs_a_fresh_code_first`, `test_support_access_is_read_only_and_written_to_the_business_history` |
+| S-15 Least privilege | **Waits for T4.09** | One database role today. Decided (C-77): migrations and the application split at T4.09; the ledger's tables locked by role after launch. OAuth scopes product-only (S-05) |
+| S-16 Transport | **Waits for T4.09** | The startup guard refuses plain HTTP in production (`tests/test_deployment.py::test_production_refuses_sqlite_placeholder_secrets_missing_keys_and_plain_http`); HSTS over HTTPS (S-09). HTTPS on the production domain: T4.09 |
+| S-17 Rate limiting | **Met in the app; webhooks wait for T4.09** | Sign-in, reset, emailed links, invitations, two-step codes, extraction and exports were limited; uploads now are, per business and per address (C-76, `tests/test_upload_limits.py::test_a_business_past_its_uploads_is_told_when_to_try_again`, `test_a_refused_file_still_counts`, `test_the_date_reader_answers_429_past_the_limit`). The webhooks' limits are set at the host's edge with T4.09 |
+| S-18 Deletion leaves nothing | Met locally | `tests/test_deletion.py::test_a_due_deletion_removes_every_row_and_file`, `test_files_no_table_names_go_too_and_only_this_businesss`; on Postgres: CI at sign-off |
+
+### Operational requirements (§4)
+
+| Requirement | Status | Evidence, and what is missing |
+|---|---|---|
+| Runbooks | **Written; one incomplete** | `docs/RUNBOOKS.md`: restore from backup (waits for T4.09), rotate a secret (the key ring, C-75), revoke a POS connection, re-run a failed job, respond to `balance_drift`, handle a data-deletion request (a person's own account: `forget-person`, C-78, `tests/test_forget.py`). Found while writing them: the founder cannot revoke a POS connection (support access is read-only), and repairing a drift needs a shell in the container (daily totals) or a code change (a balance) |
+| Support recovery | Met locally | `/founder`: find a business by name or a member's email, its sync and job health, Run again on a dead job (`tests/test_founder.py::test_finding_a_business_by_name_and_by_a_members_email`, `test_a_failed_job_runs_again_and_the_business_sees_it`) |
+| Incident alerts | **Partly met** | Hourly founder emails for sync over two hours, dead jobs and drift (`app/founder_alerts.py`, ADR-0095); error spikes through Sentry once its alert rule exists; backup failure waits for T4.09 (R-08) |
+| Customer communication | **Partly met** | Support contact on `/support` and every email's Reply-To; a degraded connection shown on the dashboard's sales status (CMD-FR-08, `sales_status()`, ADR-0083). Live on the production domain: T4.09 |
+
+### What passing needs
+
+1. GitHub's secret scanning and push protection turned on (C-74).
+2. Hosting (T0.09, T4.09): production, backups with a logged restore drill, HTTPS, the database
+   roles (C-77), the webhooks' limits at the edge (C-76), the sub-processor list, staging's
+   repeat of the Stripe run (C-52).
+3. Monitoring wired to the founder's phone, with a test alert of each type (T4.10).
+4. The owner's checks: verification, reset and invitation emails in real inboxes; an invoice
+   reviewed and applied in the app (AC-RCV-04); a Stripe test-mode switch at a cutover
+   (AC-SAAS-11); the screen-reader pass on a phone and axe as a required check; the lawyer's
+   review.
+5. Two non-founder onboarding sessions (AC-SAAS-09, -10), a real merchant pilot (R-04) and a
+   real Standalone pilot (R-04a).
+6. The load run's results, and the owner's acceptance of any target missed (R-14).
+7. `stage4` pushed, every CI job green on its head (R-01..R-03), and a real POS revocation by a
+   deletion (AC-ADM-05).
+
+**Recommendation:** do not pass G-R1 yet. Turn on secret scanning now; the rest follows hosting.
+
 ---
 
 ## G5 Square connected (M5)
@@ -313,5 +425,6 @@ task (T1.01 to T1.12) was merged by 2026-11-11, and the evidence was still green
 | G3 Operations engine | Evidence prepared; AC-WST-01 recorded; awaiting AC-RCV-04's manual half, then sign-off | — |
 | G4 Standalone end-to-end | Evidence prepared; AC-SAL-08 built; AC-ANL-07 recorded; awaiting AC-SAAS-10, then sign-off | — |
 | G5 Square connected | Passed ("sign off G5 as well"); PR #63 green on all six jobs at `dbeb10d` | 2026-11-26 |
+| G-R1 Production readiness | Evidence prepared 2026-12-06; PD-71..75 decided (C-74..C-78) and three built; not passed: awaiting secret scanning, hosting (T4.09), monitoring (T4.10), the owner's checks, onboarding sessions, pilots and the load run | — |
 
 Stage 1 is complete. Stage 2 starts with T2.01 Owned product catalog.

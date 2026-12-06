@@ -32,6 +32,7 @@ from app.security import verify_password
 from app.storage import get_storage
 from app.throttle import DELETE_ACCOUNT, clear, hit, locked_for
 from app.transform.retention import OWNER, RETENTION, read_only_since, retention_over
+from app.zones import business_zone
 
 log = logging.getLogger(__name__)
 
@@ -179,6 +180,9 @@ def run_deletion(db: Session, org: OrgContext, now: datetime | None = None) -> b
     storage = get_storage()
     for key in _files(db, org):
         storage.delete(key)
+    # Files no table names, such as item import CSVs, sit under the business's own folders.
+    for prefix in file_prefixes(tenant.id):
+        storage.delete_prefix(prefix)
     counts = erase_business(db, tenant.id)
     tenant.name, tenant.address, tenant.contact_email = TOMBSTONE, None, None
     tenant.stripe_customer_id = tenant.stripe_subscription_id = None
@@ -196,8 +200,15 @@ def run_deletion(db: Session, org: OrgContext, now: datetime | None = None) -> b
     return True
 
 
+def file_prefixes(tenant_id: int) -> tuple[str, ...]:
+    """Every folder a business's files are kept under: uploads and imports, then exports."""
+    return (f"{tenant_id}/", f"exports/{tenant_id}/")
+
+
 def _files(db: Session, org: OrgContext) -> list[str]:
-    keys = [doc.storage_key for doc in db.scalars(select_scoped(org, Document))]
+    keys = []
+    for doc in db.scalars(select_scoped(org, Document)):
+        keys += [doc.storage_key, *(page.storage_key for page in doc.more_pages)]
     keys += [row.storage_key for row in db.scalars(select_scoped(org, SalesImport))]
     keys += [
         row.storage_key for row in db.scalars(select_scoped(org, DataExport)) if row.storage_key
@@ -223,7 +234,12 @@ def _tell(db: Session, org: OrgContext, kind: str, tenant: Tenant, **context: ob
     link = f"{get_settings().app_base_url}/app/settings/deletion"
     for user in owners(db, org):
         html, text = render_pair(
-            f"email/{kind}", business=tenant.name, due=tenant.deletion_due_at, link=link, **context
+            f"email/{kind}",
+            business=tenant.name,
+            due=tenant.deletion_due_at,
+            link=link,
+            tz=business_zone(db, org),
+            **context,
         )
         send_email(
             db,

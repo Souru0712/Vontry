@@ -19,7 +19,7 @@ from app.access.permissions import VIEW_COSTS, without_costs
 from app.config import get_settings
 from app.db import get_db
 from app.ledger.posting import post_count
-from app.models import ProductIdentifier, StockItem, Tenant, TrackMode, User
+from app.models import ItemLocation, ProductIdentifier, Tenant, TrackMode, User
 from app.orchestration.scanning import (
     CONFIDENT_ENOUGH,
     CodeInUse,
@@ -37,11 +37,13 @@ from app.security import (
     require_verified,
     require_writable,
 )
+from app.throttle import client_ip, retry_after, upload_wait, wait_words
 from app.transform.barcodes import canonical
 from app.transform.dates import prefer_for_currency
 from app.transform.inventory import days_of_cover
 from app.transform.ledger import LedgerRuleError
 from app.units import UnitError, format_amount, format_change, format_qty, from_base, to_base
+from app.web.inputs import upload_bytes
 from app.web.templating import templates
 
 log = logging.getLogger(__name__)
@@ -70,7 +72,7 @@ def scan_page(
     )
 
 
-def _item_payload(db: Session, org: OrgContext, item: StockItem, code: str, kind: str) -> dict:
+def _item_payload(db: Session, org: OrgContext, item: ItemLocation, code: str, kind: str) -> dict:
     velocity = velocity_map(db, org).get(item.id, Decimal("0"))
     cover = days_of_cover(Decimal(item.qty_base or 0), velocity)
     from app.orchestration.scanning import location_name
@@ -124,7 +126,7 @@ def lookup(
             }
         )
 
-    item = get_scoped(db, org, StockItem, identifier.stock_item_id)
+    item = get_scoped(db, org, ItemLocation, identifier.item_location_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
 
@@ -142,11 +144,11 @@ def link(
     org: OrgContext = Depends(require_permission("item.edit")),
 ):
     """Teach the scanner a code it did not know."""
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
     try:
-        identifier = link_code(db, org, item.id, code, symbology, source="scan")
+        identifier = link_code(db, org, item.item_location_id, code, symbology, source="scan")
     except CodeInUse as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
@@ -157,7 +159,7 @@ def link(
     )
 
 
-def _quantity(raw: str, item: StockItem, as_packs: bool) -> Decimal:
+def _quantity(raw: str, item: ItemLocation, as_packs: bool) -> Decimal:
     try:
         entered = Decimal((raw or "").strip())
     except InvalidOperation as exc:
@@ -189,7 +191,7 @@ def receive(
     org: OrgContext = Depends(require_permission("receiving.post")),
 ):
     """Scan, then receive: a receipt is posted and the lot is dated. Nothing goes to Square."""
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
 
@@ -242,7 +244,7 @@ def count(
 ):
     """Count from the shelf: the difference from the recorded quantity is posted as a count
     variance (DR-12). Nothing is sent to Square (C-34)."""
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None or item.inventory_item_id is None:
         raise HTTPException(status_code=404, detail="stock item not found")
 
@@ -287,12 +289,12 @@ def codes_for_item(
     tenant: Tenant = Depends(require_tenant),
     org: OrgContext = Depends(require_permission("inventory.view")),
 ):
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
     rows = db.scalars(
         select_scoped(org, ProductIdentifier).where(
-            ProductIdentifier.stock_item_id == stock_item_id,
+            ProductIdentifier.item_location_id == item.item_location_id,
         )
     )
     return JSONResponse(
@@ -312,6 +314,7 @@ def _photo_limit() -> int:
 
 @router.post("/app/scan/expiry")
 def scan_expiry(
+    request: Request,
     photo: UploadFile = File(...),
     db: Session = Depends(get_db),
     tenant: Tenant = Depends(require_writable),  # it only leads to a write (AC-SAAS-07)
@@ -320,7 +323,12 @@ def scan_expiry(
 ):
     """Read the date off a photo of the packaging. The product is already known, so this
     only has to answer 'which date', which is a far smaller question than 'which product'."""
-    image = photo.file.read()
+    wait = upload_wait(db, org.tenant_id, client_ip(request))
+    if wait is not None:
+        raise HTTPException(
+            status_code=429, detail=f"Not read: {wait_words(wait)}", headers=retry_after(wait)
+        )
+    image = upload_bytes(photo)
     if not image:
         raise HTTPException(status_code=400, detail="the photo was empty")
     if len(image) > _photo_limit():

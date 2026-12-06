@@ -11,7 +11,7 @@ from starlette.datastructures import FormData
 
 from app.access import OrgContext, select_scoped
 from app.db import get_db
-from app.models import InventoryItem, Location, StockItem, Tenant
+from app.models import InventoryItem, ItemLocation, Location, Tenant
 from app.onboarding import NotFound, answer_payments, opening_count, set_skipped
 from app.security import location_filter, require_permission, require_tenant, require_writable
 from app.throttle import client_ip
@@ -86,7 +86,7 @@ def count_page(
         stock = {
             s.inventory_item_id: s
             for s in db.scalars(
-                select_scoped(org, StockItem).where(StockItem.location_id == place.id)
+                select_scoped(org, ItemLocation).where(ItemLocation.location_id == place.id)
             )
         }
         rows = [

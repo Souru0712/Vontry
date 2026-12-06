@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/counts">&larr; Counts</a></p>
 <h1>Count {{ count.id }}</h1>
 <p class="lede">{{ scopes[count.scope] }} at {{ location.name if location else "" }}.
-{% if count.status == "open" %}Started {{ count.started_at.strftime("%d %b %H:%M") }} UTC by {{ people.get(count.started_by_user_id, "Vontry") }}.
-{% else %}Posted {{ count.posted_at.strftime("%d %b %Y %H:%M") }} UTC by {{ people.get(count.posted_by_user_id, "Vontry") }}.{% endif %}</p>
+{% if count.status == "open" %}Started {{ count.started_at|local("%d %b %H:%M %Z") }} by {{ people.get(count.started_by_user_id, "Vontry") }}.
+{% else %}Posted {{ count.posted_at|local("%d %b %Y %H:%M %Z") }} by {{ people.get(count.posted_by_user_id, "Vontry") }}.{% endif %}</p>
 
 {% if count.status == "open" %}
   {% if not entries %}
@@ -21,34 +21,34 @@
     <form id="item-{{ item.id }}" method="post" action="/app/counts/{{ count.id }}/lines" class="card" style="max-width:620px; margin-bottom:10px;">{{ csrf_field(request) }}
       <input type="hidden" name="item_id" value="{{ item.id }}">
       <input type="hidden" name="next_item" value="{{ next }}">
-      <p style="margin:0 0 8px;"><strong style="font-size:17px;">{{ item.name }}</strong>
+      <p style="margin:0 0 8px;"><strong id="n-{{ item.id }}" style="font-size:17px;">{{ item.name }}</strong>
         <span class="small muted">&middot; expected {{ entry.stock.qty_base|qty(item.display_unit) }}</span>
         {% if line %}<span class="pill ok">counted {{ line.counted_qty_base|qty(item.display_unit) }}</span>{% endif %}</p>
       <div class="row">
         {% if item.packages %}
         <div class="field">
-          <label for="pq-{{ item.id }}">Packages</label>
-          <input id="pq-{{ item.id }}" name="pack_quantity" inputmode="decimal" style="font-size:18px;">
+          <label id="lpq-{{ item.id }}" for="pq-{{ item.id }}">Packages</label>
+          <input id="pq-{{ item.id }}" aria-labelledby="n-{{ item.id }} lpq-{{ item.id }}" name="pack_quantity" inputmode="decimal" style="font-size:18px;">
         </div>
         <div class="field">
-          <label for="pk-{{ item.id }}">of</label>
-          <select id="pk-{{ item.id }}" name="pack">{% for p in item.packages %}<option value="{{ p.name }}">{{ p.name }}</option>{% endfor %}</select>
+          <label id="lpk-{{ item.id }}" for="pk-{{ item.id }}">of</label>
+          <select id="pk-{{ item.id }}" aria-labelledby="n-{{ item.id }} lpk-{{ item.id }}" name="pack">{% for p in item.packages %}<option value="{{ p.name }}">{{ p.name }}</option>{% endfor %}</select>
         </div>
         {% endif %}
         <div class="field">
-          <label for="q-{{ item.id }}">{% if item.packages %}Plus loose{% else %}Counted{% endif %}</label>
-          <input id="q-{{ item.id }}" name="quantity" inputmode="decimal" style="font-size:18px;">
+          <label id="lq-{{ item.id }}" for="q-{{ item.id }}">{% if item.packages %}Plus loose{% else %}Counted{% endif %}</label>
+          <input id="q-{{ item.id }}" aria-labelledby="n-{{ item.id }} lq-{{ item.id }}" name="quantity" inputmode="decimal" style="font-size:18px;">
         </div>
         <div class="field">
-          <label for="u-{{ item.id }}">Unit</label>
-          <select id="u-{{ item.id }}" name="unit">{% for code, label in units[item.dimension] %}<option value="{{ code }}"{% if code == item.display_unit %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <label id="lu-{{ item.id }}" for="u-{{ item.id }}">Unit</label>
+          <select id="u-{{ item.id }}" aria-labelledby="n-{{ item.id }} lu-{{ item.id }}" name="unit">{% for code, label in units[item.dimension] %}<option value="{{ code }}"{% if code == item.display_unit %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
         </div>
       </div>
       <div class="field">
-        <label for="r-{{ item.id }}">Reason for a difference <span class="muted small">(optional)</span></label>
-        <select id="r-{{ item.id }}" name="reason"><option value="">None</option>{% for key, label in reasons.items() %}<option value="{{ key }}"{% if line and line.reason == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <label id="lr-{{ item.id }}" for="r-{{ item.id }}">Reason for a difference <span class="muted small">(optional)</span></label>
+        <select id="r-{{ item.id }}" aria-labelledby="n-{{ item.id }} lr-{{ item.id }}" name="reason"><option value="">None</option>{% for key, label in reasons.items() %}<option value="{{ key }}"{% if line and line.reason == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
       </div>
-      {% if may_count %}<button class="btn" type="submit">{{ "Count again" if line else "Save count" }}</button>{% endif %}
+      {% if may_count %}<button class="btn" type="submit" aria-label="{{ "Count again" if line else "Save count" }}: {{ item.name }}">{{ "Count again" if line else "Save count" }}</button>{% endif %}
     </form>
   {% endfor %}
   {% if may_count %}
@@ -76,7 +76,7 @@
       {% set unit = item.display_unit if item else "each" %}
       <tr>
         <td>{{ item.name if item else "Item " ~ line.inventory_item_id }}{% if line.needs_review %} <span class="pill warning">review</span>{% endif %}
-          <div class="small muted">{{ line.entered }} &middot; {{ line.counted_at.strftime("%H:%M") }} UTC</div></td>
+          <div class="small muted">{{ line.entered }} &middot; {{ line.counted_at|local("%H:%M %Z") }}</div></td>
         <td>{{ line.counted_qty_base|qty(unit) }}</td>
         <td>{{ line.expected_qty_base|qty(unit) }}</td>
         <td>{% if line.variance_qty_base %}{{ line.variance_qty_base|change(unit) }}{% else %}<span class="muted">none</span>{% endif %}</td>

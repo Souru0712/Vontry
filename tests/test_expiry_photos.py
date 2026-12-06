@@ -11,7 +11,7 @@ from PIL import Image
 from app.access import OrgContext
 from app.config import get_settings
 from app.extract.expiry import ExpiryRead, StubExpiryReader
-from app.models import StockBatch, StockItem, TrackMode
+from app.models import ItemLocation, StockBatch, TrackMode
 from app.orchestration.expiry_corpus import (
     add_to_corpus,
     as_regression_cases,
@@ -156,7 +156,7 @@ def test_a_photo_listed_but_missing_is_named(tmp_path):
 
 def test_the_confidence_is_kept_with_the_batch_not_just_the_date(db, tenant, location):
     """Months later, "why is this lot dated 24 Oct" is answerable only if the read is on record."""
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="yoghurt",

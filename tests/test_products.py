@@ -44,9 +44,7 @@ MONEY = re.compile(r"\$\s?\d")
 
 
 def member(db, tenant, role):
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))

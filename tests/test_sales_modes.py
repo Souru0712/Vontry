@@ -222,7 +222,7 @@ def test_the_owner_previews_then_switches_on_the_page(owner):
 
 def test_c_53_a_switch_never_reaches_back_past_a_count(db, shop):
     """Counts are checkpoints: a switch may not change a sale from before the latest one."""
-    from app.models import StockItem
+    from app.models import ItemLocation
     from tests.ledger_helpers import counted_to
 
     org, place, size, milk = shop
@@ -231,7 +231,7 @@ def test_c_53_a_switch_never_reaches_back_past_a_count(db, shop):
     _by_hand(db, org, place, size, counted_day - timedelta(days=1), 1)
     morning = _pos(db, org, place, size, "o-am", 2, _at_noon(counted_day) - timedelta(hours=3))
     _settle(db)
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == milk.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == milk.id)).one()
     counted_to(db, stock, 5000, at=_at_noon(counted_day))
     db.commit()
 

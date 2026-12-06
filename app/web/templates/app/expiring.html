@@ -123,13 +123,13 @@ from the last four weeks of sales.</p>
         {% if can(request, "waste.record") %}
         <form method="post" action="/app/expiring/{{ p.batch.id }}/dispose"
               data-confirm="Throw away what this lot still holds? It is logged as waste.">{{ csrf_field(request) }}
-          <button class="btn small secondary" type="submit" title="Log what this lot holds as waste">Dispose</button>
+          <button class="btn small secondary" type="submit" title="Log what this lot holds as waste" aria-label="Dispose of the {{ item.name }} dated {{ p.batch.expires_on.strftime('%d %b %Y') }}">Dispose</button>
         </form>
         {% endif %}
         {% if can(request, "count.record") %}
         <form method="post" action="/app/expiring/{{ p.batch.id }}/remove"
               data-confirm="Remove this date? The stock itself is not changed.">{{ csrf_field(request) }}
-          <button class="btn small secondary" type="submit" title="Remove a wrongly entered date">Remove</button>
+          <button class="btn small secondary" type="submit" title="Remove a wrongly entered date" aria-label="Remove the date {{ p.batch.expires_on.strftime('%d %b %Y') }} from {{ item.name }}">Remove</button>
         </form>
         {% endif %}
       </td>

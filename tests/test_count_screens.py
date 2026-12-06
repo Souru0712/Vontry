@@ -13,7 +13,6 @@ from app.models import (
     Membership,
     StockCount,
     StockCountLine,
-    StockItem,
     TrackMode,
     User,
 )
@@ -26,7 +25,7 @@ PASSWORD = "a-good-password"  # noqa: S105 (the test accounts', as in conftest)
 
 
 def stock(db, location, name, qty, area=None, cost="250"):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=name.lower().replace(" ", "-"),
@@ -49,7 +48,7 @@ def signed_in(db, tenant, role=None) -> TestClient:
     email = "owner@rosewood.test"
     if role is not None:
         email = f"{role}@rosewood.test"
-        user = User(tenant_id=tenant.id, email=email, password_hash=hash_password(PASSWORD))
+        user = User(email=email, password_hash=hash_password(PASSWORD))
         db.add(user)
         db.flush()
         db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))

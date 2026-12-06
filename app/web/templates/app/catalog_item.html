@@ -2,7 +2,7 @@
 {% block content %}
 {% set editable = can(request, "item.edit") %}
 <p class="small"><a href="/app/catalog">&larr; Items</a></p>
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
 
 <h1>{{ item.name }} {% if not item.is_active %}<span class="pill expired">inactive</span>{% endif %}</h1>
@@ -154,7 +154,7 @@ they were posted at.</p>
     <p style="margin:0 0 6px;"><strong>{{ place.location.name }}</strong>
       <span class="muted">&middot; {{ place.stock.cost_per_base_cents|unit_cost(item.display_unit, place.location.currency) }}</span></p>
     {% if history %}
-    <p class="small muted" style="margin:0 0 8px;">{% for h in history %}{{ h.effective_at.strftime("%d %b %Y") }}: {{ h.cost_per_base_cents|unit_cost(item.display_unit, place.location.currency) }} ({{ h.source_type }}){% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
+    <p class="small muted" style="margin:0 0 8px;">{% for h in history %}{{ h.effective_at|local("%d %b %Y") }}: {{ h.cost_per_base_cents|unit_cost(item.display_unit, place.location.currency) }} ({{ h.source_type }}){% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
     {% endif %}
     {% if can(request, "receiving.edit_costs") %}
     <form method="post" action="/app/catalog/{{ item.id }}/cost" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">{{ csrf_field(request) }}
@@ -184,8 +184,8 @@ they were posted at.</p>
       <td>{{ p.quantity|num }} {{ p.unit|unit }}</td>
       <td>{% if package_bases[p.id] is not none %}{{ package_bases[p.id]|num }} {{ base_label }}{% else %}<span class="small muted">needs a conversion</span>{% endif %}</td>
       <td>{% if p.is_purchase %}<span class="pill ok">arrive by this</span>{% elif editable %}
-        <form method="post" action="/app/catalog/{{ item.id }}/packages/{{ p.id }}/purchase" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Arrive by this</button></form>{% endif %}</td>
-      {% if editable %}<td><form method="post" action="/app/catalog/{{ item.id }}/packages/{{ p.id }}/remove" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Remove</button></form></td>{% endif %}
+        <form method="post" action="/app/catalog/{{ item.id }}/packages/{{ p.id }}/purchase" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Deliveries arrive by the package {{ p.name }}">Arrive by this</button></form>{% endif %}</td>
+      {% if editable %}<td><form method="post" action="/app/catalog/{{ item.id }}/packages/{{ p.id }}/remove" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Remove the package {{ p.name }}">Remove</button></form></td>{% endif %}
     </tr>
   {% endfor %}
   </tbody>
@@ -226,7 +226,7 @@ they were posted at.</p>
 <ul>
   {% for c in item.conversions %}
     <li>{{ c.from_quantity|num }} {{ c.from_unit|unit }} = {{ c.to_quantity|num }} {{ c.to_unit|unit }}
-      {% if editable %}<form method="post" action="/app/catalog/{{ item.id }}/conversions/{{ c.id }}/remove" style="display:inline; margin:0 0 0 8px;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Remove</button></form>{% endif %}</li>
+      {% if editable %}<form method="post" action="/app/catalog/{{ item.id }}/conversions/{{ c.id }}/remove" style="display:inline; margin:0 0 0 8px;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Remove the conversion {{ c.from_quantity|num }} {{ c.from_unit|unit }} = {{ c.to_quantity|num }} {{ c.to_unit|unit }}">Remove</button></form>{% endif %}</li>
   {% endfor %}
 </ul>
 {% endif %}

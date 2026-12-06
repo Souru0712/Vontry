@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Sub-processors</h1>
+<p class="lede">The outside services that handle your business's data for Vontry, what each does
+and when. Draft for review &mdash; confirmed before the first paying customer.</p>
+
+<div class="card small" style="overflow-x:auto;">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Service</th>
+        <th scope="col">What it does for Vontry</th>
+        <th scope="col">What it handles</th>
+        <th scope="col">Where</th>
+        <th scope="col">When</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in subprocessors %}
+      <tr>
+        <td><strong>{{ item.name }}</strong></td>
+        <td>{{ item.purpose }}</td>
+        <td>{{ item.data }}</td>
+        <td>{{ item.location }}</td>
+        <td>{{ item.when }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="small">Questions:
+<a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. See also the
+<a href="/privacy">privacy policy</a>.</p>
+{% endblock %}

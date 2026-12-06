@@ -25,9 +25,9 @@ from app.items import entered_base
 from app.jobs import enqueue
 from app.ledger.posting import post_count
 from app.models import (
+    ItemLocation,
     Location,
     ProviderConnection,
-    StockItem,
     Tenant,
     User,
 )
@@ -83,11 +83,17 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _rows(db: Session, org: OrgContext, location_id: int | None = None) -> list[dict]:
+def _rows(
+    db: Session, org: OrgContext, velocity: dict[int, Decimal], location_id: int | None = None
+) -> list[dict]:
     """One display row per stock item, with the numbers the owner needs."""
     items = stock_views(db, org, location_id)
-    velocity = velocity_map(db, org)
-    alerts = {a.stock_item_id: a for a in proposals_for(db, org)}
+    alerts = {
+        a.stock_item_id: a
+        for a in proposals_for(
+            db, org, velocity=velocity, views=items if location_id is None else None
+        )
+    }
 
     rows = []
     for item in items:
@@ -178,7 +184,9 @@ def dashboard(
     except RangeError as exc:
         chosen, range_error = DateRange(), str(exc)
     costs = org.can(VIEW_COSTS)
-    rows = _rows(db, org, location)
+    # Velocity reads the ledger's usage window: once for the rows, the alerts and expiry (T4.14).
+    velocity = velocity_map(db, org, now.date())
+    rows = _rows(db, org, velocity, location)
     connection = db.scalars(
         select_scoped(org, ProviderConnection).where(ProviderConnection.status == "active")
     ).first()
@@ -192,7 +200,7 @@ def dashboard(
         if row["status"] != "ok":
             bucket["at_risk"] += 1
 
-    expiries = expiry_positions(db, org, location_id=location)
+    expiries = expiry_positions(db, org, location_id=location, velocity=velocity, now=now)
     expiry = _expiry_summary(expiries, get_settings().expiry_horizon_days) if expiries else None
     attention = needs_attention(db, org, location)
     context = {
@@ -277,7 +285,7 @@ def label_stock(
     org: OrgContext = Depends(require_permission("count.record")),
 ):
     """Date stock that is already on the shelf. The quantity does not change; it gains a date."""
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
     try:
@@ -304,10 +312,13 @@ def set_perishable(
     org: OrgContext = Depends(require_permission("item.edit")),
 ):
     """Say whether an item can expire at all, so the coverage figure counts the right things."""
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
-    item.tracks_expiry = perishable.lower() in ("yes", "true", "1")
+    # Whether it can expire is the item's, at every location; perishable stock is batched.
+    perishable_now = perishable.lower() in ("yes", "true", "1")
+    item.inventory_item.tracks_expiry = perishable_now
+    item.inventory_item.tracks_batches = perishable_now
     db.commit()
     return RedirectResponse("/app/expiring?coverage=1", status_code=303)
 
@@ -455,7 +466,7 @@ def record_count(
     """A physical count is an observation (DR-12): the difference from the recorded quantity
     is posted as a count variance, never set directly. It may be entered in any unit or package
     of the item; one that cannot convert is refused (DR-11)."""
-    item = get_scoped(db, org, StockItem, item_id)
+    item = get_scoped(db, org, ItemLocation, item_id)
     if item is None or item.inventory_item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
 
@@ -502,7 +513,7 @@ def update_thresholds(
     tenant: Tenant = Depends(require_writable),
     org: OrgContext = Depends(require_permission("item.edit")),
 ):
-    item = get_scoped(db, org, StockItem, item_id)
+    item = get_scoped(db, org, ItemLocation, item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
     try:

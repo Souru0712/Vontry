@@ -56,8 +56,11 @@ confirm.</p>
       </select>
     </div>
     <div class="field" style="flex: 2 1 260px;">
-      <label for="photo">Photo or PDF</label>
-      <input id="photo" name="photo" type="file" accept="image/*,application/pdf" capture="environment" required>
+      <label for="photo">Photos or PDF</label>
+      <input id="photo" name="photo" type="file" accept="image/*,application/pdf" multiple required
+             aria-describedby="photo-help">
+      <p id="photo-help" class="small muted" style="margin:4px 0 0;">An invoice of several pages:
+        choose every page, in order, and it is read as one. You can add a page later too.</p>
     </div>
   </div>
   <button class="btn" type="submit">Upload and read</button>

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/deliveries">← Deliveries</a></p>
 <h1>Delivery {{ receiving.id }}</h1>
-<p class="muted">{% if supplier %}From {{ supplier.name }}. {% endif %}{{ "Posted " ~ receiving.posted_at.strftime("%d %b %Y %H:%M") ~ " UTC." if receiving.status == "posted" else "Draft: nothing is in stock until it is posted." }}</p>
+<p class="muted">{% if supplier %}From {{ supplier.name }}. {% endif %}{{ "Posted " ~ receiving.posted_at|local("%d %b %Y %H:%M %Z") ~ "." if receiving.status == "posted" else "Draft: nothing is in stock until it is posted." }}</p>
 {% set money = can(request, "inventory.view_costs") %}
 
 {% if receiving.lines %}
@@ -22,7 +22,7 @@
       <td class="small">{{ issues.get(line.id, [])|join(", ") }}{% if line.reject_reason %} ({{ line.reject_reason }}){% endif %}{% if line.expires_on %} · dated {{ line.expires_on.strftime("%d %b") }}{% endif %}</td>
       <td>
         {% if line.status == "open" %}
-        <form method="post" action="/app/deliveries/lines/{{ line.id }}/remove">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Remove</button></form>
+        <form method="post" action="/app/deliveries/lines/{{ line.id }}/remove">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Remove the line for {{ item.name if item else 'this item' }}">Remove</button></form>
         {% elif line.status == "posted" and can(request, "receiving.correct") %}
         <details><summary class="small">Correct</summary>
         <form method="post" action="/app/deliveries/lines/{{ line.id }}/correct">{{ csrf_field(request) }}
@@ -44,20 +44,20 @@
 <h2>Add what arrived</h2>
 <form method="post" action="/app/deliveries/{{ receiving.id }}/lines" class="card">{{ csrf_field(request) }}
   <div class="row">
-    <div class="field"><label for="inventory_item_id">Item</label><select id="inventory_item_id" name="inventory_item_id" required>{% for i in items %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="unit">Unit</label><input id="unit" name="unit" placeholder="the item's unit"></div>
+    <div class="field"><label for="inventory_item_id">Item</label><select id="inventory_item_id" name="inventory_item_id" required>{% for i in items %}<option value="{{ i.id }}" {% if entered.inventory_item_id == i.id|string %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="unit">Unit</label><input id="unit" name="unit" placeholder="the item's unit" value="{{ entered.unit or '' }}"></div>
   </div>
   <div class="row">
-    <div class="field"><label for="invoiced">Invoiced</label><input id="invoiced" name="invoiced" inputmode="decimal"></div>
-    <div class="field"><label for="arrived">Arrived</label><input id="arrived" name="arrived" inputmode="decimal" placeholder="as invoiced"></div>
-    <div class="field"><label for="accepted">Accepted</label><input id="accepted" name="accepted" inputmode="decimal" placeholder="as arrived"></div>
+    <div class="field"><label for="invoiced">Invoiced</label><input id="invoiced" name="invoiced" inputmode="decimal" value="{{ entered.invoiced or '' }}"></div>
+    <div class="field"><label for="arrived">Arrived</label><input id="arrived" name="arrived" inputmode="decimal" placeholder="as invoiced" value="{{ entered.arrived or '' }}"></div>
+    <div class="field"><label for="accepted">Accepted</label><input id="accepted" name="accepted" inputmode="decimal" placeholder="as arrived" value="{{ entered.accepted or '' }}"></div>
   </div>
   <div class="row">
-    {% if money %}<div class="field"><label for="unit_price">Price per unit</label><input id="unit_price" name="unit_price" inputmode="decimal"></div>{% endif %}
-    <div class="field"><label for="expires_on">Best before</label><input id="expires_on" name="expires_on" type="date"></div>
-    <div class="field"><label for="lot_code">Lot</label><input id="lot_code" name="lot_code" maxlength="80"></div>
+    {% if money %}<div class="field"><label for="unit_price">Price per unit</label><input id="unit_price" name="unit_price" inputmode="decimal" value="{{ entered.unit_price or '' }}"></div>{% endif %}
+    <div class="field"><label for="expires_on">Best before</label><input id="expires_on" name="expires_on" type="date" value="{{ entered.expires_on or '' }}"></div>
+    <div class="field"><label for="lot_code">Lot</label><input id="lot_code" name="lot_code" maxlength="80" value="{{ entered.lot_code or '' }}"></div>
   </div>
-  <div class="field"><label for="reject_reason">Why not all accepted (if so)</label><input id="reject_reason" name="reject_reason" maxlength="200"></div>
+  <div class="field"><label for="reject_reason">Why not all accepted (if so)</label><input id="reject_reason" name="reject_reason" maxlength="200" value="{{ entered.reject_reason or '' }}"></div>
   <button class="btn secondary" type="submit">Add the line</button>
 </form>
 {% if receiving.lines and can(request, "receiving.post") %}

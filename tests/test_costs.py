@@ -22,9 +22,9 @@ from app.models import (
     InventoryAdjustment,
     InventoryMovement,
     ItemCostHistory,
+    ItemLocation,
     Membership,
     StockCountLine,
-    StockItem,
     TrackMode,
     User,
 )
@@ -39,7 +39,7 @@ PASSWORD = "a-good-password"  # noqa: S105 (the test accounts', as in conftest)
 
 
 def stock(db, location, name="Milk", qty="10", cost=None):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=name.lower(),
@@ -60,16 +60,13 @@ def stock(db, location, name="Milk", qty="10", cost=None):
             cost=D(cost),
             source_type="opening",
         )
-    item.qty_base = D(qty)  # opened() posts it as the opening balance
-    opened(db, item)
+    opened(db, item, qty=D(qty))
     db.commit()
     return item
 
 
 def manager(db, tenant):
-    user = User(
-        tenant_id=tenant.id, email="manager@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email="manager@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="manager"))
@@ -283,7 +280,7 @@ def test_a_manager_overrides_the_cost_and_it_is_recorded(db, tenant, location):
     ).text
     assert "Past figures keep their cost." in page
     db.expire_all()
-    assert db.get(StockItem, milk.id).cost_per_base_cents == D(175)
+    assert db.get(ItemLocation, milk.id).cost_per_base_cents == D(175)
     latest = history(db, OrgContext.system(tenant.id), location.id, milk.inventory_item_id)[0]
     assert latest.source_type == "override"
     event = db.scalars(select(AuditEvent)).one()
@@ -292,9 +289,7 @@ def test_a_manager_overrides_the_cost_and_it_is_recorded(db, tenant, location):
 
 def test_an_employee_cannot_override_a_cost(db, tenant, location):
     milk = stock(db, location, cost="100")
-    user = User(
-        tenant_id=tenant.id, email="employee@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email="employee@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="employee"))
@@ -328,7 +323,7 @@ def test_cost_history_is_append_only_and_written_in_one_place():
             if isinstance(node, ast.Call):
                 name = getattr(node.func, "id", getattr(node.func, "attr", ""))
                 if name == "ItemCostHistory" or (
-                    name == "StockItem"
+                    name == "ItemLocation"
                     and any(k.arg == "cost_per_base_cents" for k in node.keywords)
                 ):
                     found.append(f"{where}:{node.lineno} {name}(")

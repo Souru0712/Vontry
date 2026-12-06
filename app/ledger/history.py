@@ -14,7 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.access import OrgContext, select_scoped
 from app.models import InventoryMovement, InventoryTransaction, Location
@@ -289,78 +289,102 @@ class ItemMove:
     source_id: str = ""
 
 
+# id, location, item, occurred at, type, quantity, unit cost, reverses, transaction id, kind,
+# source type, source id, the type it undid: a movement read as plain columns.
+_MoveRow = tuple[
+    int, int, int, datetime, str, Decimal, Decimal, int | None, int, str, str, str, str | None
+]
+
+
 def item_moves(
-    db: Session, org: OrgContext, windows: Mapping[int, tuple[datetime, datetime]]
+    db: Session,
+    org: OrgContext,
+    windows: Mapping[int, tuple[datetime, datetime]],
+    movement_types: Iterable[str] | None = None,
+    kinds: Iterable[str] | None = None,
+    item_ids: Iterable[int] | None = None,
 ) -> list[ItemMove]:
     """Every movement at each location within its window (both ends included), in the order
-    stock moved. A reversal takes the type of what it undid, so the two net out by type."""
-    found: list[tuple[InventoryMovement, InventoryTransaction]] = []
+    stock moved. A reversal takes the type of what it undid, so the two net out by type.
+    `movement_types` keeps only those types (and reversals of them); `kinds` only movements of
+    transactions of those kinds (a count, a receipt); `item_ids` only those items.
+
+    Read as plain columns, not ORM objects: a 90-day window of a busy location is hundreds of
+    thousands of movements, and building an object for each was most of a report's time (T4.14)."""
+    wanted = None if movement_types is None else set(movement_types)
+    # The movement a reversal undid, joined rather than looked up by id afterwards.
+    original = aliased(InventoryMovement)
+    columns = (
+        InventoryMovement.id,
+        InventoryMovement.location_id,
+        InventoryMovement.inventory_item_id,
+        InventoryMovement.occurred_at,
+        InventoryMovement.movement_type,
+        InventoryMovement.qty_base,
+        InventoryMovement.unit_cost_snapshot,
+        InventoryMovement.reverses_movement_id,
+        InventoryTransaction.id,
+        InventoryTransaction.kind,
+        InventoryTransaction.source_type,
+        InventoryTransaction.source_id,
+        original.movement_type,
+    )
+    found: list[_MoveRow] = []
     for location_id, (start, end) in windows.items():
-        found.extend(
-            db.execute(
-                select_scoped(org, InventoryMovement)
-                .add_columns(InventoryTransaction)
-                .join(
-                    InventoryTransaction,
-                    InventoryTransaction.id == InventoryMovement.transaction_id,
-                )
-                .where(
-                    InventoryMovement.location_id == location_id,
-                    InventoryMovement.occurred_at >= start,
-                    InventoryMovement.occurred_at <= end,
-                )
-            ).tuples()
-        )
-    undone = {m.reverses_movement_id for m, _ in found if m.reverses_movement_id is not None}
-    original: dict[int, str] = {}
-    if undone:
-        original = {
-            movement_id: kind
-            for movement_id, kind in db.execute(
-                select_scoped(org, InventoryMovement)
-                .with_only_columns(InventoryMovement.id, InventoryMovement.movement_type)
-                .where(InventoryMovement.id.in_(undone))
-            ).tuples()
-        }
-    found.sort(key=lambda pair: (pair[0].occurred_at, pair[0].id))
-    return [
-        ItemMove(
-            m.location_id,
-            m.inventory_item_id,
-            m.occurred_at,
-            t.id,
-            t.kind,
-            t.source_type,
-            original.get(m.reverses_movement_id, m.movement_type)
-            if m.reverses_movement_id is not None
-            else m.movement_type,
-            Decimal(m.qty_base),
-            Decimal(m.unit_cost_snapshot),
-            m.reverses_movement_id is not None,
-            t.source_id,
-        )
-        for m, t in found
-    ]
-
-
-def balances_before(
-    db: Session, org: OrgContext, windows: Mapping[int, tuple[datetime, datetime]]
-) -> dict[tuple[int, int], Decimal]:
-    """What each item held at each location just before its window opened."""
-    result: dict[tuple[int, int], Decimal] = {}
-    for location_id, (start, _end) in windows.items():
-        rows = db.execute(
+        query = (
             select_scoped(org, InventoryMovement)
-            .with_only_columns(InventoryMovement.inventory_item_id, InventoryMovement.qty_base)
+            .with_only_columns(*columns)
+            .join(InventoryTransaction, InventoryTransaction.id == InventoryMovement.transaction_id)
+            .outerjoin(original, original.id == InventoryMovement.reverses_movement_id)
             .where(
                 InventoryMovement.location_id == location_id,
-                InventoryMovement.occurred_at < start,
+                InventoryMovement.occurred_at >= start,
+                InventoryMovement.occurred_at <= end,
             )
-        ).tuples()
-        for item_id, qty in rows:
-            key = (location_id, item_id)
-            result[key] = result.get(key, Decimal(0)) + Decimal(qty)
-    return result
+        )
+        if wanted is not None:
+            query = query.where(InventoryMovement.movement_type.in_([*wanted, "reversal"]))
+        if kinds is not None:
+            query = query.where(InventoryTransaction.kind.in_(sorted(set(kinds))))
+        if item_ids is not None:
+            query = query.where(InventoryMovement.inventory_item_id.in_(sorted(set(item_ids))))
+        found.extend(db.execute(query).tuples())
+    found.sort(key=lambda row: (row[3], row[0]))
+    moves = []
+    for (
+        _id,
+        location_id,
+        item_id,
+        occurred_at,
+        movement_type,
+        qty,
+        cost,
+        reverses,
+        transaction_id,
+        kind,
+        source_type,
+        source_id,
+        undid,
+    ) in found:
+        counted = (undid or movement_type) if reverses is not None else movement_type
+        if wanted is not None and counted not in wanted:
+            continue
+        moves.append(
+            ItemMove(
+                location_id,
+                item_id,
+                occurred_at,
+                transaction_id,
+                kind,
+                source_type,
+                counted,
+                Decimal(qty),
+                Decimal(cost),
+                reverses is not None,
+                source_id,
+            )
+        )
+    return moves
 
 
 def last_count_variance(db: Session, org: OrgContext, location_id: int) -> datetime | None:

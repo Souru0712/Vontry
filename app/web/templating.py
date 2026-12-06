@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
+from jinja2.runtime import Context
 
 from app.config import get_settings
 from app.entitlements import allows
 from app.entitlements import state as entitlement_state
+from app.transform.business_days import local_time
 from app.units import (
     UNITS,
     UNITS_BY_DIMENSION,
@@ -105,7 +109,18 @@ def signed_money(cents: int | None, currency: str = "USD") -> str:
     return ("-" if cents < 0 else "") + money(abs(cents), currency)
 
 
+@pass_context
+def local(context: Context, value: datetime | None, fmt: str = "%d %b %Y %H:%M %Z") -> str:
+    """An instant in the business's own zone (C-57): the request's, else UTC."""
+    if value is None:
+        return ""
+    request = context.get("request")
+    zone = context.get("tz") or getattr(getattr(request, "state", None), "tz", None)
+    return local_time(value, zone or "UTC", fmt)
+
+
 templates.env.filters["money"] = money
+templates.env.filters["local"] = local
 templates.env.filters["num"] = num
 templates.env.filters["unit"] = unit_label
 templates.env.filters["qty"] = qty
@@ -128,6 +143,7 @@ templates.env.globals.update(
     csrf_field=csrf_field,
     csrf_token=csrf_token,
     settings=public_settings(),
+    public=public_settings(),
     # Every signed-in page can say where the account stands, without each route passing it.
     subscription=entitlement_state,
     entitled=allows,

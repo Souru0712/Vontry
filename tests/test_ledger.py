@@ -21,9 +21,9 @@ from app.ledger.posting import (
 from app.models import (
     InventoryMovement,
     InventoryTransaction,
+    ItemLocation,
     Location,
     StockBalance,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -41,8 +41,8 @@ D = Decimal
 NOON = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
 
 
-def stock(db, location: Location, slug: str, cost: str = "0.25") -> StockItem:
-    row = StockItem(
+def stock(db, location: Location, slug: str, cost: str = "0.25") -> ItemLocation:
+    row = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=slug,
@@ -78,7 +78,7 @@ def post(db, org, kind, lines, key, **extra):
     )
 
 
-def line(item: StockItem, movement_type: str, qty: str, **extra) -> Line:
+def line(item: ItemLocation, movement_type: str, qty: str, **extra) -> Line:
     return Line(item.location_id, item.inventory_item_id, movement_type, D(qty), **extra)
 
 

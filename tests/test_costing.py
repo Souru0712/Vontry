@@ -16,9 +16,9 @@ from app.main import app
 from app.models import (
     Document,
     DocumentStatus,
+    ItemLocation,
     Membership,
     SoldItem,
-    StockItem,
     TrackMode,
     User,
 )
@@ -72,9 +72,7 @@ def kitchen(db, tenant, location):
 
 
 def member(db, tenant, role):
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))
@@ -232,7 +230,7 @@ def test_ac_rcp_08_sizes_sold_without_a_recipe_are_listed_with_counts_and_a_link
     for name in ("Mango smoothie - Large", "Golden State - 12 oz", "Water", "Cola can"):
         db.add(SoldItem(tenant_id=tenant.id, provider_item_id=name, name=name))
     db.add(  # the POS counts the cans themselves: a sale uses one, no recipe needed
-        StockItem(
+        ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="cola",

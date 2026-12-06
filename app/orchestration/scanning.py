@@ -20,9 +20,9 @@ from app.extract.expiry import ExpiryReader, ExpiryReadError, get_reader
 from app.ledger.posting import post_transaction
 from app.models import (
     IdentifierType,
+    ItemLocation,
     Location,
     ProductIdentifier,
-    StockItem,
 )
 from app.transform.barcodes import canonical, has_valid_check_digit, is_numeric, lookup_keys
 from app.transform.dates import parse_printed_date
@@ -39,7 +39,7 @@ class CodeInUse(ValueError):
 
 @dataclass(frozen=True)
 class ScanHit:
-    item: StockItem
+    item: ItemLocation
     value: str
     identifier_type: str
     matched_existing: bool
@@ -68,7 +68,7 @@ def find_by_code(
 def link_code(
     db: Session,
     org: OrgContext,
-    stock_item_id: int,
+    item_location_id: int | None,
     raw: str,
     symbology: str | None = None,
     source: str = "scan",
@@ -82,13 +82,13 @@ def link_code(
         select_scoped(org, ProductIdentifier).where(ProductIdentifier.value == value)
     ).first()
     if existing is not None:
-        if existing.stock_item_id != stock_item_id:
+        if existing.item_location_id != item_location_id:
             raise CodeInUse(f"{value} already identifies another item")
         return existing
 
     identifier = ProductIdentifier(
         tenant_id=org.tenant_id,
-        stock_item_id=stock_item_id,
+        item_location_id=item_location_id,
         identifier_type=IdentifierType(kind),
         value=value,
         source=source,
@@ -192,7 +192,7 @@ def _iso(raw: str | None) -> date | None:
 def receive_scanned(
     db: Session,
     org: OrgContext,
-    item: StockItem,
+    item: ItemLocation,
     qty_base: Decimal,
     expires_on: date | None = None,
     date_type: str = "unknown",
@@ -246,6 +246,6 @@ def receive_scanned(
     return {"qty_after_base": item.qty_base, "dated": batch is not None}
 
 
-def location_name(db: Session, org: OrgContext, item: StockItem) -> str:
+def location_name(db: Session, org: OrgContext, item: ItemLocation) -> str:
     location = get_scoped(db, org, Location, item.location_id)
     return location.name if location else ""

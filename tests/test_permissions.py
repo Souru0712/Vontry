@@ -20,15 +20,16 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import (
     DocumentLine,
+    ItemLocation,
     Location,
     Membership,
     MembershipLocation,
-    StockItem,
     Tenant,
     User,
 )
 from app.security import hash_password
 from app.units import Dimension
+from tests.ledger_helpers import opened
 from tests.test_async_correctness import api_routes
 from tests.test_isolation import CASES, PATH_ROWS, _business, data_export, invitation
 
@@ -40,6 +41,8 @@ PUBLIC = {
     ("GET", "/pricing"),
     ("GET", "/terms"),
     ("GET", "/privacy"),
+    ("GET", "/subprocessors"),
+    ("GET", "/support"),
     ("GET", "/signup"),
     ("POST", "/signup"),
     ("GET", "/login"),
@@ -60,6 +63,19 @@ PUBLIC = {
     ("POST", "/login/code"),
 }
 # Routes about the signed-in person rather than the business: any active member.
+# The founder console (T4.07) is not a product route: it answers 404 to anyone but a listed
+# founder with two-step sign-in and a fresh code (`require_founder`, tests/test_founder.py).
+FOUNDER = {
+    ("GET", "/founder"),
+    ("GET", "/founder/verify"),
+    ("GET", "/founder/health"),
+    ("POST", "/founder/verify"),
+    ("GET", "/founder/tenants/{tenant_id}"),
+    ("POST", "/founder/tenants/{tenant_id}/jobs/{job_id}/retry"),
+    ("POST", "/founder/tenants/{tenant_id}/support"),
+    ("POST", "/founder/support/end"),
+}
+
 PERSONAL = {
     ("GET", "/app/settings"),
     ("POST", "/app/settings/email"),
@@ -142,7 +158,7 @@ def test_every_route_declares_a_permission_or_is_public_or_personal():
     """Deny by default: a new route fails here until it says which key it needs."""
     routes = {(method, route.path) for route in api_routes(app.routes) for method in route.methods}
     declared = declared_routes()
-    undeclared = routes - set(declared) - PUBLIC - PERSONAL
+    undeclared = routes - set(declared) - PUBLIC - PERSONAL - FOUNDER
     assert undeclared == set(), f"declare require_permission(...) on {sorted(undeclared)}"
     assert set(declared.values()) <= set(PERMISSIONS)
     assert (PUBLIC | PERSONAL) & set(declared) == set(), "a listed route also declares a key"
@@ -167,7 +183,6 @@ def client_factory():
         people = {}
         for role in ROLES:
             user = User(
-                tenant_id=tenant.id,
                 email=f"{role}@rosewood.test",
                 password_hash=hash_password("a-good-password"),
                 email_verified_at=datetime.now(UTC),
@@ -280,7 +295,7 @@ def test_a_manager_of_one_location_sees_and_changes_only_that_location(client_fa
         )
         db.add(other)
         db.flush()
-        harbour_item = StockItem(
+        harbour_item = ItemLocation(
             tenant_id=tenant_id,
             location_id=other.id,
             slug="harbour-oats",
@@ -291,6 +306,7 @@ def test_a_manager_of_one_location_sees_and_changes_only_that_location(client_fa
             reorder_point_base=Decimal("10"),
         )
         db.add(harbour_item)
+        opened(db, harbour_item)
         manager = db.get(Membership, people["manager"])
         manager.all_locations = False
         manager.locations.append(
@@ -314,6 +330,6 @@ def test_a_manager_of_one_location_sees_and_changes_only_that_location(client_fa
     export = client.get("/app/reorder.csv")
     assert export.status_code == 200 and "Harbour oats" not in export.text
     with SessionLocal() as db:
-        assert db.get(StockItem, oats).qty_base == Decimal("4")
+        assert db.get(ItemLocation, oats).qty_base == Decimal("4")
     # An owner of the same business sees both locations.
     assert "Harbour oats" in sign_in("owner").get("/app").text

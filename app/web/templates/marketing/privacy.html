@@ -1,42 +1,84 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Privacy Policy</h1>
-<p class="lede">Draft for review &mdash; have a lawyer check this before you take money.</p>
+<p class="lede">Last updated {{ legal.updated }}. Draft for review &mdash; have a lawyer check this before
+you take money.</p>
 
 <div class="card small">
-  <h2 style="margin-top:0;">What we collect</h2>
+  <h2 style="margin-top:0;">Who we are</h2>
+  <p>Vontry is operated by {{ legal.company }} (&ldquo;we&rdquo;). This policy covers the
+  information of the businesses that use Vontry in the United States and of the people they invite
+  to their workspaces. A business decides what it records in Vontry; we handle that information on
+  its behalf, to provide the service.</p>
+
+  <h2>What we collect</h2>
   <ul>
-    <li><strong>Account details:</strong> your business name, email address and a hashed password.</li>
-    <li><strong>Point-of-sale data:</strong> locations, catalog items, inventory counts and order
-      line items, read from the account you connect.</li>
-    <li><strong>Documents you upload:</strong> photographs of supplier invoices and delivery notes,
-      and the line items read from them.</li>
-    <li><strong>Usage data:</strong> basic logs needed to operate and debug the service.</li>
+    <li><strong>Account details:</strong> your business's name, the email addresses of the people
+      you invite, hashed passwords and, for two-step sign-in, an encrypted secret.</li>
+    <li><strong>What you record:</strong> items, recipes, counts, deliveries, waste, production and
+      the sales you enter or import.</li>
+    <li><strong>Point-of-sale data, if you connect Square:</strong> your locations, catalog, orders
+      and refunds. Vontry reads them; it never changes anything in your point-of-sale system.</li>
+    <li><strong>Documents you upload:</strong> photographs of supplier invoices, delivery notes and
+      packaging, and what is read from them.</li>
+    <li><strong>Payment:</strong> card details go to our payment processor and are kept by it; we
+      receive only the billing email and the state of the subscription.</li>
+    <li><strong>Records of use:</strong> sign-ins, a history of who changed what, and technical
+      logs, which never contain passwords, sign-in codes, tokens or email addresses.</li>
   </ul>
 
   <h2>How we use it</h2>
-  <p>To show you your inventory, detect low stock, send the alerts and reports you configure, and
-  write corrected counts back to your point-of-sale system when you ask. We do not sell your data
-  and we do not use it to build profiles of your customers.</p>
+  <p>To run the service for you: your stock and its cost, the alerts and reports you set up, the
+  emails that come with an account (confirmations, sign-in help, invitations), support, and your
+  subscription. We do not sell personal information, we do not share it for cross-context
+  behavioral advertising, and we do not use it to build profiles.</p>
 
-  <h2>Processors we rely on</h2>
-  <p>Your point-of-sale provider (to read and write your data), our hosting and email providers, our
-  payment processor, and an AI provider used solely to read the invoice photographs you upload.
-  Uploaded documents are sent for that extraction and are not used to train models.</p>
+  <h2>Who else handles it</h2>
+  <p>Only the services on our <a href="/subprocessors">sub-processor list</a>, each for its own
+  purpose. Photos sent to be read are not used to train models. We disclose information if the law
+  requires it, and would tell you first where the law allows.</p>
 
-  <h2>Retention</h2>
-  <p>We keep your data while your account is active. On request we delete your account data,
-  including uploaded documents, within 30 days, except where we must keep records for tax or legal
-  reasons.</p>
+  <h2>Cookies</h2>
+  <p>Vontry sets one cookie, to keep you signed in, and uses no advertising or analytics cookies.</p>
+
+  <h2>How long we keep it</h2>
+  <ul>
+    <li>While your business has an account.</li>
+    <li>Invoice photos until their delivery is received, plus {{ photo_days }} days, or
+      {{ unreceived_photo_days }} days after upload if it never is; what was read from them stays as
+      the delivery's record.</li>
+    <li>An Owner can delete the business from Settings. After {{ window_days }} days, during which
+      any Owner can cancel, everything it holds is erased.</li>
+    <li>A business left read-only for {{ retention_days }} days, after its trial or subscription
+      ends, is deleted the same way, with {{ window_days }} days' notice to its Owners. Subscribing
+      again stops it.</li>
+    <li>Database backups kept by our host expire on their own after a few days.</li>
+  </ul>
 
   <h2>Security</h2>
-  <p>Point-of-sale access tokens are encrypted at rest. Passwords are stored only as salted hashes.
-  Each business's data is isolated and queries are scoped to the signed-in account.</p>
+  <p>Connections are encrypted. Point-of-sale access tokens and two-step sign-in secrets are
+  encrypted at rest; passwords are stored only as salted hashes. Every account can turn on two-step
+  sign-in. Each business's data is kept apart from every other's. When you ask us to look into a
+  problem, we open your business read-only, for a limited time, and that access is recorded in its
+  history.</p>
 
   <h2>Your rights</h2>
-  <p>You can request access to, correction of, or deletion of your data at any time by emailing us.</p>
+  <p>You can export everything your business holds from Settings at any time, correct it in the
+  app, or delete the business. Depending on the state you live in (California, for example), you
+  may also have the right to know what personal information we hold about you, to have it
+  corrected or deleted, and not to be treated differently for asking. Ask us by email; we answer
+  within the time your state's law requires. If you are a member of a business's workspace, we may
+  pass your request to that business, which decides what it records.</p>
+
+  <h2>Children</h2>
+  <p>Vontry is for businesses and is not directed to children under 16.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>We will tell you by email or in the app before a material change takes effect, and the date at
+  the top of this page shows when it last changed.</p>
 
   <h2>Contact</h2>
-  <p style="margin-bottom:0;"><a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></p>
+  <p style="margin-bottom:0;">{{ legal.company }}:
+  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></p>
 </div>
 {% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Support</h1>
+<p class="lede">Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
+with your business's name and what you were doing when something went wrong. A screenshot helps.</p>
+
+<div class="card small">
+  <h2 style="margin-top:0;">Never send a password</h2>
+  <p>We never ask for your password, a two-step sign-in code or a card number, by email or any other
+  way. If a message claiming to be from Vontry asks for one, do not answer it.</p>
+
+  <h2>What you can do yourself</h2>
+  <ul>
+    <li><a href="/app/subscription">Your plan</a>: what it includes, and Manage or cancel
+      subscription to change your card, switch plan or cancel.</li>
+    <li><a href="/app/settings">Settings</a>: turn on two-step sign-in, export everything your
+      business holds, invite your team, or delete the business (Owners).</li>
+  </ul>
+
+  <h2>When we look inside your business</h2>
+  <p>Only when you ask us to. We open it read-only, for a limited time, and that access is recorded
+  in your business's history.</p>
+
+  <h2>Security problems</h2>
+  <p style="margin-bottom:0;">Write to the same address with &ldquo;Security&rdquo; in the subject.
+  See also the <a href="/privacy">privacy policy</a> and the
+  <a href="/subprocessors">sub-processors</a>.</p>
+</div>
+{% endblock %}

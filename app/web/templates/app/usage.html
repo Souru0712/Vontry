@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Usage</h1>
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/usage?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
@@ -45,7 +45,7 @@
 <table>
   <thead><tr><th>When</th><th>What</th><th>Why</th><th>By</th></tr></thead>
   <tbody>{% for r in records %}<tr>
-    <td class="small">{{ r.occurred_at.strftime("%a %d %b %H:%M") if r.occurred_at else "" }}</td>
+    <td class="small">{{ r.occurred_at|local("%a %d %b %H:%M %Z") }}</td>
     <td class="small">{% for item_id, qty in r.used.items() %}{% set i = names.get(item_id) %}{{ qty|qty(i.display_unit if i else "") }} {{ i.name if i else "item" }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
     <td class="small">{{ r.reason or "" }}</td>
     <td class="small">{{ r.recorded_by }}</td>

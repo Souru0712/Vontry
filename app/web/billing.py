@@ -7,6 +7,7 @@ is applied by app/orchestration/stripe_events.py.
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -39,6 +40,19 @@ def _stripe():
 
     stripe.api_key = settings.stripe_secret_key
     return stripe
+
+
+UNREACHABLE = "Stripe could not be reached just now. Try again in a minute."
+
+
+def _session(stripe, resource, **params):
+    """A Stripe checkout or portal session; when Stripe is unreachable or refuses, a clear 503
+    rather than an error page (found in the T4.04 run, offline)."""
+    try:
+        return resource.create(**params)
+    except stripe.StripeError as exc:
+        log.warning("stripe session not created: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail=UNREACHABLE) from exc
 
 
 @router.get("/app/subscription", response_class=HTMLResponse)
@@ -110,7 +124,9 @@ def checkout(
         and ends - datetime.now(UTC) >= timedelta(hours=48)
     ):
         subscription_data["trial_end"] = int(ends.timestamp())
-    session = stripe.checkout.Session.create(
+    session = _session(
+        stripe,
+        stripe.checkout.Session,
         mode="subscription",
         # Per location: the POS-connected locations; per business: one (SAAS-B-18).
         line_items=[{"price": price_id, "quantity": quantity_for(db, org, chosen)}],
@@ -151,7 +167,9 @@ def portal(
         return RedirectResponse("/pricing", status_code=303)
 
     stripe = _stripe()
-    session = stripe.billing_portal.Session.create(
+    session = _session(
+        stripe,
+        stripe.billing_portal.Session,
         customer=tenant.stripe_customer_id,
         return_url=f"{settings.app_base_url}/app/settings",
     )
@@ -173,6 +191,9 @@ def webhook(request: Request, payload: bytes = Depends(raw_body), db: Session = 
         log.warning("rejected stripe webhook: %s", exc)
         raise HTTPException(status_code=400, detail="invalid signature") from exc
 
-    result = handle_event(db, dict(event))
+    # The signature is checked above; the payload itself is read as plain JSON, since
+    # stripe-python 15+ event objects are not dicts (found in the T4.04 run).
+    del event
+    result = handle_event(db, json.loads(payload))
     db.commit()
     return {"received": True, **result}

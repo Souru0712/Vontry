@@ -23,7 +23,6 @@ from app.models import (
     ItemPackage,
     StockCount,
     StockCountLine,
-    StockItem,
     TrackMode,
 )
 from app.transform.counts import CountRuleError, check_parts, check_scope, needs_review
@@ -37,7 +36,7 @@ T0 = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=5)
 
 
 def stock(db, location, name, qty, cost="100", area=None):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=name.lower(),
@@ -180,8 +179,8 @@ def test_ac_rec_02_expected_is_the_balance_when_counted_whatever_posts_around_it
     # 17 on the shelf at 09:00, then 2 sold: 15 now, and the ledger agrees with itself.
     assert balance(db, org, *pair) == movements_total(db, org, *pair) == D(15)
     db.expire_all()
-    assert db.get(StockItem, milk.id).qty_base == D(15)
-    assert db.get(StockItem, milk.id).last_counted_at == T0
+    assert db.get(ItemLocation, milk.id).qty_base == D(15)
+    assert db.get(ItemLocation, milk.id).last_counted_at == T0
 
 
 # --- AC-REC-03: one variance per non-zero line, observations kept ------------------------------

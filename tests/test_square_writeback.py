@@ -12,11 +12,11 @@ from fastapi.testclient import TestClient
 from app.access import OrgContext
 from app.config import get_settings
 from app.extract.invoice import StubExtractor
-from app.models import ProviderConnection, StockItem, TrackMode
+from app.models import ItemLocation, ProviderConnection, TrackMode
 from app.orchestration import sync
 from app.orchestration.receiving import LineDecision, apply_document, parse_document, save_upload
 from app.units import Dimension
-from tests.ledger_helpers import opened
+from tests.ledger_helpers import counted_to, opened
 from tests.sample_files import jpeg
 
 INVOICE = {
@@ -85,7 +85,7 @@ def square(db, tenant, location, monkeypatch):
             status="active",
         )
     )
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="coke",
@@ -238,10 +238,12 @@ def test_a_physical_count_sends_the_number_someone_read_off_the_shelf(
 ):
     fake, item = square
     fake.ledger[("VAR-COKE", location.provider_location_id)] = Decimal("20")
-    item.qty_base = Decimal("37")
+    counted_to(db, item, Decimal("37"))
     db.flush()
 
-    assert sync.push_counts_to_square(db, OrgContext.system(tenant.id), [item.id]) == 1
+    assert (
+        sync.push_counts_to_square(db, OrgContext.system(tenant.id), [item.item_location_id]) == 1
+    )
     assert fake.changes[0]["type"] == "PHYSICAL_COUNT"
     assert fake.changes[0]["physical_count"]["quantity"] == "37"
     assert shelf(fake, location) == Decimal("37")
@@ -264,7 +266,7 @@ def test_a_derived_weight_is_never_pushed_to_square_at_all(
 ):
     """Flour is calculated from recipes; sending it as a count would be inventing an observation."""
     fake, _item = square
-    flour = StockItem(
+    flour = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="flour",
@@ -297,7 +299,7 @@ def test_a_scan_never_reads_square_for_the_quantity(db, tenant, square, signed_i
     db.add(
         ProductIdentifier(
             tenant_id=tenant.id,
-            stock_item_id=item.id,
+            item_location_id=item.item_location_id,
             identifier_type=IdentifierType.UPC,
             value="049000050103",
             source="manual",

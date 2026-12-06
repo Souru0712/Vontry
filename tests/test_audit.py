@@ -69,7 +69,6 @@ def member(clients, email: str, role: str, locations: list[str] | None = None) -
     with SessionLocal() as db:
         tenant = db.scalars(select(Tenant)).one()
         user = User(
-            tenant_id=tenant.id,
             email=email,
             password_hash=hash_password(OWNER["password"]),
             email_verified_at=datetime.now(UTC),
@@ -197,6 +196,7 @@ def test_connecting_square_is_recorded(corner, monkeypatch):
 
 
 def test_a_plan_change_from_stripe_is_recorded_as_the_product(db, tenant, monkeypatch):
+    # AC-STF-03: system actions.
     from app.plans import plan_by_code
 
     plan_by_code(db, "complete").provider_price_ref = COMPLETE_PRICE
@@ -228,6 +228,7 @@ def test_a_plan_change_from_stripe_is_recorded_as_the_product(db, tenant, monkey
 
 
 def test_settings_role_and_connection_changes_appear_in_the_history(corner, monkeypatch):
+    # AC-STF-06: by person and type.
     owner, clients = corner
     owner.post("/app/settings/business", data={"business_name": "Corner Coffee", "address": ""})
     manager = member(clients, "lee@example.test", "manager")

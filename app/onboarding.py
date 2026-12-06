@@ -34,7 +34,6 @@ from app.models import (
     Recipe,
     SalesSource,
     StockCount,
-    StockItem,
     Supplier,
 )
 from app.transform.items import ItemRuleError
@@ -272,7 +271,9 @@ def opening_count(
     now = now or datetime.now(UTC)
     rows = {
         s.inventory_item_id: s
-        for s in db.scalars(select_scoped(org, StockItem).where(StockItem.location_id == place.id))
+        for s in db.scalars(
+            select_scoped(org, ItemLocation).where(ItemLocation.location_id == place.id)
+        )
         if s.inventory_item_id is not None
     }
     items = {

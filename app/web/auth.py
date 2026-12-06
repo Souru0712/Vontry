@@ -90,7 +90,7 @@ def signup(
     )
     db.add(tenant)
     db.flush()
-    user = User(tenant_id=tenant.id, email=email, password_hash=hash_password(password))
+    user = User(email=email, password_hash=hash_password(password))
     db.add(user)
     db.flush()
     # Whoever creates a business owns it (WF-01).

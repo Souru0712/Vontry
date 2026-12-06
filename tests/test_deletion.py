@@ -43,7 +43,11 @@ from tests.test_isolation import A_CODE, _business
 def shop(db, tenant):
     """Rosewood with one of everything; its Owner's password is "a-good-password"."""
     ids = _business(db, tenant.id, "Rosewood", A_CODE)
-    owner = db.scalars(select(User).where(User.tenant_id == tenant.id)).one()
+    owner = db.scalars(
+        select(User)
+        .join(Membership, Membership.user_id == User.id)
+        .where(Membership.tenant_id == tenant.id)
+    ).one()
     db.commit()
     org = OrgContext(tenant_id=tenant.id, user_id=owner.id, permissions=role_permissions("owner"))
     return org, owner, ids
@@ -157,14 +161,36 @@ def test_a_due_deletion_removes_every_row_and_file(db, shop, spies):
     assert db.scalars(select(EmailLog).where(EmailLog.tenant_id == org.tenant_id)).first() is None
 
 
+def test_files_no_table_names_go_too_and_only_this_businesss(db, shop, spies):
+    """Item import CSVs have no row to find them by; another business's files stay."""
+    from app.item_import import _key as item_import_key
+
+    org, owner, _ids = shop
+    storage = get_storage()
+    imported = item_import_key(org, "a" * 64)
+    export = f"exports/{org.tenant_id}/9.zip"
+    neighbour = f"{org.tenant_id}0/keep.jpg"  # a business whose id starts with the same digit
+    for key in (imported, export, neighbour):
+        storage.put(key, b"x", "text/plain")
+    request_deletion(db, org, owner, "a-good-password")
+    db.commit()
+
+    assert run_deletion(db, org, datetime.now(UTC) + timedelta(days=7, seconds=1)) is True
+    db.commit()
+
+    for key in (imported, export):
+        with pytest.raises(StorageError):
+            storage.get(key)
+    assert storage.get(neighbour) == b"x"
+    storage.delete(neighbour)
+
+
 def test_someone_in_another_business_keeps_their_account(db, shop, spies):
     org, owner, _ids = shop
     other = Tenant(name="Juniper")
     db.add(other)
     db.flush()
-    shared = User(
-        tenant_id=org.tenant_id, email="sam@example.test", password_hash=hash_password("x" * 12)
-    )
+    shared = User(email="sam@example.test", password_hash=hash_password("x" * 12))
     db.add(shared)
     db.flush()
     db.add_all(

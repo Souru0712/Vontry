@@ -5,9 +5,11 @@ from __future__ import annotations
 import enum
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -15,6 +17,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -123,16 +126,6 @@ WEBHOOK_STATUSES = ("received", "processed", "ignored")
 def one_of(table: str, column: str, values: tuple[str, ...]) -> CheckConstraint:
     allowed = ", ".join(f"'{value}'" for value in values)
     return CheckConstraint(f"{column} IN ({allowed})", name=f"ck_{table}_{column}")
-
-
-class Plan(str, enum.Enum):
-    """What the customer is paying for. TRIAL and CANCELED are states, not plans: they are
-    kept only so the stored enum type does not have to be rewritten, and no new row uses them."""
-
-    STARTER = "starter"
-    PRO = "pro"
-    TRIAL = "trial"  # legacy
-    CANCELED = "canceled"  # legacy
 
 
 class SubscriptionStatus(str, enum.Enum):
@@ -277,8 +270,6 @@ class Tenant(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    # Legacy (Starter/Pro, C-41): nothing reads it since T4.01; dropped by a later contract step.
-    plan: Mapped[Plan] = mapped_column(Enum(Plan), default=Plan.PRO)
     # The catalogue plan (T4.01). Unset only for a business made without signing up (tests,
     # scripts): it then has the default plan's entitlements (app/plans.py).
     plan_id: Mapped[int | None] = mapped_column(ref("plans.id"))
@@ -293,6 +284,8 @@ class Tenant(Base):
     trial_ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     current_period_start: Mapped[datetime | None] = mapped_column(UTCDateTime)
     current_period_end: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # When a cancelled subscription ends: it stays paid until then, and does not renew.
+    subscription_ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # When a payment first failed, which is where the grace period counts from.
     past_due_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
     stripe_customer_id: Mapped[str | None] = mapped_column(String(80))
@@ -326,15 +319,12 @@ class Tenant(Base):
     deletion_reason: Mapped[str | None] = mapped_column(String(10))
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
-    users: Mapped[list[User]] = relationship(back_populates="tenant")
-
 
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("email"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
     email: Mapped[str] = mapped_column(String(255))
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -354,14 +344,12 @@ class User(Base):
     wants_expiry_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
     wants_weekly_report: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    tenant: Mapped[Tenant] = relationship(back_populates="users")
-
 
 class Membership(Base):
     """A person's access to one business: a role, and all of its locations or a list (SAAS-T-03).
 
-    Users are global identities; a user reaches a business only through an active membership.
-    users.tenant_id is the business they signed up with, kept until the contract step (DM-16).
+    Users are global identities; a user reaches a business only through an active membership
+    (ADR-0028; the sign-up business column went with DM-16).
     """
 
     __tablename__ = "memberships"
@@ -525,6 +513,62 @@ class UserSession(Base):
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # The founder console (T4.07): open on this session until then, after a fresh code; and the
+    # support access this session is using inside a business.
+    founder_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    support_session_id: Mapped[int | None] = mapped_column(ref("support_sessions.id"))
+
+
+class StoredFile(Base):
+    """A kept file (invoice photo, import, export) by its storage key, seen by every process."""
+
+    __tablename__ = "stored_files"
+
+    key: Mapped[str] = mapped_column(String(500), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    content_type: Mapped[str] = mapped_column(String(120))
+    byte_size: Mapped[int] = mapped_column(Integer)
+    stored_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class Heartbeat(Base):
+    """A background process saying it is alive (T4.10, OBS-03): one row per process kind."""
+
+    __tablename__ = "heartbeats"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    beat_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class FounderAlert(Base):
+    """An alert the founders were sent (T4.10, OBS-06), so the same problems are not resent
+    within a day."""
+
+    __tablename__ = "founder_alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    lines: Mapped[str] = mapped_column(Text)
+    sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class SupportSession(Base):
+    """Vontry support inside a business (T4.07, SAAS-T-10): who, why, until when. Read-only,
+    time-boxed, and written to the business's own audit history when it starts and ends."""
+
+    __tablename__ = "support_sessions"
+    __table_args__ = (
+        CheckConstraint("reason <> ''", name="ck_support_sessions_reason"),
+        CheckConstraint("expires_at > started_at", name="ck_support_sessions_window"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
+    founder_user_id: Mapped[int] = mapped_column(ref("users.id"))
+    reason: Mapped[str] = mapped_column(String(300))
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class ProviderConnection(Base):
@@ -812,36 +856,38 @@ class SoldItem(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
-class SplitField:
-    """A stock item field that now lives on its split row (C-38, ADR-0036).
+ITEM_FIELDS = ("slug", "name", "category", "dimension", "stock_unit", "tracks_expiry")
 
-    Read from the item (or the location's settings) the stock item is linked to; written to both,
-    so the legacy column stays filled until DM-16 drops it. Before the first flush links a new
-    stock item, the legacy column is all there is. On the class it is the legacy column, so the
-    constructor keeps working; product code must not query it (a test enforces that).
-    """
 
-    def __init__(self, legacy: str, relation: str, field: str, also=None) -> None:
-        self.legacy, self.relation, self.field = legacy, relation, field
+class ItemField:
+    """A field of a setting's item, read and written through the setting (DM-16 step 4,
+    ADR-0099). Before a flush links the item, the value waits on the setting."""
+
+    def __init__(self, field: str, also: dict[str, Any] | None = None) -> None:
+        self.field = field
         self.also = also or {}
 
-    def __get__(self, obj, owner=None):
-        if obj is None:
-            return getattr(owner, self.legacy)
-        target = getattr(obj, self.relation)
-        return getattr(obj, self.legacy) if target is None else getattr(target, self.field)
+    def __set_name__(self, owner: type, name: str) -> None:
+        self.name = name
 
-    def __set__(self, obj, value) -> None:
-        setattr(obj, self.legacy, value)
-        target = getattr(obj, self.relation)
-        if target is None:
+    def __get__(self, obj: Any, owner: type | None = None) -> Any:
+        if obj is None:
+            return self
+        item = obj.inventory_item
+        if item is None:
+            return getattr(obj, "_pending_item", {}).get(self.name)
+        return getattr(item, self.field)
+
+    def __set__(self, obj: Any, value: Any) -> None:
+        item = obj.inventory_item
+        if item is None:
+            if not hasattr(obj, "_pending_item"):
+                obj._pending_item = {}
+            obj._pending_item[self.name] = value
             return
-        for field, wanted in {
-            self.field: value,
-            **{k: f(value) for k, f in self.also.items()},
-        }.items():
-            if getattr(target, field) != wanted:
-                setattr(target, field, wanted)
+        setattr(item, self.field, value)
+        for field, derive in self.also.items():
+            setattr(item, field, derive(value))
 
 
 class DimensionValue(TypeDecorator[Dimension]):
@@ -978,6 +1024,8 @@ class ItemLocation(Base):
         not_negative("item_locations", "reorder_point_base"),
         not_negative("item_locations", "par_level_base"),
         not_negative("item_locations", "min_level_base"),
+        not_negative("item_locations", "lead_time_days"),
+        positive("item_locations", "pack_size_base"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -989,87 +1037,70 @@ class ItemLocation(Base):
     min_level_base: Mapped[Decimal | None] = mapped_column(Qty)
     storage_area: Mapped[str | None] = mapped_column(String(120))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-
-    inventory_item: Mapped[InventoryItem] = relationship()
-
-
-class StockItem(Base):
-    """A thing the business physically holds, at one location.
-
-    Being split (C-38): its definition moves to InventoryItem and its per-location settings to
-    ItemLocation. It stays the compatibility layer, linked to both, until DM-16.
-    """
-
-    __tablename__ = "stock_items"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "location_id", "slug"),
-        Index("ix_stock_items_tenant_location", "tenant_id", "location_id"),
-        # No check on qty_base: a recorded balance may go negative from sales (DR-08).
-        not_negative("stock_items", "reorder_point_base"),
-        not_negative("stock_items", "par_level_base"),
-        positive("stock_items", "pack_size_base"),
-        not_negative("stock_items", "lead_time_days"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    location_id: Mapped[int] = mapped_column(ref("locations.id"), index=True)
-    slug: Mapped[str] = mapped_column(String(160))
-    # Legacy columns (DM-16 drops them); the split fields below are what code reads and writes.
-    _name: Mapped[str] = mapped_column("name", String(300))
-    _category: Mapped[str | None] = mapped_column("category", String(200))
-    _dimension: Mapped[Dimension] = mapped_column(
-        "dimension", Enum(Dimension), default=Dimension.COUNT
-    )
-    _stock_unit: Mapped[str] = mapped_column("stock_unit", String(16), default="each")
+    # Moved here from stock_items (DM-16 step 2, ADR-0099): how the location tracks the item,
+    # its current cost (the mirror app/costs.py keeps, ADR-0048), what it sells for, the POS's
+    # SKU when the POS counts it, and the supplier's lead time.
     track_mode: Mapped[TrackMode] = mapped_column(Enum(TrackMode), default=TrackMode.PROVIDER)
-
-    qty_base: Mapped[Decimal] = mapped_column(Qty, default=Decimal("0"))
-    _reorder_point_base: Mapped[Decimal] = mapped_column(
-        "reorder_point_base", Qty, default=Decimal("0")
-    )
-    _par_level_base: Mapped[Decimal | None] = mapped_column("par_level_base", Qty)
     cost_per_base_cents: Mapped[Decimal] = mapped_column(Qty, default=Decimal("0"))
-    # What it sells for. Only things sold as they are can be marked down: the milk inside a
-    # latte has no shelf price, so it never gets a promotion.
     retail_per_base_cents: Mapped[Decimal | None] = mapped_column(Qty)
-
-    # Set only when the POS itself tracks this SKU count.
     provider_variation_id: Mapped[str | None] = mapped_column(String(120), index=True)
-    supplier: Mapped[str | None] = mapped_column(String(200))
     lead_time_days: Mapped[int] = mapped_column(Integer, default=2)
-
-    # Deliveries arrive as packs: one case of 6 x 1L milk is 6000 ml of stock.
+    # Step 2b: the supplier as typed (until supplier items replace it), how deliveries
+    # arrive (a case of 6 x 1L is 6000 ml), and when it was last counted here.
+    supplier: Mapped[str | None] = mapped_column(String(200))
     receive_unit: Mapped[str] = mapped_column(String(16), default="each")
     pack_size_base: Mapped[Decimal | None] = mapped_column(Qty)
-
-    # None until someone says. True is perishable, False was dismissed as never expiring,
-    # which is what keeps the coverage figure honest rather than counting cups and bags.
-    _tracks_expiry: Mapped[bool | None] = mapped_column("tracks_expiry", Boolean)
-
     last_counted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-    last_synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-    _is_active: Mapped[bool] = mapped_column("is_active", Boolean, default=True)
 
-    # The split rows this one stands for; set by app/catalog.py whenever a stock item is saved.
-    inventory_item_id: Mapped[int | None] = mapped_column(ref("inventory_items.id"), index=True)
-    item_location_id: Mapped[int | None] = mapped_column(ref("item_locations.id"), unique=True)
-    inventory_item: Mapped[InventoryItem | None] = relationship(lazy="joined")
-    item_location: Mapped[ItemLocation | None] = relationship(lazy="joined")
+    inventory_item: Mapped[InventoryItem] = relationship(lazy="joined")
+    # The ledger's figure for this item here (DR-03). View-only: app/ledger writes it.
+    balance: Mapped[StockBalance | None] = relationship(
+        primaryjoin=(
+            "and_(foreign(StockBalance.location_id) == ItemLocation.location_id, "
+            "foreign(StockBalance.inventory_item_id) == ItemLocation.inventory_item_id)"
+        ),
+        viewonly=True,
+        uselist=False,
+        lazy="selectin",
+    )
 
-    # Read from the business-wide item and this location's settings (T1.13-b).
-    name = SplitField("_name", "inventory_item", "name")
-    category = SplitField("_category", "inventory_item", "category")
-    dimension = SplitField(
-        "_dimension", "inventory_item", "dimension", also={"base_unit": BASE_UNIT.__getitem__}
-    )
-    stock_unit = SplitField("_stock_unit", "inventory_item", "display_unit")
-    tracks_expiry = SplitField(
-        "_tracks_expiry", "inventory_item", "tracks_expiry", also={"tracks_batches": bool}
-    )
-    reorder_point_base = SplitField("_reorder_point_base", "item_location", "reorder_point_base")
-    par_level_base = SplitField("_par_level_base", "item_location", "par_level_base")
-    is_active = SplitField("_is_active", "item_location", "is_active")
+    # DM-16 step 4 (ADR-0099): what a stock row offered its readers, so they move to settings
+    # by name. The item's fields are the item's: one change shows at every location.
+    @property
+    def qty_base(self) -> Decimal:
+        """What the ledger holds here; zero before anything moved."""
+        held = self.balance
+        if held is None:
+            # A balance posted after this setting was loaded is not in its cached relationship.
+            session = object_session(self)
+            if session is not None and self.inventory_item_id is not None:
+                held = session.get(StockBalance, (self.location_id, self.inventory_item_id))
+        return Decimal(held.qty_base) if held is not None else Decimal("0")
+
+    @property
+    def item_location_id(self) -> int:
+        return self.id
+
+    @property
+    def item_location(self) -> ItemLocation:
+        return self
+
+    slug = ItemField("slug")
+    name = ItemField("name")
+    category = ItemField("category")
+    dimension = ItemField("dimension", also={"base_unit": BASE_UNIT.__getitem__})
+    stock_unit = ItemField("display_unit")
+    tracks_expiry = ItemField("tracks_expiry", also={"tracks_batches": bool})
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Made with its item's fields (a slug, a name, a unit...), a flush finds or makes the
+        item (app/catalog.py), as a stock row's did. A quantity given is what it opens at,
+        posted by whoever opens it, never kept on this row."""
+        pending = {name: kwargs.pop(name) for name in ITEM_FIELDS if name in kwargs}
+        opening = kwargs.pop("qty_base", None)
+        super().__init__(**kwargs)
+        self._pending_item = pending
+        self._opening_qty = opening
 
 
 class Product(Base):
@@ -1234,14 +1265,14 @@ class InventoryCount(Base):
 
     __tablename__ = "inventory_counts"
     __table_args__ = (
-        Index("ix_counts_item_time", "stock_item_id", "counted_at"),
+        Index("ix_counts_item_time", "item_location_id", "counted_at"),
         # No check on qty_base: a receipt re-anchors a balance that may be negative (DR-08).
         one_of("inventory_counts", "source", COUNT_SOURCES),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     qty_base: Mapped[Decimal] = mapped_column(Qty)
     source: Mapped[str] = mapped_column(String(32), default="manual")
     note: Mapped[str | None] = mapped_column(String(500))
@@ -1347,6 +1378,11 @@ class SalesTransaction(Base):
         one_of("sales_transactions", "status", TRANSACTION_STATUSES),
         positive("sales_transactions", "revision"),
         Index("ix_sales_transactions_day", "location_id", "business_date"),
+        # A sale's revisions, looked up by every consumption (T4.14): with the tenant first, so
+        # SQLite does not pick the tenant index and scan every sale the business has.
+        Index(
+            "ix_sales_transactions_reference", "tenant_id", "sales_source_id", "source_reference"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -1494,7 +1530,7 @@ class Alert(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     kind: Mapped[AlertKind] = mapped_column(Enum(AlertKind))
     message: Mapped[str] = mapped_column(String(500))
     qty_base: Mapped[Decimal] = mapped_column(Qty)
@@ -1806,7 +1842,7 @@ class LineStatus(str, enum.Enum):
 
 
 class Document(Base):
-    """A photographed supplier invoice or delivery note: the receiving record."""
+    """A photographed supplier invoice or delivery note; its lines are the lasting record."""
 
     __tablename__ = "documents"
     __table_args__ = (Index("ix_documents_tenant_status", "tenant_id", "status"),)
@@ -1833,14 +1869,44 @@ class Document(Base):
     )
     extractor: Mapped[str | None] = mapped_column(String(40))
     raw_extract_json: Mapped[str | None] = mapped_column(Text)
+    # Tokens every reading of this document used, summed over re-reads (T4.15: cost per invoice).
+    extract_usage: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
 
     uploaded_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     applied_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # C-48: the photo is deleted once its keeping time is over (app/transform/photos.py).
+    photo_deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     lines: Mapped[list[DocumentLine]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
+    # The pages after the first of a several-page invoice; the document holds page one (T4.18).
+    more_pages: Mapped[list[DocumentPage]] = relationship(
+        back_populates="document", cascade="all, delete-orphan", order_by="DocumentPage.page_no"
+    )
+
+
+class DocumentPage(Base):
+    """A page after the first of one invoice (PD-67, C-72): read with the others as one."""
+
+    __tablename__ = "document_pages"
+    __table_args__ = (
+        UniqueConstraint("document_id", "page_no", name="uq_document_pages_page"),
+        CheckConstraint("page_no >= 2", name="ck_document_pages_after_the_first"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
+    document_id: Mapped[int] = mapped_column(owned_by("documents.id"), index=True)
+    page_no: Mapped[int] = mapped_column(Integer)
+    storage_key: Mapped[str] = mapped_column(String(500))
+    content_type: Mapped[str] = mapped_column(String(80))
+    sha256: Mapped[str] = mapped_column(String(64))
+    byte_size: Mapped[int] = mapped_column(Integer)
+    uploaded_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    document: Mapped[Document] = relationship(back_populates="more_pages")
 
 
 class DocumentLine(Base):
@@ -1862,10 +1928,15 @@ class DocumentLine(Base):
     line_total_cents: Mapped[int | None] = mapped_column(Integer)
     expires_on: Mapped[date | None] = mapped_column(Date)
 
-    stock_item_id: Mapped[int | None] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int | None] = mapped_column(ref("item_locations.id"), index=True)
     match_confidence: Mapped[Decimal] = mapped_column(Qty, default=Decimal("0"))
     match_reason: Mapped[str | None] = mapped_column(String(200))
+    # Invoiced, in the matched item's base unit: the reading's figure until the reviewer's.
     received_qty_base: Mapped[Decimal | None] = mapped_column(Qty)
+    # What physically arrived and what was kept, once received (RCV-FR-05, T4.18); none before.
+    arrived_qty_base: Mapped[Decimal | None] = mapped_column(Qty)
+    accepted_qty_base: Mapped[Decimal | None] = mapped_column(Qty)
+    reject_reason: Mapped[str | None] = mapped_column(String(200))
     status: Mapped[LineStatus] = mapped_column(Enum(LineStatus), default=LineStatus.UNMATCHED)
 
     document: Mapped[Document] = relationship(back_populates="lines")
@@ -1886,7 +1957,7 @@ class ProductIdentifier(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     identifier_type: Mapped[IdentifierType] = mapped_column(
         Enum(IdentifierType), default=IdentifierType.OTHER
     )
@@ -1966,6 +2037,9 @@ class InventoryMovement(Base):
             "inventory_item_id",
             "occurred_at",
         ),
+        # A location's movements over a window, every item (T4.14): the index above cannot
+        # seek on time without an item, so each such read scanned the location's whole history.
+        Index("ix_inventory_movements_place_time", "tenant_id", "location_id", "occurred_at"),
         Index("ix_inventory_movements_batch", "tenant_id", "batch_id"),
         CheckConstraint(
             "(movement_type = 'reversal' AND reverses_movement_id IS NOT NULL)"
@@ -2010,6 +2084,41 @@ class StockBalance(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class MovementDay(Base):
+    """What moved of one item at one location on one business day, by kind: the sum of those
+    movements (ADR-0100, PD-66). Long reports read it rather than every movement (SCL-04).
+
+    A projection kept in the same database transaction as every posting, and rebuildable from
+    the movements at any time. Only app/ledger writes it.
+    """
+
+    __tablename__ = "movement_days"
+    __table_args__ = (
+        CheckConstraint("movements > 0", name="ck_movement_days_movements_positive"),
+        CheckConstraint("short_cents <= 0", name="ck_movement_days_short_cents_not_positive"),
+        CheckConstraint("over_cents >= 0", name="ck_movement_days_over_cents_not_negative"),
+        CheckConstraint("uncosted >= 0", name="ck_movement_days_uncosted_not_negative"),
+        Index("ix_movement_days_place_day", "tenant_id", "location_id", "business_date"),
+    )
+
+    location_id: Mapped[int] = mapped_column(ref("locations.id"), primary_key=True)
+    inventory_item_id: Mapped[int] = mapped_column(ref("inventory_items.id"), primary_key=True)
+    business_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    # A reversal counts under the type it undid, so the two net out.
+    movement_type: Mapped[str] = mapped_column(String(24), primary_key=True)
+    # Waste logged for stock past its date (the "expiration" reason), for the expiry report.
+    expired: Mapped[bool] = mapped_column(Boolean, primary_key=True, default=False)
+    tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
+    movements: Mapped[int] = mapped_column(Integer, default=0)
+    # Base units x 10,000: a quantity has four places (app.db.QUANTUM), so this is a whole
+    # number and sums exactly in SQL on every database (SQLite keeps Qty as text).
+    qty_e4: Mapped[int] = mapped_column(BigInteger, default=0)
+    # Each movement's value at its own cost, rounded to whole cents, summed by its sign.
+    short_cents: Mapped[int] = mapped_column(BigInteger, default=0)
+    over_cents: Mapped[int] = mapped_column(BigInteger, default=0)
+    uncosted: Mapped[int] = mapped_column(Integer, default=0)  # movements posted without a cost
+
+
 class InventoryEvent(Base):
     """Audit trail: who moved what, by how much, and what triggered it.
 
@@ -2023,7 +2132,7 @@ class InventoryEvent(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     user_id: Mapped[int | None] = mapped_column(ref("users.id"))
     action: Mapped[str] = mapped_column(String(32))  # received | counted | adjusted
     source: Mapped[str] = mapped_column(String(32))  # barcode_scan | invoice | manual | square_sync
@@ -2040,14 +2149,14 @@ class StockBatch(Base):
 
     __tablename__ = "stock_batches"
     __table_args__ = (
-        Index("ix_batches_item_expiry", "stock_item_id", "expires_on"),
+        Index("ix_batches_item_expiry", "item_location_id", "expires_on"),
         positive("stock_batches", "received_qty_base"),
         one_of("stock_batches", "source", BATCH_SOURCES),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     received_qty_base: Mapped[Decimal] = mapped_column(Qty)
     expires_on: Mapped[date] = mapped_column(Date)
     # What the packaging called it: best_before | use_by | sell_by | expiry | unknown.
@@ -2366,7 +2475,7 @@ class Promotion(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     stock_batch_id: Mapped[int | None] = mapped_column(ref("stock_batches.id"))
 
     status: Mapped[PromotionStatus] = mapped_column(Enum(PromotionStatus))
@@ -2447,7 +2556,7 @@ class StockAlias(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ref("tenants.id"), index=True)
-    stock_item_id: Mapped[int] = mapped_column(ref("stock_items.id"), index=True)
+    item_location_id: Mapped[int] = mapped_column(ref("item_locations.id"), index=True)
     alias: Mapped[str] = mapped_column(String(300))
     supplier: Mapped[str | None] = mapped_column(String(200))
     times_seen: Mapped[int] = mapped_column(Integer, default=1)

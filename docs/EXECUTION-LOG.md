@@ -5,6 +5,1301 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-06 — T4.17 The review's five decisions: C-74..C-78, three built
+
+**Decided** (owner, 2026-12-06: "Yes, as proposed"): PD-71 → C-74, PD-72 → C-75, PD-73 → C-76,
+PD-74 → C-77, PD-75 → C-78.
+
+**Implemented**
+- **C-75, the key ring** (ADR-0102): `ENCRYPTION_KEY` holds one key or several, newest first
+  (`MultiFernet`, in the installed `cryptography`); `python -m app.cli rotate-encryption`
+  re-encrypts every POS token and two-step secret under the newest, all or nothing, through two
+  named lookups across businesses (`connections_with_tokens()`, `users_with_two_step()`). A
+  deployed process refuses a ring holding a value that is not a Fernet key.
+- **C-76, uploads** (ADR-0103): `app/web/body_limit.py` refuses a request larger than a full
+  invoice (8 photos of 15 MB, plus 1 MB) before reading it: at once on its declared length, or
+  as soon as a body without one passes the cap. It sits inside the security headers and request
+  context and outside the session and CSRF middleware, which read form bodies. `upload_bytes()`
+  reads a file one byte past its limit at most, so the size checks refuse it unread. The four
+  upload routes (invoice photos and pages, item file, sales file, packaging photo) call
+  `upload_wait()` first: 400 an hour per business, 200 per address, counted and committed
+  before the file is checked so a refused file counts; the pages say when to try again, the date
+  reader answers 429 with `Retry-After`. The webhooks' limits go to the host's edge (T4.09).
+- **C-78, forgetting a person** (ADR-0104): `forget_person()` (`app/forget.py`,
+  `python -m app.cli forget-person --email`) refuses while the person is an active member, then
+  erases the address (a unique `.invalid` placeholder), password, two-step sign-in, recovery
+  codes, links, sessions, the address in the log of sent email and its suppression; the account
+  stays, inactive, so records resolve, and each business they belonged to records it. Screens
+  name an inactive account "A former member": `member_names()` replaces the three history maps
+  that showed every past member's address (history, count sessions, stock history), and the
+  history query names no address for one.
+- **C-74 and C-77** are not code: secret scanning is the owner's setting (NEEDS-YOU §3f); the
+  database roles and edge limits are added to T4.09.
+- Docs: `docs/RUNBOOKS.md` (§2 the ring's procedure; §3 a leak of database and key means every
+  business reconnects; §6 the command), G-R1 (R-09, R-12, S-04, S-08, S-15, S-17, runbooks),
+  the checklist's S-04, S-15 and S-17, CLAUDE.md, `.env.example`, ADR index.
+
+**Verified**
+- `tests/test_crypto.py` (3: the newest encrypts and any decrypts; the command moves every secret
+  and is safe to repeat; a secret no key opens changes nothing), `tests/test_deployment.py` (+1:
+  a ring holding a non-key is refused; the fixture's placeholder key replaced by a real one, as
+  in `tests/test_file_store.py`, whose `"k"` the first full run caught),
+  `tests/test_upload_limits.py` (8), `tests/test_forget.py` (3).
+- `ruff check`, `ruff format --check`, `mypy` clean; `scripts/check_docs.py` 0 problems.
+- The full suite on SQLite: 1,606 passed, 37 skipped (Postgres-only), the browser check
+  deselected (22 min). Not run on Postgres: CI runs it once `stage4` is pushed.
+
+**Files:** `app/crypto.py`, `app/config.py`, `app/cli.py`, `app/access/system.py`,
+`app/access/scoped.py`, `app/access/__init__.py`, `app/audit.py`, `app/throttle.py`,
+`app/main.py`, `app/forget.py` (new), `app/web/body_limit.py` (new), `app/web/inputs.py`,
+`app/web/receiving.py`, `app/web/item_import.py`, `app/web/sales_import.py`,
+`app/web/scanning.py`, `app/web/audit.py`, `app/web/counts.py`, `app/web/stock.py`;
+`tests/test_crypto.py`, `tests/test_upload_limits.py`, `tests/test_forget.py` (new),
+`tests/test_deployment.py`, `tests/test_file_store.py`; ADR-0102..0104; the docs named above.
+
+**Decisions for the owner:** none new. The upload limits' numbers (400 an hour per business, 200
+per address) are ADR-0103's, chosen generous for a busy kitchen; say if they should differ.
+
+**Next:** turn on secret scanning (owner); T4.14's run when the seed finishes.
+
+---
+
+## 2026-12-06 — T4.17 Launch gate review: the evidence, gate by gate
+
+**Implemented**
+- The G-R1 review in `docs/roadmap/GATE_REVIEWS.md`, prepared ahead of T4.17's dependencies
+  (T0.09 and T4.09 deferred under C-56; T4.10, T4.12, T4.13 and T4.14 in progress) so the owner
+  sees what is left. Each of R-01..R-14, S-01..S-18 and the four operational requirements has a
+  status and its evidence (tests by name, recorded runs) or what is missing. Not passed.
+- `scripts/trace_criteria.py` (gate R-01): reads the 130 R1 criteria and finds a test naming each
+  one verified automatically, and a mention of each manual one in the gate reviews or this log
+  (a mention is located, not judged: the review judges the nine manual criteria). Its first run
+  found 43 apparent gaps: 30 were the pattern missing names like `test_ac_pos_11_…` and
+  `test_ac_wst_03_and_08_…`, fixed; 9 criteria had tests that verify them without naming them,
+  now tagged with a comment (22 tests); 2 lacked a test: AC-STF-03's "system" on screen and
+  AC-SAAS-11's switch at Stripe, each given one; 2 manual checks had no record (AC-ADM-05's real
+  revocation, AC-SAAS-09), judged not met in the review. `tests/test_criteria_trace.py` runs it with
+  `--tests`, so a new R1 criterion without a test fails the suite.
+- `docs/RUNBOOKS.md` (operational requirements): restore from a backup (to complete with the host,
+  T4.09), rotate each secret, revoke a POS connection, re-run a failed job, respond to
+  `balance_drift`, handle a deletion request. Linked from the checklist and CLAUDE.md.
+- Found by the review, for the owner (below): no secret scan (S-04); `ENCRYPTION_KEY` cannot be
+  rotated without losing every POS token and two-step secret (S-04); uploads and webhooks
+  unlimited, and an upload's size checked only after the whole file is read into memory, with no
+  cap on a request's size (S-17, S-08); one database role (S-15); no tool for a person's own
+  deletion request, which the privacy page offers. Also: the founder cannot revoke a POS
+  connection (support access is read-only), and repairing a drift needs a shell (daily totals) or
+  a code change (a balance); both written into the runbooks.
+- R-12: no R1-blocking decision was open before this review (PD-06, PD-33, PD-34 are P2;
+  PD-35 is Phase 3). IMPLEMENTATION_DECISIONS Q-4 is built as midnight where 04:00 was proposed,
+  and Q-5 was answered by the rename: both left for the owner to close.
+
+**Verified**
+- `python scripts/trace_criteria.py`: 130 R1 criteria, none without evidence; `--tests` exits 0.
+- The 10 suites touched (adjustments, plan follows, audit, billing, receiving flow, receiving,
+  receivings, reorder, entitlements, lifecycle): 226 passed; `tests/test_criteria_trace.py`
+  passed; ruff check and format clean on the changed files.
+- Every test the review cites was checked to exist by name; the T4.04, T4.15 and email-test
+  records were re-read for what they did and did not cover (AC-SAAS-11 was switched through
+  Stripe's API and the Portal, not by the app at a cutover; T4.15's invoices were checked against
+  the paper, not reviewed and applied in the app).
+- Not run: the full suite after this change, and anything on Postgres (the load seed holds the
+  local Postgres; CI runs both once `stage4` is pushed).
+
+**Files:** `scripts/trace_criteria.py`, `tests/test_criteria_trace.py` (new),
+`docs/RUNBOOKS.md` (new); `tests/test_adjustments.py` (+1 test), `tests/test_plan_follows.py`
+(+1 test); criterion comments in `tests/test_receiving_flow.py`, `test_receiving.py`,
+`test_receivings.py`, `test_reorder.py`, `test_audit.py`, `test_adjustments.py`,
+`test_billing.py`, `test_entitlements.py`, `test_lifecycle.py`, `test_plan_follows.py`;
+`docs/roadmap/GATE_REVIEWS.md`, `docs/product/PRODUCT_DECISIONS.md` (PD-71..75),
+`docs/roadmap/SECURITY_AND_RELEASE_CHECKLIST.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+`NEEDS-YOU.md` (§3f), `CLAUDE.md`.
+
+**Decisions for the owner**
+- PD-71 (OPEN): how the repository is scanned for secrets. Proposed: GitHub's own secret
+  scanning and push protection, turned on by the owner.
+- PD-72 (OPEN): a key ring so `ENCRYPTION_KEY` rotates without loss. Proposed: build it before
+  launch.
+- PD-73 (OPEN): limits on uploads and webhooks, and a request-size cap. Proposed: the cap and
+  upload limits in the app, webhook limits at the host's edge.
+- PD-74 (OPEN): the database roles. Proposed: migrations and the application split at T4.09; the
+  ledger's tables locked by role after launch.
+- PD-75 (OPEN): a person's own deletion request. Proposed: a founder command that erases an
+  account with no active membership.
+
+**Next:** the owner's answers to PD-71..75; T4.14's run when the seed finishes.
+
+---
+
+## 2026-12-06 — T4.13 Accessibility: the names a screen reader reads
+
+**Implemented**
+- A screen-reader proxy pass on the demo, so the owner's phone pass finds less: Chromium's
+  computed accessibility tree (what VoiceOver and TalkBack are given) read through Playwright on
+  the Employee's pages (Today, waste, counts, a delivery, receiving, expiring, production) and
+  the Owner's daily sales, flagging controls with no name, names repeated more than twice, and
+  names of three letters or fewer; and the four workflows walked in the browser.
+- Fixed what it found:
+  - the invoice review (rewritten in T4.18) named its fields "line 3": each now names its product
+    ("NSS CUP RAMEN …: arrived, blank if the same"), the invoiced field says its unit, and the
+    new-item fields carry their line in hidden text (a `.visually-hidden` class in
+    `base.html`); a refused draft lists each line's problem in its alert, and every field of
+    the line points to it (`aria-describedby`);
+  - Expiring named its buttons by date only ("Dispose of the lot dated 08 Dec 2026", three
+    alike on the demo): each names its item too;
+  - Today's "Needs attention" was bold text: it is a heading, to jump to.
+- The two usability notes from the keyboard pass:
+  - a refused delivery line kept nothing typed: the page now comes back (422) with every field
+    as typed and the reason as an alert;
+  - the waste page put every product before the items and recent waste: "Jump to" links reach
+    both headings.
+
+**Verified**
+- In the browser on the demo: a waste logged and announced as a status; a Dairy count's fields
+  read "Butter Counted", "Butter Unit"; a delivery line refused for a missing reason came back
+  with Whole milk, 4/4/3 and lot L-9 kept and the reason as an alert; the Today picker reads
+  "Who's working? …"; Expiring has no repeated names.
+- The suites these pages touch (accessibility, headers, isolation, lifecycle, receiving, the
+  photo draft, waste, expiry, Today, standalone, web, permissions): 254 passed; axe in
+  Chromium on every Owner and Employee page (`-m browser`) passes; ruff clean.
+- Seen and left: the demo lists three weeks of waste as "recent" (it records it all at build
+  time; the page shows the last 12 hours of entries), so its Void buttons repeat; real use does
+  not.
+
+**Files changed**
+- `app/web/templates/base.html`, `app/web/templates/app/{receiving_review,delivery,waste,
+  expiring,floor}.html`, `app/web/deliveries.py`.
+- `tests/test_receivings.py`, `tests/test_photo_draft.py`, `tests/test_waste.py`,
+  `tests/test_expiry_actions.py`; the task index, `NEEDS-YOU.md`.
+
+**Open issues**
+- The screen-reader pass on a phone (VoiceOver or TalkBack) is still the owner's; the computed
+  names are what those readers receive, but not how they read them aloud or move through a page.
+- The required check for axe in CI is the owner's (GitHub ruleset).
+
+**Decisions for the owner**
+- None.
+
+---
+
+## 2026-12-04 — T4.18 The photo draft to the owner's purpose (C-71, C-72, C-73)
+
+**Implemented**
+- **New items from lines (RCV-FR-04).** A line nothing in the catalog matches is proposed as a
+  new item, ticked, for the reviewer to verify like a match (`propose_item()` in
+  `app/transform/receiving.py`). The name is the printed one less its pack notation. A weight or
+  volume line is measured in its unit; anything else is counted in pieces with the case its
+  notation prints. The reviewer can change the name, unit and case. Applying makes the item
+  through `create_item()` (audited, stocked at the delivery's location, the supplier set) and
+  learns the line's wording, so the next invoice from that supplier matches by itself. Making an
+  item needs `item.edit`; an Employee's unmatched lines stay unticked.
+- **Invoiced, arrived and kept (RCV-FR-05/07, AC-RCV-06).** Each line takes arrived and kept
+  beside the invoiced quantity, each defaulting to the one before, so a delivery as invoiced
+  needs nothing typed. Every line is checked (`check_quantities()`) before anything is written;
+  a refusal (kept more than arrived, turned away with no reason, a name already taken) returns
+  the page with what was typed and each line's problem (422). What was kept posts; the cost is
+  the invoice's price over what it invoiced. `record_invoice()` keeps all three quantities and
+  the reason on the receiving line and opens `receiving_discrepancy` for anything short, over or
+  turned away. A line turned away whole posts nothing.
+- **Several pages, one invoice (PD-67 A).** `document_pages` holds the pages after the first:
+  chosen together at upload or added later ("Another page of this invoice"), at most 8, never
+  the same photo twice, never after the delivery is received. The reader sends every page in
+  one request ("Page n of N"), 16,000 output tokens a page up to 64,000, and refuses a reply
+  cut off at that limit instead of drafting it short. Pages are served (`?page=`), exported,
+  expired and erased with the first. The daily cap counts invoices.
+- **What one piece is (PD-68 → C-73).** A counted item received by the case counts single
+  pieces, every level of the notation multiplied (Yakult `10/5PK/2.70 FZ` is 50 bottles). The
+  item's own pieces per case counts instead when the notation prints that group
+  (`case_readings()`: 10 five-packs); a case the notation does not print is another
+  supplier's and is ignored. On the draft a new item's case is the reviewer's: the quantity the
+  page showed follows it unless the reviewer typed another, and the next invoice reads alike.
+- Found on the way: the reorder page's test built its history up to 2026-11-19 while the page
+  planned on the real date, so it began failing as the calendar passed; it now plans on its own
+  date (`tests/test_reorder.py`). Test only.
+- Found on the way: discrepancy text printed round amounts as exponents ("rejected 1E+1
+  each"), also on hand-entered deliveries. Fixed, with a test.
+- ADR-0101; ADR-0062 addendum; CLAUDE.md's receiving rule; C-72 recorded, PD-67 and PD-70
+  decided.
+
+**Verified**
+- `tests/test_photo_draft.py` (20 tests): a new item from a line and the next invoice matching
+  it; an Employee refused; a taken or repeated name refused; AC-RCV-06 on the photo path; the
+  cost from the invoiced quantity; reasons and kept ≤ arrived; a line turned away whole; no
+  discrepancy when the delivery matches; three pages read once; duplicate pages, the page limit
+  and late pages refused; every page expires; a cut-off reading refused; through the web, a
+  first invoice of two pages in one pass, and a refused draft returned with what was typed.
+  C-73: three more (single pieces by default; a case of 10 packs with the shown 50 left as it
+  was receives 10 at $2.70 each and the next invoice reads 10; a typed quantity stays), and
+  in `tests/test_receiving.py` the case's readings, the item's case against `10/5PK` (none,
+  50, 10, and another supplier's 24), Hadson's bracketed boxes, and pieces on the invoice.
+- On SQLite, the 20 suites the change touches (receiving, extraction, isolation, scoped access,
+  lifecycle, permissions, export, deletion, async routes, headers, ledger writers, schema,
+  jobs, catalog, item import): 415 passed, 2 skipped (Postgres-only).
+- On PostgreSQL 16, the migrations (upgrade to head and back through `a4c7e2f9b6d1`) and the
+  photo-draft tests: 77 passed.
+- The full suite on SQLite after C-73 and the reorder test fix: 1,587 passed, 37 skipped, the
+  browser check deselected (45 min).
+- `ruff check`, `ruff format --check` and `mypy` clean.
+- In the browser (a scratch business, two pages, an empty catalog): four lines proposed as new
+  items ("each, a case of 24 / 6 / 24 / 60"); a short and damaged line with no reason came back
+  marked with the typing kept; with the reason, all four received at first costs of $1.00,
+  $1.50, $0.92 and $0.50 each; the received view shows invoiced / arrived / kept (48/48/48,
+  10/9/8 "crushed"), and the exception reads "short 1 each; … rejected 1 each (crushed)".
+
+**Files changed**
+- `app/models.py`, `migrations/versions/a4c7e2f9b6d1_photo_draft_pages_and_quantities.py`
+  (additive), `app/access/scoped.py`.
+- `app/transform/receiving.py`, `app/transform/receivings.py`, `app/orchestration/receiving.py`,
+  `app/receivings.py`, `app/extract/invoice.py`.
+- `app/web/receiving.py`, `app/web/templates/app/receiving_review.html`,
+  `app/web/templates/app/receiving.html`.
+- `app/deletion.py`, `app/exports.py`.
+- `tests/test_photo_draft.py` (new), `tests/test_receivings.py`, `tests/test_isolation.py`,
+  `tests/test_async_correctness.py`, `tests/test_invoice_ai.py`.
+- `docs/adr/0101-photo-draft-pages-new-items-quantities.md`, the ADR index, ADR-0062,
+  `PRODUCT_DECISIONS.md`, the task breakdown and roadmap (T4.18), `CLAUDE.md`, `NEEDS-YOU.md`.
+
+**Open issues**
+- An item whose own case was set for another reason and equals one of a notation's readings
+  counts by it; the draft shows the quantity to verify.
+- An Employee cannot make items, so their unmatched lines wait for someone with item rights
+  (PD-19 lets them receive, not change the catalog).
+- On a screen narrower than about 1400px the review table scrolls sideways inside its frame.
+- A busy API that outlasts the job's retries still leaves the invoice "reading" (from T4.15).
+
+**Decisions for the owner**
+- C-72 (owner, 2026-12-04: "Yes, before launch"): PD-70 (A) and PD-67 (A), built here.
+- PD-68 → C-73 (owner, 2026-12-04). The owner picked the button "Option B: each price" and
+  wrote that they meant individual counts, that businesses rarely sell by groups, and that it
+  should be up to the business. Option B as written (case price ÷ the supplier's each price)
+  would have counted JFC's Yakult as 10 five-packs, a group by default, so C-73 records the
+  owner's words: single pieces, with the item's own case for a business that sells the group.
+
+---
+
+## 2026-12-03 — T4.15 Invoice extraction trial: four real invoices read
+
+**Implemented**
+- The report could give per-field accuracy (from the reviewers' corrections) but not cost: the
+  reader threw the API's usage away. Each reading now keeps its input and output tokens on its
+  invoice (`documents.extract_usage`, JSON shaped like the API's usage), summed over re-reads,
+  since a re-read costs again. Migration `d6f1b8e3a5c7`, additive and nullable; the column is
+  named so the export's secret filter (`token`) does not drop it.
+- `correction_stats()` adds `usage`: invoices read by the model, tokens per invoice, and each
+  invoice's tokens; `usage_cost_cents()` turns them into the average and highest cost per
+  invoice. `python -m app.cli extraction-quality` prints tokens per invoice, and cost when given
+  the model's rates (`--input-price`, `--output-price`, USD per million tokens): no vendor price
+  is kept in the code.
+- `NEEDS-YOU.md` §4: the trial's steps. It runs on the owner's machine while staging waits for
+  hosting (C-56): Vontry and its scheduler, the owner's own business with its items, each invoice
+  uploaded on Receiving, every wrong line fixed, then applied. The photos go nowhere but Anthropic,
+  the disclosed sub-processor.
+- A reading the API refuses for good (no credit, a spending limit reached, a refused key or model)
+  left its invoice "reading" while the job retried to its end: no way back to entering it by
+  hand (RCV-FR-14). The reader now turns such a refusal into an `ExtractionError` saying to
+  receive the delivery by hand on Deliveries or read it again later, and logs the status, not the
+  body; a busy or briefly-down API (408, 409, 429, 5xx) is still raised for the job to retry.
+  Found by the trial's first run, refused for want of credit; it matters because the owner
+  funds the API as usage comes (C-70).
+
+**The trial** (four real invoices from the owner's convenience store, photographed on a phone:
+two from JFC, 5 and 3 pages, and two from Hadson, 4 pages each; 16 pages, 284 delivered lines.
+The photos stay off this public repository. Each page was read by the product's own
+`ClaudeInvoiceExtractor`, as a record would be, and every line checked against the paper.)
+- **Reading (the model):** quantity, unit price and amount right on all 284 lines: every
+  invoice's lines add up to its printed total, less JFC's bottle deposits, which are rightly
+  left out with the out-of-stock lines and the empties table. 57 of 59 printed expiry dates
+  (Hadson) read right: one digit misread (12/19 as 12/18) and one smudged print left blank;
+  none invented, and none on JFC, which prints none. Invoice number and date right on all 16
+  pages; the supplier misread once ("HUDSON" where the logo is cut off); one printed total,
+  struck through by hand, misread ($1,580 for $1,590). One hand mark is ambiguous: on JFC a
+  struck-through line and a circled one share a single "Return"; the model left out the struck
+  one (both $24.00, so the total cannot tell; the owner knows which went back).
+- **Hand corrections are not read, by design (C-45):** a KitKat price corrected 112 → 126 and
+  a quantity 3 → 2 stay as printed for the reviewer to fix.
+- **Receiving's piece count (our code):** on the first invoice 34 of 127 priced lines arrived
+  with the wrong number of pieces, scored against JFC's own each price (pieces = amount ÷ each
+  price). Fixed in `app/transform/receiving.py`: JFC writes ounces as `Z` on long descriptions
+  (`12/3.30 Z`, `6/3.1Z`), so a case became one piece (27 lines); a count of pieces was
+  multiplied by the pack size the model read beside it, one piece's weight (2 boxes became
+  45.84; 3 lines); and a bracketed inner pack lost its outer count (Hadson's
+  `(0.63oz X 5)x12 #` became 5). Now JFC's lines agree with JFC's each price on 201 of 204
+  (124/127 and 77/78) and Hadson's 76 lines count their printed packs. The three left are packs
+  inside a case, where what one piece is depends on how the business sells it (PD-68).
+- **Cost and time** at Opus 5.5's rates that day ($4 in, $20 out per million tokens): 65¢ and
+  47¢ for the JFC invoices, 23¢ and 24¢ for Hadson's; 9.9¢ a page on average, 25¢ at most.
+  Output is almost 90 % of it ($1.39 of $1.59), and a JFC page of 40 lines takes 60 to 90 seconds to read; a
+  Hadson page of 10 lines about 20.
+- Before the run every reading was refused for want of API credit; the owner added credit.
+
+**Verified**
+- `tests/test_receiving.py` (+3 notations: ounces written Z, with and without a space, and a
+  bracketed inner pack; +2: a case in Z counts its pieces, pieces stay pieces beside a pack
+  size); the receiving, invoice, catalog, costing, demo, scanning, standalone, packaging and
+  reorder suites (107 and 91 passed); ruff and mypy clean.
+- `tests/test_invoice_ai.py` (+5: a bad request, a refused key and a spending limit each fail the
+  reading pointing to Deliveries; a rate limit and an overloaded API are left for the job to
+  retry); the invoice, receiving web and flow, and jobs suites (64 passed, 1 skipped); ruff and
+  mypy clean.
+- `tests/test_invoice_ai.py` (+5: the reader returns the API's usage; a re-read adds to the
+  invoice's tokens; the report's tokens and cost per invoice; a hand-entered invoice has no
+  reading cost; the CLI prints money only when given rates); the receiving, exports, deletion,
+  isolation, jobs and schema tests (20 files, 383 passed, 2 skipped); migrations on SQLite (29
+  passed) and on Postgres 16 (28 passed, after the fixes below); ruff and mypy clean.
+
+**Postgres migration fixes** (the chain run on Postgres 16 for the first time since T4.14 and
+T4.16; CI's Postgres job would have failed on both)
+- `e7a2c9d4b1f8` (T4.14, movement_days): the backfill set `yield_per` on the migration's shared
+  connection, which SQLAlchemy changes in place; every later statement then ran as a server-side
+  cursor and Alembic's version update failed (`DECLARE ... CURSOR FOR UPDATE`). The option is now
+  on the statement. Found by the load seed's migrations.
+- `c8e2a4f6d1b3` (T4.16, stock_items dropped): its downgrade filled the old enum column from
+  `UPPER(ii.dimension)`, which is text on Postgres; 10 downgrade tests failed. It is cast to the
+  enum there. T4.16's acceptance ("migration tests pass on Postgres") holds from this change.
+- The local runs hung, not failed, at first: on Windows a connection to `localhost` waits about
+  30 s on `::1` before IPv4, and compose publishes the ports on IPv4 only. `docs/LOAD_TEST.md`
+  and the README now use `127.0.0.1`; the load run must too, or it measures the wait.
+
+**Files changed**
+- `app/extract/invoice.py`, `app/models.py`, `app/orchestration/receiving.py`,
+  `app/orchestration/extraction_quality.py`, `app/cli.py`,
+  `migrations/versions/d6f1b8e3a5c7_document_extract_usage.py`, `tests/test_invoice_ai.py`,
+  `migrations/versions/{e7a2c9d4b1f8_movement_days,c8e2a4f6d1b3_drop_stock_items}.py`,
+  `docs/LOAD_TEST.md`, `README.md`, the task index, `NEEDS-YOU.md`.
+- `app/transform/receiving.py`, `tests/test_receiving.py`, `PRODUCT_DECISIONS.md` (PD-67..70, C-70,
+  C-71),
+  the risk register (OD-09).
+
+**Open issues**
+- The trial read the pages directly rather than through Receiving's review, so the report's
+  per-field correction rates start with the owner's first real receipts; the accuracy above is
+  checked against the paper instead.
+- A third JFC invoice (3 pages) was shown in the session but never saved as a file; four are
+  enough for the trial. Produce suppliers' invoices are still wanted later (OA-4).
+- Each page is read as its own record, because a record holds one photo (PD-67); on a multi-page
+  invoice the supplier misread on one page would land that page on another supplier.
+- Output is most of the cost and every line's `raw_text` repeats what the other fields hold; a
+  leaner reply could cut it, to be measured against these same pages before any change.
+- A reading that fails after the model answered (a refusal, a reply off the schema) is not
+  counted: the trial's cost is that of the invoices read. Rare by design (structured output).
+- The trial measures the model `EXTRACTOR_MODEL` names: the code's default is `claude-opus-5`;
+  the owner's local `.env` asks for Opus 5.5, whose ID was mistyped `claude-opus-5.5` (every
+  reading would have failed as an unknown model) and is now `claude-opus-5-5`. Production sets
+  its own.
+- A busy API that outlasts the job's retries still leaves the invoice "reading", with a
+  `job_failed` exception rather than the pointer to Deliveries.
+
+**Decisions for the owner**
+- PD-69 → C-70: PD-25's cap stays at 40 readings a day, revisited from real usage and API funds.
+- C-71: the owner's purpose for scanning: a draft in the business's own items that the person
+  only verifies (products, quantities, the physical delivery against the invoice).
+- PD-70 (OPEN): make the photo draft meet C-71 before launch (an item created from a line,
+  arrived and accepted quantities with discrepancies, one draft an invoice, pieces). Proposed:
+  one task before the launch gate.
+- PD-67 (OPEN): how a delivery invoice longer than one page is received. Proposed: one
+  delivery takes several photos, read in one request and reviewed as one draft.
+- PD-68 (OPEN): what one piece is when a case holds smaller packs. Proposed: a counted item's
+  own pieces per case, when set, wins over the printed notation.
+- Which of the two marked JFC lines (the unagi sauce or the cream soda) went back.
+
+---
+
+## 2026-12-02 — T4.13 Accessibility: the keyboard-only pass
+
+**Implemented**
+- A keyboard-only pass on the demo (`scripts/demo.py`) in Chromium, as the Juniper Employee and
+  then its Owner: sign in, the skip link, the Today screen, logging waste (quantity, unit, reason
+  by arrow keys, batch, note, Enter), a count from the Today row and a count session started,
+  counted and posted, a delivery started, a line added and the delivery posted, and a day's sales
+  corrected with a reason. Every control was reachable in order and every step completed.
+- Fixed what the pass found:
+  - fields lost their focus ring (`input:focus { outline: none }`): fields now show the accent
+    ring on `:focus-visible`, like buttons and links;
+  - rows repeated one button name (about 150 "Void" on the waste log of a busy day, "Save" on
+    every Today row, "Remove", "Dispose", "Skip"): each now names its row (`aria-label`);
+  - a message after an action (saved, refused) was plain text: it is now `role="status"`, or
+    `role="alert"` for a refusal, on all 35 pages that show one;
+  - a count session's fields read "Counted", "Unit", "Reason" with no item: each is now named
+    with its item ("Butter Counted") and its button "Save count: Butter".
+- The page audit gained a check: no more than two buttons on a page share one name.
+
+**Verified**
+- `tests/test_accessibility.py` (+2: messages carry a role; fields keep a focus ring; plus the
+  repeated-name check on every Owner and Employee page, which found the checklist's "Skip");
+  waste, counts, receiving, daily sales, dashboard, onboarding, exports and legal tests (103
+  passed); axe in Chromium (`-m browser`) passes; ruff clean.
+
+**Files changed**
+- `app/web/templates/base.html` (focus ring), `app/web/templates/app/{dashboard,count_session,
+  waste,waste_log,production,catalog_item,delivery,expiring,supplier,exports}.html` and the 33
+  templates with a message line, `tests/test_accessibility.py`, the task index, `NEEDS-YOU.md`.
+
+**Open issues**
+- The screen-reader pass on a phone (VoiceOver or TalkBack) is the owner's.
+- Usability notes, not failures: the waste page lists every item and product (about 55 links)
+  before its form; a refused delivery line clears what was typed. Both are reachable and
+  recoverable; worth revisiting with customer feedback.
+
+**Decisions for the owner**
+- None.
+
+---
+
+## 2026-12-02 — T4.12 Legal pages: full drafts on the owner's terms
+
+**Implemented**
+- The owner set the business terms (C-68): the agreement is with Synchro Labs LLC; New York law
+  and the courts of New York County; liability capped at the fees paid in the 12 months before a
+  claim; no refunds, cancellation at the end of the paid period; US businesses only at launch;
+  no setup fee (the draft's sentence about one is gone).
+- `/terms` is a full draft: the parties and business use, the service, accounts and the team,
+  trial and billing (trial and grace days from the settings), cancelling and failed payments
+  (retention days from the settings), data, acceptable use, other services, accuracy,
+  availability and support, no other warranties, the cap, ending, changes, governing law,
+  contact. `/privacy` adds who we are, payment data held by the processor, US state privacy
+  rights, no sale or sharing for advertising, the one sign-in cookie (checked: no analytics or
+  advertising scripts), children, changes. Both keep the "draft for review" line.
+- The terms' values live in one place (`LEGAL` in `app/web/marketing.py`).
+
+**Verified**
+- `tests/test_legal_pages.py` (+1, 8 in all): the owner's terms appear as set, with no setup fee;
+  the facts still come from the settings and the photo rule. The accessibility audit passes.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy}.html`,
+  `tests/test_legal_pages.py`, `PRODUCT_DECISIONS.md` (C-68), the task index, `NEEDS-YOU.md`.
+
+**Open issues**
+- A lawyer's review before the first paying customer; the host confirmed at T4.09; publication on
+  production.
+
+**Decisions for the owner**
+- None open: C-68 records the answers given.
+
+---
+
+## 2026-12-02 — T4.16 Contract migration: steps 4 and 5 (completed)
+
+**Implemented**
+- Step 4: stock is held on the location setting. `ItemLocation` reads its item's fields through
+  `ItemField`s (and writes them to the item, with the derived base unit and batch tracking) and
+  its quantity from `stock_balances`. Every reader moved from `StockItem` to `ItemLocation`, so
+  screens, forms, routes and exception subjects name settings; item creation (the item form, a
+  second location, the demo, the load seed) makes settings, whose items a flush hook finds or
+  makes by the DM-5 rules. The posting service no longer projects a quantity (`_project()` is
+  gone; `record_days()` stays), and verification compares the balance with the movements and
+  the daily totals. The Square push no longer stamps a sync time nothing read.
+- Step 5 (migration `c8e2a4f6d1b3`, contract approved by C-65): exceptions about a stock row name
+  its setting, then `stock_items` is dropped. `StockItem`, `SplitField` and the step-3 bridges
+  are gone, and the export no longer lists the table. The downgrade rebuilds the table from
+  settings, items and balances, each row with its setting's id.
+
+**Verified**
+- Step 4 full suite: 1,539 passed, 36 skipped (Postgres-only), 1 deselected. Step 5: migration
+  and item tests 39 passed, 28 skipped, the step 5 test included (the rename, the drop, the
+  rebuilt rows); full suite: 1,536 passed, 37 skipped (Postgres-only), 1 deselected, after
+  the export test read the money columns from `item_locations.csv` (the export strips them by
+  name, so cost and price on settings stay hidden from roles without costs). ruff and mypy clean.
+- Seven tests set quantities by hand on stock rows; they open or count through the ledger now,
+  as `tests/ledger_helpers.py` always asked. Retired, with reasons: the DM-6 backfill and T1.18
+  catch-up tests that ran old migrations on today's schema (`test_migrations` covers both at
+  their revisions), the projection's own drift test, and the legacy-column tests of
+  `test_item_split`.
+
+**Files changed**
+- `app/models.py`, `app/catalog.py`, `app/ledger/{posting,verify}.py`, about thirty app modules
+  (readers), `app/items.py`, `app/cli.py`, `load/business.py`, `app/exports.py`, migration
+  `c8e2a4f6d1b3`, about fifty test files, `CLAUDE.md`, ADR-0042, ADR-0099, the ADR index, the
+  task breakdown, the data migration roadmap.
+
+**Open issues**
+- Forms and routes still call the field `stock_item_id`; its values are setting ids. Renaming is
+  cosmetic and left alone.
+
+**Decisions for the owner**
+- None.
+
+---
+
+## 2026-12-02 — T4.16 Contract migration: steps 2b and 3 (in progress)
+
+**Implemented**
+- Step 3 (migration `a3c7e1f5b9d2`, contract approved by C-65): `stock_batches`,
+  `document_lines`, `product_identifiers`, `promotions`, `stock_aliases` and the frozen history
+  `inventory_counts`, `inventory_events` and `alerts` name `item_location_id` instead of
+  `stock_item_id`, filled through each stock row's setting (one to one, DM-5); their indexes and
+  keys are rebuilt (RESTRICT), and the scoped layer takes their location from the setting. Code
+  holding a stock row passes its `item_location_id`; `stock_of_setting()` and
+  `settings_to_stock()` bridge back to stock rows for code still keyed by them (step 4 removes
+  them). Receiving records a product-match correction by setting, so an untouched match is not
+  logged as a change.
+- Step 2b (migration `b5d9f3a7c2e4`): `item_locations` also holds the supplier as typed, the
+  receive unit, the pack size and the last count time, as `SplitField`s on `StockItem` like
+  step 2's five.
+
+**Verified**
+- Full suite: 1,543 passed, 36 skipped (Postgres-only), 1 deselected (the browser check);
+  ruff and mypy clean. New: the step 2b migration test; the step 2 model test covers the four
+  fields; the DR-24 test now refuses deleting a location setting with history.
+
+**Files changed**
+- `app/models.py`, `app/catalog.py`, `app/access/scoped.py`, `app/batches.py`, `app/items.py`,
+  `app/ledger/posting.py`, `app/reports.py`, `app/waste.py`, `app/demo_business.py`, `app/cli.py`,
+  `app/orchestration/{views,promotions,scanning,receiving}.py`, `app/web/{scanning,receiving}.py`,
+  `app/web/templates/app/receiving_review.html`, migrations `a3c7e1f5b9d2` and `b5d9f3a7c2e4`,
+  about ten test files, ADR-0099.
+
+**Open issues**
+- Step 4 (the readers, the projection) and step 5 (the drop) are next; the approach is in ADR-0099.
+
+---
+
+## 2026-11-29 — T4.16 Contract migration: steps 1 and 2 (in progress)
+
+**Implemented**
+- Step 1 (migration `d1f4a8c3e6b2`, contract approved by C-65): `users.tenant_id` and the legacy
+  `tenants.plan` (with the `Plan` enum and its Postgres type) are gone. Users are created
+  without a business (sign-up, invitations, the demo, the CLI, the load seed); verification and
+  reset emails are logged against the person's first membership, or sent unlogged when they
+  have none. The downgrade restores both columns nullable, from the first membership and Pro.
+- Step 2 (migration `f2b6d8a4c1e9`, chained after T4.14's `e7a2c9d4b1f8`): `item_locations`
+  gains `track_mode`, `cost_per_base_cents` (the mirror `set_cost()` keeps), `retail_per_base_cents`,
+  `provider_variation_id` and `lead_time_days`, backfilled from each setting's stock item. On
+  `StockItem` the five are `SplitField`s like name and reorder point: read from the setting,
+  written to both, so every existing reader and writer already uses `item_locations`.
+
+**Verified**
+- `tests/test_migrations.py` +1 (step 2's backfill and downgrade from a database seeded before
+  the item split), `tests/test_item_split.py` +1 (a new stock item's setting gets the fields; a
+  change writes both). Accounts, email, team, deletion, export, isolation and billing suites:
+  328 passed; item split, costs, catalog and migrations: 64 passed. Full suite: 1,509 passed with the migration and hotspot files run apart (one daily-totals test caught mid-edit by the T4.14 session passed on its own, 7 of 7; hotspots 4 of 4; migrations as above).
+  ruff and mypy clean.
+
+**Files changed**
+- `app/models.py`, `app/catalog.py`, `app/web/accounts.py`, `app/web/auth.py`, `app/web/team.py`,
+  `app/cli.py`, `app/demo_business.py`, `load/business.py`, migrations `d1f4a8c3e6b2` and
+  `f2b6d8a4c1e9`, about 30 test files (users created without a business), `CLAUDE.md`, ADR-0099.
+
+**Open issues**
+- Steps 3 to 5 touch `app/ledger/*` and `app/counts.py`, held by the T4.14 session's daily
+  movement summaries (PD-66) until it finishes.
+
+---
+
+## 2026-11-29 — Owner decisions; T4.13 axe in a real browser
+
+**Decisions recorded**
+- The owner confirmed the seven decisions already built as recommended: PD-55 → C-58, PD-56 →
+  C-59, PD-57 → C-60, PD-58 → C-61, PD-59 → C-62, PD-60 → C-63, PD-63 → C-66.
+- PD-61 → C-64: Playwright and axe-core approved as development dependencies.
+- PD-62 → C-65: **the whole DM-16 contract before launch** ("(A) Full contract now"), not the
+  recommended (B). T4.16 grows from S to a refactor of every reader of `stock_items` and
+  `qty_base`; it waits for the T4.14 hotspot fixes, which hold the same files.
+
+**Implemented (T4.13)**
+- `playwright` and `axe-playwright-python` (bundles axe-core; pinned 0.1.8) in the dev group,
+  locked with uv (installed into the scratchpad: uv is not on this computer's PATH). The image
+  exports `--no-dev`, so nothing ships.
+- `tests/test_browser_accessibility.py` (ADR-0098): the app on a local port over the test
+  database; an Owner, then an Employee, signed in through `/login`; every GET page the route
+  table has, run through axe's WCAG 2.0/2.1 A and AA rules. Marked `browser`, deselected by
+  default; a CI job of its own installs Chromium and runs it.
+- The first run failed every page on `color-contrast`, twice, both in `base.html`: the header
+  nav's link colour outranked `.btn` (grey on the accent, 1.11:1, the "Start free" button), and
+  `.notice a { color: inherit }` put ink on the accent (3.62:1, the two-step prompt's "Turn it
+  on"). Buttons now keep their colours in both places, hover included (about 4.8:1).
+
+**Verified**
+- The browser test passes for both people; the default run reports it as deselected, not
+  skipped; `tests/test_accessibility.py` still passes. Seen in the app: "Start free" reads white
+  on the accent.
+
+**Files changed**
+- `pyproject.toml`, `uv.lock`, `.github/workflows/ci.yml`, `tests/test_browser_accessibility.py`,
+  `app/web/templates/base.html`, ADR-0098 and its index, `PRODUCT_DECISIONS.md`,
+  `DEVELOPMENT_TASK_BREAKDOWN.md`, `CLAUDE.md`, `NEEDS-YOU.md`.
+
+**Open issues**
+- The manual keyboard and screen-reader pass (owner, NEEDS-YOU 3c); the new CI job added to
+  the required checks (owner).
+
+---
+
+## 2026-11-29 — T4.14: daily movement totals (PD-66 → C-67, ADR-0100)
+
+**Implemented**
+- Owner: "Yes, build them" (PD-66 option A, now C-67).
+- **The table:** `movement_days` is a ledger projection: one row per location, item, business
+  day, movement type (a reversal under the type it undid) and expired flag. Each row holds the
+  movement count, the quantity × 10,000 (exact sums in SQL), the per-movement rounded cents split
+  by sign, and how many had no cost.
+- **Upkeep:** `post_transaction()` keeps it through `daily.record()`, under the same balance
+  locks.
+- **Rebuild:** `daily.rebuild()` recomputes it from the movements. The location form runs it when
+  a time zone or cutoff changes.
+- **Verify:** the nightly job checks Σ daily totals = Σ movements per item (`balance_drift`,
+  reported, never corrected).
+- **Migration:** e7a2c9d4b1f8 creates the table and backfills it with SQL.
+- **Readers moved:**
+  - Consumption, variance, expiry losses and cost of sales read `daily.totals()`: one read per
+    page, and the transforms take `Total` as well as `Moved`.
+  - Count-based usage, in the reports and in reorder (`counted_period()` → `around_counts()`),
+    reads movements only on count days, for the items counted twice. Count days come from the
+    totals and the session lines. The days between are summed by type from the totals.
+  - Opening balances are `balances_before_days()`. `history.balances_before()` is removed.
+  - Velocity reads closed days from the totals and today from the movements.
+- **Found by measuring, fixed:**
+  - Index `inventory_movements (tenant_id, location_id, occurred_at)`: every location-window read
+    scanned the location's whole history.
+  - Index `sales_transactions (tenant_id, sales_source_id, source_reference)`: every consumption
+    scanned all the business's sales to find a sale's revisions.
+  - `id IN (...)` lookups of reversed movements scanned the tenant's ledger on SQLite. The type
+    is now taken from the session at posting and joined when reading.
+  - `daily_sales()` reads columns in one query: 5,700 queries for a week before.
+  - The dashboard reads stock views once.
+
+**Verified**
+- On the full seed (one A-03 business, 90 days, 660,034 movements, SQLite, in-process, best of
+  three):
+
+  | Screen | Before | Now |
+  |---|---|---|
+  | 90-day report | 144 s, on a third of the data | 1.7 s |
+  | Dashboard | 4.8 s | 0.61 s |
+  | 1,000-line count | 1.4 s | 0.17-0.21 s |
+  | Every other screen | | under 0.3 s |
+
+- Upkeep costs nothing measurable: 83 against 84 ms per sale reposted. Posting overall went from
+  about 110 to 84 ms with the sales index. The migration of that database, backfill included,
+  took about 11 s.
+- `tests/test_daily_totals.py` (7, new): upkeep equals a rebuild; the migration backfill equals
+  upkeep; every period figure and count-based usage equals reading every movement (expired waste
+  and its void, short and over counts, an uncosted item, two count days); velocity matches; a
+  time-zone change moves the days; verify reports a corrupted day; count usage reads one day at
+  a time.
+- `tests/test_hotspots.py` was updated: the report reads its totals once, and the dashboard its
+  velocity once.
+- The 42 affected modules: 621 passed, 32 skipped (Postgres-only migration cases). ruff, mypy
+  (205 files) and `check_docs.py` are clean.
+
+**Files changed**
+- `app/ledger/daily.py` (new), `app/ledger/posting.py`, `app/ledger/history.py`,
+  `app/ledger/verify.py`, `app/transform/analytics.py`, `app/transform/ledger.py`,
+  `app/models.py`, `migrations/versions/e7a2c9d4b1f8_movement_days.py`, `app/reports.py`,
+  `app/counts.py`, `app/reorder.py`, `app/orchestration/views.py`,
+  `app/orchestration/alerts.py`, `app/web/dashboard.py`, `app/web/locations.py`, `app/sales.py`,
+  `app/exports.py`, `tests/test_daily_totals.py`, `tests/test_hotspots.py`, ADR-0100 and its
+  index, `PRODUCT_DECISIONS.md` (PD-66 → C-67), `docs/LOAD_TEST.md`,
+  `DEVELOPMENT_TASK_BREAKDOWN.md`, `CLAUDE.md`, `NEEDS-YOU.md`.
+
+**Open issues**
+- The recorded run on Postgres (compose replica or T4.09's staging), driven over HTTP.
+- The usage page (`app/usage.py`) still reads movements, because it splits by source. It is not
+  on PERF-01's list.
+- Coordinated with the T4.16 session: its migrations chain after e7a2c9d4b1f8, and ADR-0099's
+  step 4 leaves the upkeep alone, since it reads `stock_balances` only.
+
+**Decisions for the owner**
+- PD-65 (OPEN): the request profile for the recorded run.
+
+---
+
+## 2026-11-29 — T4.14: hotspot fixes (in progress)
+
+**Implemented**
+- Owner: "fix the hotspots". Every fix was measured on a snapshot of the full-size seed: one
+  business at A-03's maximum after 29 days, about 210,000 movements. HEAD was run from a
+  temporary worktree against the working tree, on identical copies of the database:
+
+  | Screen | Before | After |
+  |---|---|---|
+  | 90-day report | 144 s | 16.6 s |
+  | Dashboard | 4.8 s | 1.3 s |
+  | 1,000-line count | 1.4 s | 0.31 s |
+
+- `app/ledger/history.py`: `item_moves()` reads plain columns and takes an optional type
+  filter (reversals follow their original type). `balances_before()` is the balance projection
+  less what moved since; given the window's movements, it reads only what came after the window.
+- `app/reports.py`: `period_ledger()` reads a period once, and consumption, variance, expiry,
+  cost of sales and count usage take it as `ledger=`. Cost of sales reuses the page's
+  consumption figures and reads sale-line columns in one join. Receiving lines are eager-loaded,
+  expired batches are filtered in SQL, and margins come from one batched costing.
+- `app/recipes.py`: `effective_versions()` reads versions and lines in two queries;
+  `sizes_with_recipe()` and `ingredients_in_effect()` use it. `app/costing.py`:
+  `costs_of_sizes()` makes one `unit_costs()` call over every item used, and prepared items and
+  `recipes_using()` read their versions in a batch.
+- `app/sales.py`: `unmapped_units()` reads only the lines with no size, as two columns. It was
+  3.8 s of a Connected business's dashboard.
+- The dashboard works out velocity once, for the rows, the alerts (`proposals_for(...,
+  velocity=)`) and expiry. Usage reads only usage movements. The count screen eager-loads
+  packages (1,000 queries before), and the waste screen products.
+- The other session's `reads_once()` session memo for the same hotspot was removed in favour of
+  the explicit `ledger=` (it handed the work over).
+
+**Verified**
+- `tests/test_hotspots.py` (6, new): opening balances match summing all history, with and
+  without the window's movements; the type filter matches filtering afterwards; batched
+  versions and size costs match one at a time; the report page reads its window once and the
+  dashboard its velocity once.
+- The 35 affected modules, after the last change: 536 passed, 1 skipped. They cover reports,
+  reorder, usage, dashboard, costing, recipes, counts, waste, expiry, alerts, health,
+  promotions, sales status, mappings, ingestion, consumption, isolation, standalone, the demo
+  build, accessibility, and the load and hotspot tests. One join defect, a missing
+  `select_from`, was found on the way and fixed. ruff and mypy are clean on 204 files, and
+  `check_docs.py` is clean.
+
+**Files changed**
+- `app/ledger/history.py`, `app/reports.py`, `app/web/reports.py`, `app/recipes.py`,
+  `app/costing.py`, `app/sales.py`, `app/counts.py`, `app/reorder.py`, `app/web/dashboard.py`,
+  `app/web/waste.py`, `app/orchestration/alerts.py`, `app/orchestration/dashboard.py`,
+  `app/orchestration/views.py`, `tests/test_hotspots.py`, `docs/LOAD_TEST.md`, ADR-0097,
+  `DEVELOPMENT_TASK_BREAKDOWN.md`, `PRODUCT_DECISIONS.md`, `CLAUDE.md`, `NEEDS-YOU.md`.
+
+**Open issues**
+- The 90-day report still reads every movement in the period: about 640,000 for a full
+  business over 90 days. It misses PERF-03 at headroom until PD-66 is decided.
+- The full-size seed is still running on SQLite. The recorded Postgres run is still to do.
+
+**Decisions for the owner**
+- PD-66 (OPEN): daily movement summaries (recommended), a background report for long ranges,
+  or accept the deviation for launch.
+
+---
+
+## 2026-11-29 — T4.14: load test scripts (in progress)
+
+**Implemented**
+- `load/` (ADR-0097), built ahead of T4.09, since the scripts need no host.
+  - `load/profile.py` holds A-03's sizes, the p95 targets, PD-65's proposed request profile, and
+    the nearest-rank scoring.
+  - `load/business.py` and `load/seed.py` build *full* businesses (1,000 items, 15 people, 150
+    products in two sizes with five-line recipes, 90 days of 1,500 Square order lines a day)
+    through the real services, plus *light* ones up to the business count. The orders come from
+    the simulated Square, registered inside the seed process only, and are read by the real
+    ingestion and consumed by the real jobs. The first sale makes Square the source of record,
+    so no cutover is needed (a cutover reaches back only 30 days). Deliveries, weekly category
+    counts and waste run on their days. Each business ends with an open full count, a draft
+    delivery and its connection let go. The seed refuses production and a configured email or
+    Stripe account, writes a manifest, and measures the job runner's consumption rate for the
+    first and last week of history (PERF-04).
+  - `load/run.py` drives the screens. Virtual users sign in through `/login` as seeded people and
+    open their role's screens with think time; a webhook sender posts signed events at the peak
+    order rate. Requests are scored per target on full businesses after the ramp, and the results
+    are written as JSON and Markdown.
+- `docs/LOAD_TEST.md`: the procedure for the recorded run on the compose replica, the local
+  results, and the hotspots found.
+
+**Verified**
+- `tests/test_load.py` (9 tests):
+  - a small business built through the seed adds up: people, items, one sale per order, at
+    least five movements a sale, the ledger verifies clean, a count and a delivery ready,
+    Square let go;
+  - every screen the driver opens loads for Managers and Employees of a full and a light
+    business;
+  - a wrong password stops the run;
+  - the driver's webhook signature matches Square's, and a short threaded drive with webhooks
+    scores and reports;
+  - the profile numbers, the verdicts, and the seed's refusals.
+- Ran on this computer's SQLite: two seeds and a 40 s drive against uvicorn, with no errors;
+  results in `docs/LOAD_TEST.md`.
+- Profiled the 90-day report and the dashboard: `item_moves()` is re-read for each report
+  section and for velocity, and margin costing lazy-loads per size.
+- ruff and mypy clean (`load` added to mypy's paths); `scripts/check_docs.py` clean.
+
+**Files changed**
+- `load/__init__.py`, `load/profile.py`, `load/business.py`, `load/seed.py`, `load/run.py`,
+  `tests/test_load.py`, `pyproject.toml` (mypy paths), `app/providers/simulated.py`
+  (docstring), `docs/LOAD_TEST.md`, ADR-0097 and its index, `TESTING_AND_QUALITY_STRATEGY.md`,
+  `DEVELOPMENT_TASK_BREAKDOWN.md`, `PRODUCT_DECISIONS.md`, `CLAUDE.md`, `NEEDS-YOU.md`.
+
+**Open issues**
+- The hotspots are not fixed yet. A full business has about 50 times the small business's
+  movements, so the 90-day report and the dashboard will miss PERF-03 and PERF-02 until they are.
+- The recorded run needs Postgres: Docker Desktop for the compose replica, or T4.09's staging.
+
+**Decisions for the owner**
+- PD-65 (OPEN): the request profile that counts as design headroom.
+
+**Next task**
+- T4.14 hotspot fixes (read the movement window once and aggregate in SQL; batch recipe
+  costing), then the recorded run on Postgres.
+
+---
+
+## 2026-11-29 — T4.06 fix: a deleted business's files that no table names
+
+**Implemented**
+- Found in T0.09 part 2: item import CSVs (`<tenant>/imports/items-*.csv`) have no table, so
+  deleting a business left them on every storage backend, against SAAS-D-05 and the privacy
+  draft's "everything it holds is erased".
+- Each storage backend can delete a folder of keys (`delete_prefix()`): a directory on disk, a
+  bucket a listing page at a time, `stored_files` rows by literal prefix. It refuses anything that
+  is not one folder ("", "/", "3", "../"), so it can never empty the store.
+- The deletion job, after the files its rows name, deletes everything under the business's
+  folders, `<id>/` and `exports/<id>/` (`file_prefixes()`); a repeat finds nothing.
+
+**Verified**
+- `tests/test_storage.py` (+10): each backend removes only its folder (a neighbour `30/` and
+  `exports/3/` kept when deleting `3/`), a bucket followed across listing pages, a database
+  underscore taken literally, the refusals. `tests/test_deletion.py` (+1): an item import CSV
+  and an export without a row are erased; a business whose id starts with the same digit keeps
+  its file. With the file store, export and item import suites: 57 passed. ruff, mypy clean.
+
+**Files changed**
+- `app/storage.py`, `app/deletion.py`, `tests/test_storage.py`, `tests/test_deletion.py`,
+  ADR-0093, `CLAUDE.md`.
+
+**Decisions for the owner**
+- None.
+
+---
+
+## 2026-11-29 — The demo guide; ADR-0096 accepted
+
+**Implemented**
+- Owner: "approve ADR-0096" (accepted) and "document how to use the two demo's step by step,
+  explain what each of the feature accomplishes and how they help or contribute to the owner's
+  convenience and/or efficiency". `docs/DEMO.md` is now that guide: setup, Juniper Café
+  (Standalone) in eleven steps, Rosewood Coffee (Complete, Square) in nine, each step's clicks,
+  what it does and what it gives the café owner, and a reference table of every feature.
+- Seed: shelf prices for what is sold as it is (croissants, bagels, cookies, muffins), so
+  Promotions can price a markdown; counted quantities written as plain digits (a count showed
+  "1.01E+3 each").
+
+**Verified**
+- Every click path and label in the guide checked in the running demo as Lena, Maya and Sam
+  (Today screen, waste and production forms, counts, Reorder, Promotions, Reports, Settings,
+  Locations, Square connection, mapping). `tests/test_demo_business.py` (8); rebuilt demo has no
+  scientific notation in counts; `scripts/check_docs.py`.
+
+**Files changed**
+- `docs/DEMO.md`, `app/demo_business.py`, ADR-0096 and the ADR index.
+
+**Decisions for the owner**
+- None open.
+
+**Next task**
+- Stage 4's remaining tasks wait on the owner (C-56, PD-61, PD-62, the legal text, real
+  invoices).
+
+---
+
+## 2026-11-28 — Local times (C-57); the demo shows Complete on Square and Standalone
+
+**Implemented**
+- Owner: "show local times instead of UTC" (PD-64 → C-57). A `local` template filter
+  (`app/web/templating.py`, rule `local_time()` in `app/transform/business_days.py`) shows every
+  instant in the business's zone with its short name; `require_org()` sets the zone per request
+  from `business_zone()` (`app/zones.py`, the first location's); the export and deletion emails
+  pass `tz`. About forty instants in twenty-one templates and four emails converted; calendar
+  dates untouched; the founder console keeps UTC.
+- Owner: "is the demo linked to a Square account? I need to show that workflow as well, both
+  the Standalone and the Complete". It was not. Now `app/demo_business.py` builds two businesses:
+  Rosewood Coffee (Complete) moves Main Street from hand entry to Square on a Tuesday two weeks
+  ago through the real path (connect, catalog read, tracking, mappings, `switch()`), then about
+  3,000 Square orders are read by `ingest_orders()` and consumed, with modifiers, two refunds,
+  daily reconciliation and a new item left unmapped; Juniper Café (Standalone) is one location
+  entered by hand. Square is `app/providers/simulated.py` (ADR-0096), a `PosAdapter` over a JSON
+  file, registered only by `scripts/demo.py` and the demo's test. The launcher serves a demo
+  register on the next port that rings up live Square orders (read within a minute), uses its
+  own encryption key, and "Connect Square" completes offline against a spare merchant.
+
+**Verified**
+- `tests/test_local_times.py` (5): the rule with daylight saving, both filters, the business zone,
+  the exceptions page in New York time. The page suites with them: 1,507 passed, 34 skipped.
+- `tests/test_demo_business.py` (8, three weeks with the last on Square): plans and people, Main
+  Street's sales by hand then from Square, every workflow, no drift or negative stock or failed
+  job, the intended exceptions and none of the failure ones, a live order read by the job.
+- The full demo builds in about 3½ minutes; both ledgers verify; in the browser the connection,
+  mapping and dashboard pages read in EST, a register sale was read about a minute later and
+  posted to the ledger, Juniper reads Vontry Standalone and connected Square offline.
+
+**Files changed**
+- `app/zones.py`, `app/transform/business_days.py`, `app/web/templating.py`, `app/notify/email.py`,
+  `app/security.py`, `app/exports.py`, `app/deletion.py`, 21 page and 4 email templates,
+  `app/providers/simulated.py`, `app/demo_business.py`, `scripts/demo.py`, `docs/DEMO.md`,
+  `docs/adr/0096-simulated-square-for-the-customer-demo.md` and the index,
+  `tests/test_local_times.py`, `tests/test_demo_business.py`, `PRODUCT_DECISIONS.md` (C-57),
+  `CLAUDE.md`, `NEEDS-YOU.md`.
+
+**Open issues**
+- A business with locations in two zones reads every instant in its first location's zone.
+- `recipe.html` and `recipe_apply.html` already showed the location's time, without the zone's
+  name; left as they were.
+
+**Decisions for the owner**
+- ADR-0096, a simulated Square that only the demo registers: accepted 2026-11-29 (owner:
+  "approve ADR-0096").
+
+**Next task**
+- Stage 4's remaining tasks wait on the owner (C-56, PD-61, PD-62, the legal text, real
+  invoices).
+
+---
+
+## 2026-11-28 — The customer demo (owner request) and a reorder fix
+
+**Implemented**
+- Owner: "I need a simulated demo so that I can show to customers. Production quality but not
+  production level". `app/demo_business.py` builds Rosewood Coffee (two locations, a team of
+  four, 38 items, 5 suppliers, 15 products with recipes, 8 weeks) through the real services only:
+  deliveries posted per supplier day, production runs, hand-entered daily sales, waste, staff
+  usage, weekly counts, expired lots disposed, a recipe version, a supplier price rise, a short
+  delivery, a seasonal item without a cost, Thanksgiving closed. `scripts/demo.py` builds it into
+  `var/demo.db` once a day and serves it with email, Stripe and Sentry forced off (it refuses to
+  run if they are still set). How to run and present it: `docs/DEMO.md`.
+- `start_receiving()` takes `now`, like `post_receiving()`, so a delivery's start time can be
+  given.
+- Fix found by the demo: reorder treated a hand-entry location's day marked closed (or confirmed
+  without sales) as missing sales, so one holiday switched its suggestions to count-based use.
+  `_complete()` in `app/reorder.py` now counts marked days as accounted for (C-54).
+
+**Verified**
+- The demo builds in about 45 s; no ledger drift (`drifts()`), nothing below zero, no failed
+  jobs; 11 open exceptions, each one of the intended stories. Every `/app` page answers 200 as
+  the Owner; the Employee's phone view shows one location and no money.
+- `tests/test_demo_business.py` (6, a three-week build) and a reorder test for a closed day.
+  With the receiving, ledger-writer, cost, scoped-access, standalone, brand, team, product,
+  recipe and file-store suites; ruff and mypy clean.
+
+**Files changed**
+- `app/demo_business.py`, `scripts/demo.py`, `docs/DEMO.md`, `app/receivings.py`,
+  `app/reorder.py`, `tests/test_demo_business.py`, `tests/test_reorder.py`, `NEEDS-YOU.md`,
+  `CLAUDE.md`, `PRODUCT_DECISIONS.md` (PD-64).
+
+**Open issues**
+- The legacy `python -m app.cli demo` seed stays: five test files build on it.
+- The Owner's two-step sign-in prompt shows on every page of the demo, as for every Owner.
+
+**Decisions for the owner**
+- PD-64: show times in each location's zone instead of UTC.
+
+**Next task**
+- Stage 4's remaining tasks wait on the owner (C-56, PD-61, PD-62, the legal text, real
+  invoices).
+
+---
+
+## 2026-11-27 — T0.09 part 2: kept files in Postgres, invoice photos deleted on time (ADR-0024)
+
+**Implemented**
+- `STORAGE_BACKEND=database`: `DatabaseStorage` (`app/storage.py`) keeps files in a new
+  `stored_files` table by storage key, so the web service and the scheduler see the same invoice
+  photos, imported CSVs and data exports, and point-in-time backups keep them. Each call is its
+  own short transaction, as a disk or bucket write is. `render.yaml` uses it for both services;
+  `local` and `s3` are unchanged, and development keeps `local`.
+- C-48: `expire_invoice_photos` (scheduler, hourly at :45) deletes a photo 7 days after its
+  delivery was received (`applied_at`), or 30 days after upload if never received (PD-63), and
+  sets `documents.photo_deleted_at`; the rule is `app/transform/photos.py`. A deleted photo:
+  the review page says it is no longer kept and hides "Read it again", its image route answers
+  404, re-reading refuses, the export leaves it out (README says why) instead of listing it as
+  missing, and the same photo uploaded again is a new document unless its delivery was received.
+- Migration `b8e3f1a6c2d9` (additive): `stored_files`, `documents.photo_deleted_at`.
+
+**Verified**
+- `tests/test_file_store.py` (12): round trip, replace, idempotent delete, unreachable database,
+  settings, an upload read back by another session, both keeping times to the minute, the
+  scheduled sweep, re-read refused, uploading again, the export, the review page and image route
+  on the database store. With the storage, migrations, exports, deletion, receiving, deployment,
+  scoped-access, isolation and monitoring suites: 241 passed, 26 skipped (Postgres-only), on
+  SQLite; ruff and mypy clean; `scripts/check_docs.py`. Not run on Postgres locally (CI does).
+
+**Files changed**
+- `app/storage.py`, `app/config.py`, `app/models.py`, `app/access/system.py`,
+  `app/orchestration/receiving.py`, `app/orchestration/scheduler.py`, `app/web/receiving.py`,
+  `app/web/templates/app/receiving_review.html`, `app/exports.py`, `app/transform/photos.py`,
+  `migrations/versions/b8e3f1a6c2d9_stored_files.py`, `tests/test_file_store.py`, `render.yaml`,
+  `.env.example`, ADR-0024, `PRODUCT_DECISIONS.md` (PD-63), the task index.
+
+**Open issues**
+- Found, not changed: item import files (`app/item_import.py`, `<tenant>/imports/items-*.csv`)
+  have no table, so `app/deletion.py`'s `_files()` never deletes them when a business is erased,
+  on any storage backend.
+- T0.09's Blueprint and acceptance checks wait for C-56.
+
+**Decisions for the owner**
+- PD-63: an invoice photo whose delivery is never received is deleted 30 days after upload.
+
+**Next task**
+- The owner's choice; production waits for C-56.
+
+---
+
+## 2026-11-27 — T4.09 Production environment: deferred (docs only)
+
+**Implemented**
+- Nothing built. The owner deferred production hosting until a first customer is lined up
+  (C-56): no Render account and no monthly cost before then.
+
+**Found (for when it resumes)**
+- `render.yaml` defines staging only. Production's web, scheduler and database (plans,
+  `diskSizeGB`, `domains: [vontry.app]`, `APP_BASE_URL=https://vontry.app`) are still to add,
+  beside the staging C-52 requires.
+- ADR-0024's database file store blocks any Render deploy, and for more than photos. A Render
+  disk belongs to one service, so with `STORAGE_BACKEND=local` the scheduler and the web
+  service see different disks: an export built by the `export_data` job (`app/exports.py:218`)
+  cannot be downloaded (`app/web/exports.py:91`), invoice photos and imported CSVs are written
+  by one process and read by the other, and every deploy empties both disks. The store has to
+  hold every `get_storage()` key, not only photos.
+- Render's prices on 2026-11-27: workspace Hobby $0 (point-in-time recovery 3 days, logs
+  7 days, 2 custom domains) or Pro $25 (7 days, 14 days, 15 domains); web or worker
+  `0.5c-512mb` $7, `1c-2g` $25; Postgres `0.1c-256mb` $6, `0.5c-1g` $19, storage $0.30 per GB.
+  Proposed: production web `1c-2g`, scheduler `0.5c-512mb`, Postgres `0.5c-1g` with 10 GB;
+  staging the smallest of each. About $100 a month on Pro, $75 on Hobby.
+- A point-in-time restore on Render creates a new database instance, never in place, at least
+  10 minutes back. The drill: restore, compare row counts per table, delete the copy.
+- DNS at Cloudflare: CNAME `@` and `www` to the web service's `onrender.com` name, "DNS only"
+  until Render shows the certificates issued, SSL/TLS "Full", no AAAA records. The Resend and
+  Email Routing records stay as they are.
+- Lead time: a customer cannot start until staging has passed C-52's list and production has
+  passed the restore drill and the real-inbox check; allow for it when lining one up.
+
+**Verified**
+- `python scripts/check_docs.py`.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md` (C-56), `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `NEEDS-YOU.md`, `docs/EXECUTION-LOG.md`.
+
+**Decisions for the owner**
+- None open: C-56 records the deferral.
+
+**Next task**
+- ADR-0024's file store (T0.09's part 2) can be built now at no cost; production waits for C-56.
+
+---
+
+## 2026-11-27 — T4.12 Legal and support pages (the app's part)
+
+**Implemented**
+- `/subprocessors` (SAAS-D-06): the outside services that handle a business's data, what each
+  does, what it handles, where and when, from one list in `app/web/marketing.py`: Render
+  (hosting), Resend (email), Sentry (errors), Stripe (payments), Anthropic (reading uploaded
+  photos), Square (only if connected), Cloudflare (DNS and support mail forwarding).
+- `/support`: the support address, never to send a password or code, what an Owner does
+  themselves (plan, export, two-step sign-in, deletion), support access read-only and recorded
+  (PD-60), security reports.
+- Footers (app pages and the landing page) link Terms, Privacy, Sub-processors and Support; sign-up
+  says that creating a workspace accepts the Terms and the Privacy Policy, linking both.
+- The drafts' statements of fact now match the product: no write-back to the POS (both said it
+  could write counts back; C-34 says never); what is read from Square (locations, catalog,
+  orders, refunds; no counts); retention as built (the deletion window, 90 days read-only, Owners
+  told, subscribing again stops it) instead of "within 30 days"; export, two-step sign-in and
+  support access; the trial and grace in the terms. The numbers come from the settings that act.
+  Legal wording, the setup-fee sentence and the liability cap are untouched: the owner's.
+
+**Verified**
+- `tests/test_legal_pages.py` (7): every footer link opens signed out on `/`, `/pricing` and
+  `/login`; sign-up links both policies; the list names every outside service; the policies say
+  the POS is never changed and carry the settings' numbers; support's password warning. With the
+  permission, headers, brand, web, accessibility and lifecycle suites: 71 passed. Seen in the app.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{privacy,terms,subprocessors,support,landing}.html`,
+  `app/web/templates/base.html`, `app/web/templates/auth/signup.html`,
+  `tests/test_legal_pages.py`, `tests/test_permissions.py`, `NEEDS-YOU.md`.
+
+**Open issues**
+- C-48's photo deletion was not built when this was written; it was built the same day (T0.09
+  part 2, the entry above). On 2026-11-29 the privacy draft took its numbers from the
+  sweep's own rule (`app/transform/photos.py`), PD-63's 30 days for a delivery never received
+  included, with a test.
+- The owner's legal text and review, the business terms, and the host confirmed at T4.09
+  (NEEDS-YOU 3e).
+
+**Decisions for the owner**
+- None new.
+
+---
+
+## 2026-11-27 — T4.04 Stripe test-mode lifecycle run
+
+**Run** (this computer: the app on localhost:8000 with a fresh database and email off; the
+owner's `stripe listen` forwarding the eight handled events; the Stripe sandbox, account API
+version 2026-04-22.dahlia, stripe-python 16.1 pinned to 2026-10-28.endive; prices
+`price_1UgQkV…` Standalone and `price_1UgQk7…` Complete, $99.00 a month each, set with
+`app.cli plans`)
+- **Checkout → active** (AC-SAAS-05): Standalone signup, then Stripe checkout with 4242: "29 days
+  free, then $99.00 per month starting December 27, 2026", the trial kept (C-44); the app:
+  standalone, trialing, full access, renews 27 Dec 2026.
+- **Renewal**, on a second business whose Stripe customer is on a test clock: past the trial,
+  $99.00 paid (`subscription_cycle`), the app active to 27 Jan 2027; a month on, paid again,
+  active to 27 Feb 2027.
+- **Failed payment → grace → read-only**: a card that always declines, the clock to the next
+  billing date: Stripe `past_due`; the app past due, full access on day 6 of the 7-day grace,
+  read-only after it (computed from `past_due_since` at those moments, not waited for). Stripe's
+  nine attempts then failed and it cancelled: the app cancelled and read-only; adding a location
+  refused with "Not on your plan" (402), everything still readable.
+- **Plan switch**: through the API first (Stripe prorated −$98.96 / +$98.96, the app's plan
+  Complete), then in the Customer Portal once the owner allowed it: Standalone → Complete, $0.00
+  due today, the app's plan Complete.
+- **Cancel in the portal**, at the period's end (the owner's setting): Stripe keeps the
+  subscription active with `cancel_at` 27 Dec 2026; the app keeps full access and says
+  "Cancelled: ends 27 Dec 2026, with nothing more to pay." (after defect 7).
+- **Cancel → resubscribe**: cancelled → read-only; subscribed again from `/pricing` through
+  checkout at $99.00 (no second trial) → active, full access; every row of the business as before
+  (12 tables, the item with its 12 on hand) plus 4 audit events for the billing changes.
+- **AC-SAAS-06** with real signed events from the run, sent again: duplicates of the new
+  subscription's created, checkout and invoice events changed nothing; the old subscription's
+  update, cancellation and invoice, arriving after the resubscribe, were dropped as stale; the
+  cancellation and Stripe's last failed retry, in the order they had arrived, twice each, left the
+  business cancelled.
+
+**Defects found and fixed** (each with a test)
+1. stripe-python 15+ objects are not dicts: setting a plan's price, reading a subscription back
+   and every webhook failed. Objects go through `plain()`; the webhook reads its verified payload
+   as JSON.
+2. Period dates: since Stripe API 2025-03-31 they are on the subscription item, and an invoice's
+   own period is when it was made, so "Renews" showed today. Read from the item and the invoice
+   lines.
+3. Same-second order: `checkout.session.completed` after the subscription's own event turned a
+   trial into active, wiped its period, and made the subscription's events stale. The session now
+   leaves an applied subscription alone and makes nothing stale.
+4. A signed-in business could not pay: `/pricing`, where the plan page, settings and the
+   ended-subscription banner send people, offered only sign-up links. An Owner now chooses there.
+5. A cancelled subscription came back as past due: Stripe's last failed retry arrives in the same
+   second as the cancellation, after it, and started a new 7-day grace of full access. Invoice
+   events no longer touch an ended subscription or another subscription's account.
+6. Stripe out of reach (the network dropped mid-run) gave a bare 500 at checkout; checkout and
+   the portal now answer 503 "Stripe could not be reached just now. Try again in a minute."
+7. A subscription cancelled in the portal still said "Renews 27 Dec 2026": the app kept no end
+   date. `tenants.subscription_ends_at` (additive migration `c4d2e7f9a1b5`) comes from Stripe's
+   `cancel_at` (or `cancel_at_period_end`) and clears on resuming; the plan and settings pages
+   say when it ends, and "Renews" shows only for an active subscription.
+
+**Verified**
+- `tests/test_billing.py` (10 new), `tests/test_plan_follows.py`; the billing, lifecycle, audit,
+  deletion, standalone and subscription-page suites: 88 passed; the pricing-page suites: 104
+  passed; after defect 7, billing, plan page, lifecycle and migrations: 78 passed (Postgres
+  variants in CI). ruff and mypy clean.
+
+**Files changed**
+- `app/billing.py`, `app/web/billing.py`, `app/web/marketing.py`, `app/models.py`,
+  `app/orchestration/stripe_events.py`, `app/web/templates/marketing/pricing.html`,
+  `app/web/templates/app/subscription.html`, `app/web/templates/app/settings.html`,
+  `migrations/versions/c4d2e7f9a1b5_subscription_ends_at.py`, `tests/test_billing.py`,
+  `tests/test_plan_follows.py`, `NEEDS-YOU.md`.
+
+**Open issues**
+- The portal shows Complete as "$99.00 / month": a unit label ("location") on its Stripe price
+  would read per location. After a business without a POS switches to Complete, the plan page
+  says "Billed for 1 location taking sales from a POS" while none does (the minimum of one):
+  wording to settle with the copy review.
+- The portal's cancellation survey is Stripe's default; the owner edits it later.
+- The production webhook endpoint subscribes to the same eight events (NEEDS-YOU 6).
+- Repeated on staging before production (C-52), with T4.09.
+- The run's test clock, customers and subscriptions stay in the sandbox; they can be deleted there.
+
+**Decisions for the owner**
+- None.
+
+---
+
+## 2026-11-27 — T4.16 Contract migration: scope finding before building
+
+**Found**
+- The owner approved DM-16 ("Approve DM-16"). Before writing the migration, the readers were
+  measured: the `stock_items` compatibility layer is still the row the app works with
+  (130 `StockItem` references in 30 app files and 50 test files; 8 tables reference it), and
+  `qty_base`, the ledger's projection (ADR-0042), is read in 272 places and 27 templates.
+  `users.tenant_id` has a few readers (account emails, user creation).
+- T4.16 is sized S on the premise that no reader remains. Removing `stock_items` and
+  `qty_base` would rewrite most screens, the posting projection and half the tests: a refactor
+  of its own, not a contract step. Nothing was changed.
+
+**Decisions for the owner**
+- PD-62 (OPEN): how much of DM-16 before launch; recommended (B): drop `users.tenant_id` and the
+  legacy `tenants.plan` now, keep `stock_items` as the per-location row with `qty_base` as the
+  ledger's projection, and size the rest for R1.1.
+
+---
+
+## 2026-11-27 — T4.10 Monitoring and alerting (the app's part)
+
+**Implemented**
+- Integrity figures per live business (OBS-05, ADR-0095): last successful POS sync, webhook
+  events waiting over 15 minutes, dead jobs, open ledger drift, invoices read in 24 hours;
+  OBS-06 thresholds (no successful sync for 2 hours when connected, any dead job, any drift) on
+  `/founder/health`, problems first.
+- An hourly email to the founders with the businesses crossing a threshold; the same list is not
+  resent within 24 hours, a changed one goes out at the next hour (`founder_alerts`). Platform
+  email writes no per-business log row.
+- The scheduler's heartbeat every minute (`heartbeats`); `/readyz` reports `scheduler: ok, stale
+  or never` without failing readiness.
+- Migration `a7c1d5e9b3f4` (additive).
+
+**Verified**
+- `tests/test_monitoring.py` (5) and `tests/test_integrity_rules.py` (5): the figures for a
+  troubled business, founders told once until the list changes or a day passes, readiness
+  showing the heartbeat without failing, the health page for the founder only.
+- One full suite over T4.07, T4.13 and T4.10 together (SQLite): 1465 passed, 1 failed, 34
+  skipped. The failure was `tests/test_deployment.py` pinning the old `/readyz` body; it now
+  expects the heartbeat field, and the deployment tests pass (22).
+
+**Open issues**
+- Sentry alert rule, uptime monitor with phone alerts (owner, NEEDS-YOU 3d); backup-failure
+  alerts arrive with T4.09's backups.
+
+---
+
+## 2026-11-27 — T4.13 Accessibility review and fixes (automated part)
+
+**Implemented**
+- `tests/test_accessibility.py`: every HTML page an Owner sees (49+, through the isolation
+  suite's routes and ids) and every page an Employee sees, rendered for a business with one of
+  everything, is checked for a page language, one page heading, a name for every form field,
+  button and link, alt text on images, unique ids, and words on every status pill (UX-06). It
+  needs no browser.
+- The 14 problems it found are fixed: unlabelled fields in the dashboard's quick count, the
+  receiving review's line rows, the exception dismiss reason, the adjustment override reason and
+  the supplier item rows (now wrapped in their labels); and the footer's support link, blanked on
+  the business-settings pages because their own `settings` hid the public one (now `public`).
+- UX-03: on a touch screen, buttons, fields and selects are at least 44px tall.
+
+**Verified**
+- The audit passes for Owner and Employee; its checker flags each kind of problem on a bad page
+  and none on a good one.
+
+**Open issues**
+- axe in a browser needs Playwright and axe-core as new dependencies (PD-61).
+- The manual keyboard and screen-reader pass on Employee workflows (NEEDS-YOU 3c).
+
+**Decisions for the owner**
+- PD-61 (OPEN): approve Playwright with axe-core as development dependencies.
+
+---
+
+## 2026-11-27 — T4.07 Founder console and audited support access
+
+**Implemented**
+- The founder console (`/founder`, ADR-0094): only an account listed in `FOUNDER_EMAILS`, active,
+  with two-step sign-in, and only after a fresh code on `/founder/verify` (throttled), open on
+  that session for 30 minutes; everyone else gets 404. Find a business by name, id or a member's
+  email; see its plan and status, locations, recent jobs and sync runs, open sync and job
+  failures and past support visits; run a dead job again.
+- Support access (`app/support.py`): with a reason, for 5 to 60 minutes, the founder's session
+  acts inside the business through `require_org()`, read-only (PD-60), with a banner and a Leave
+  button; it ends at its time by itself. Entering, leaving, the time limit and a job run again
+  are written to the business's own history as Vontry support (`actor_kind = "support"`).
+- Migration `f6b9c4e2a8d3` (additive): `support_sessions`; `sessions.founder_until` and
+  `support_session_id`. Deleting a business lets go of support sessions pointing at it.
+
+**Verified**
+- `tests/test_founder.py` (8): nobody else sees the console, a fresh code first, no two-step
+  means no founder, finding by name and email, a job run again and its history entry, support
+  read-only with its history entries, ending by itself, the one-hour cap. The founder routes are
+  listed with reasons in the permission, isolation and read-only guards; the guard, founder,
+  deletion, MFA and session suites pass (247 + 19).
+
+**Decisions for the owner**
+- PD-60 (OPEN): support access is read-only (built).
+- To use it: two-step sign-in on your account and its email in `FOUNDER_EMAILS` (NEEDS-YOU 3b).
+
+**Next task**
+- T4.09 Production environment, backups, email (needs the hosting decision), or T4.13.
+
+---
+
 ## 2026-11-27 — T4.06 Account deletion and retention
 
 **Implemented**

@@ -4,6 +4,7 @@ from app.access.context import OrgContext
 from app.access.scoped import (
     UnscopedAccess,
     get_scoped,
+    member_names,
     members,
     select_scoped,
     team,
@@ -15,6 +16,7 @@ __all__ = [
     "UnscopedAccess",
     "get_scoped",
     "members",
+    "member_names",
     "select_scoped",
     "team",
     "update_scoped",

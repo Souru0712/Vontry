@@ -20,10 +20,10 @@ from app.main import app
 from app.models import (
     AuditEvent,
     ExceptionRecord,
+    ItemLocation,
     Location,
     Membership,
     MembershipLocation,
-    StockItem,
     TrackMode,
     User,
 )
@@ -58,7 +58,7 @@ def finding(kind="unmapped_product", subject="VAR-1", **extra) -> Finding:
 
 
 def stock(db, location, slug="milk", qty="10", reorder="20"):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=slug,
@@ -77,9 +77,7 @@ def stock(db, location, slug="milk", qty="10", reorder="20"):
 
 
 def member(db, tenant, role: str, locations: list[int] | None = None) -> OrgContext:
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     membership = Membership(

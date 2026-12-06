@@ -15,8 +15,9 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from typing import TypeVar
 
-from sqlalchemy import exists
+from sqlalchemy import Select, exists
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
@@ -55,6 +56,7 @@ from app.transform.sales import (
 )
 
 log = logging.getLogger(__name__)
+_Query = TypeVar("_Query", bound=Select)
 
 
 class NotFound(LookupError):
@@ -407,8 +409,24 @@ def daily_sales(
 ) -> list[DailySale]:
     """Counted sales summed per location, business day and thing sold: the latest revision of
     each sale from the source of record, never a source's own records (DR-30)."""
-    query = select_scoped(org, SalesTransaction).where(
-        SalesTransaction.status == "completed", SalesTransaction.of_record.is_(True)
+    # A week of a busy POS location is thousands of sales: their lines as columns in one
+    # read, not an object per sale and per line (T4.14).
+    query = (
+        select_scoped(org, SalesTransaction)
+        .with_only_columns(
+            SalesTransaction.location_id,
+            SalesTransaction.business_date,
+            SalesTransaction.sales_source_id,
+            SalesTransactionLine.external_ref,
+            SalesTransactionLine.product_variation_id,
+            SalesTransactionLine.quantity,
+            SalesTransactionLine.net_cents,
+        )
+        .select_from(SalesTransaction)
+        .join(
+            SalesTransactionLine, SalesTransactionLine.sales_transaction_id == SalesTransaction.id
+        )
+        .where(SalesTransaction.status == "completed", SalesTransaction.of_record.is_(True))
     )
     if since is not None:
         query = query.where(SalesTransaction.business_date >= since)
@@ -416,14 +434,14 @@ def daily_sales(
         query = query.where(SalesTransaction.business_date <= until)
     if location_id is not None:
         query = query.where(SalesTransaction.location_id == location_id)
-    transactions = list(db.scalars(query))
-    if not transactions:
+    lines = db.execute(query).tuples().all()
+    if not lines:
         return []
     providers = {
         s.id: s.provider
         for s in db.scalars(
             select_scoped(org, SalesSource).where(
-                SalesSource.id.in_({t.sales_source_id for t in transactions})
+                SalesSource.id.in_({source for _, _, source, *_rest in lines})
             )
         )
     }
@@ -436,28 +454,17 @@ def daily_sales(
         if v.source_sold_item_id is not None
     }
     totals: dict[tuple, list] = defaultdict(lambda: [Decimal(0), 0])
-    for transaction in transactions:
-        provider = providers.get(transaction.sales_source_id)
-        for line in transaction.lines:
-            sold_item = sold.get((provider, line.external_ref)) if line.external_ref else None
-            if sold_item is None and line.product_variation_id is not None:
-                sold_item = from_sold.get(line.product_variation_id)
-            # A POS line that is neither one of our sizes nor a legacy sale item keeps the POS's
-            # own id, so each unmapped product stays apart (T3.12: no new sale items).
-            ref = (
-                line.external_ref
-                if sold_item is None and line.product_variation_id is None
-                else None
-            )
-            key = (
-                transaction.location_id,
-                transaction.business_date,
-                sold_item,
-                line.product_variation_id,
-                ref,
-            )
-            totals[key][0] += Decimal(line.quantity)
-            totals[key][1] += line.net_cents or 0
+    for location, day, source, external_ref, variation, quantity, net_cents in lines:
+        provider = providers.get(source)
+        sold_item = sold.get((provider, external_ref)) if external_ref else None
+        if sold_item is None and variation is not None:
+            sold_item = from_sold.get(variation)
+        # A POS line that is neither one of our sizes nor a legacy sale item keeps the POS's
+        # own id, so each unmapped product stays apart (T3.12: no new sale items).
+        ref = external_ref if sold_item is None and variation is None else None
+        key = (location, day, sold_item, variation, ref)
+        totals[key][0] += Decimal(quantity)
+        totals[key][1] += net_cents or 0
     return [
         DailySale(location, day, sold_item, variation, units, net, ref)
         for (location, day, sold_item, variation, ref), (units, net) in totals.items()
@@ -601,17 +608,8 @@ def _pos_lines(
     since: date | None = None,
 ) -> list[tuple[SalesTransaction, SalesTransactionLine]]:
     """Counted lines of the provider's sales that name a POS item."""
-    query = (
-        select_scoped(org, SalesTransactionLine)
-        .add_columns(SalesTransaction)
-        .join(SalesTransaction, SalesTransaction.id == SalesTransactionLine.sales_transaction_id)
-        .join(SalesSource, SalesSource.id == SalesTransaction.sales_source_id)
-        .where(
-            SalesSource.provider == provider,
-            SalesTransaction.status == "completed",
-            SalesTransaction.of_record.is_(True),
-            SalesTransactionLine.external_ref.is_not(None),
-        )
+    query = _counted_pos(
+        select_scoped(org, SalesTransactionLine).add_columns(SalesTransaction), provider
     )
     if external_ref is not None:
         query = query.where(SalesTransactionLine.external_ref == external_ref)
@@ -620,13 +618,39 @@ def _pos_lines(
     return [(transaction, line) for line, transaction in db.execute(query).tuples()]
 
 
+def _counted_pos(query: _Query, provider: str) -> _Query:
+    """Limit a select over sale lines to counted lines of the provider's sales naming a POS
+    item."""
+    return (
+        query.join(
+            SalesTransaction, SalesTransaction.id == SalesTransactionLine.sales_transaction_id
+        )
+        .join(SalesSource, SalesSource.id == SalesTransaction.sales_source_id)
+        .where(
+            SalesSource.provider == provider,
+            SalesTransaction.status == "completed",
+            SalesTransaction.of_record.is_(True),
+            SalesTransactionLine.external_ref.is_not(None),
+        )
+    )
+
+
 def unmapped_units(db: Session, org: OrgContext, provider: str) -> dict[str, Decimal]:
     """How many of each POS item were sold with no product size (AC-RCP-08's counterpart for
-    the POS): its sales used nothing from stock."""
+    the POS): its sales used nothing from stock. Only those lines are read, as two columns:
+    the dashboard asks on every view, and a POS business has every sale line ever (T4.14)."""
+    rows = db.execute(
+        _counted_pos(
+            select_scoped(org, SalesTransactionLine)
+            .with_only_columns(SalesTransactionLine.external_ref, SalesTransactionLine.quantity)
+            .select_from(SalesTransactionLine),
+            provider,
+        ).where(SalesTransactionLine.product_variation_id.is_(None))
+    ).tuples()
     totals: dict[str, Decimal] = defaultdict(Decimal)
-    for _transaction, line in _pos_lines(db, org, provider):
-        if line.product_variation_id is None and line.external_ref:
-            totals[line.external_ref] += Decimal(line.quantity)
+    for external_ref, quantity in rows:
+        if external_ref:
+            totals[external_ref] += Decimal(quantity)
     return dict(totals)
 
 

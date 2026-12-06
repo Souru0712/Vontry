@@ -16,10 +16,10 @@ from app.ledger.verify import drifts
 from app.models import (
     ExceptionRecord,
     InventoryMovement,
+    ItemLocation,
     Job,
     Location,
     StockBalance,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -33,7 +33,7 @@ NIGHT = datetime(2026, 11, 13, 2, 45, tzinfo=UTC)
 
 
 def stock(db, location, slug="oat-milk", qty="12"):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=slug,
@@ -94,7 +94,7 @@ def ledger_state(db):
             for b in db.scalars(select(StockBalance))
         ],
         db.scalar(select(func.count(InventoryMovement.id))),
-        [s.qty_base for s in db.scalars(select(StockItem).order_by(StockItem.id))],
+        [s.qty_base for s in db.scalars(select(ItemLocation).order_by(ItemLocation.id))],
     )
 
 
@@ -134,23 +134,13 @@ def test_ac_inv_11_an_injected_mismatch_is_found_the_same_night_and_nothing_chan
     assert (drift.severity, drift.status, drift.location_id) == ("critical", "open", location.id)
     assert drift.subject_id == f"{milk.inventory_item_id}:{location.id}"
     assert drift.title == (
-        "Oat Milk at Main: the recorded balance is 999 ml but its movements add up to 18 ml,"
-        " and the screens show 18 ml. Nothing was changed."
+        "Oat Milk at Main: the recorded balance is 999 ml but its movements add up to 18 ml."
+        " Nothing was changed."
     )
     assert ledger_state(db) == before  # DR-03: reported, never overwritten
     alert = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert len(alert) == 1 and "ledger drift at 1 item location(s)" in alert[0].getMessage()
     assert "Oat" not in alert[0].getMessage()  # ids only in the log
-
-
-def test_a_screen_out_of_step_with_its_balance_is_drift_too(db, tenant, location):
-    milk = stock(db, location)
-    db.get(StockItem, milk.id).qty_base = D("40")  # a writer that bypassed the posting service
-    db.commit()
-    night()
-    [drift] = drift_exceptions(db)
-    assert "the recorded balance is 12 ml but its movements add up to 12 ml" in drift.title
-    assert "the screens show 40 ml" in drift.title
 
 
 def test_a_healthy_ledger_raises_nothing_and_a_fixed_one_resolves(db, tenant, location):
@@ -210,7 +200,7 @@ def test_the_scheduler_queues_the_verification_every_night():
 
 def test_g2_the_demo_business_verifies_clean_from_its_seed():
     """The richest fixture, the demo café, seeded as a developer seeds it: every item at every
-    location has balance = Σ movements = what the screens show, with nothing to report."""
+    location has balance = Σ movements = Σ daily totals, with nothing to report."""
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     args = argparse.Namespace(

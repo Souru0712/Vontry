@@ -53,6 +53,7 @@ def test_a_plan_that_does_not_fit_says_why():
 
 
 def test_a_cutover_to_square_moves_a_standalone_trial_to_complete(db, shop):  # noqa: F811
+    # AC-SAAS-11: at the cutover date.
     org, place, _size, _milk = shop
     tenant = db.get(Tenant, org.tenant_id)
     tenant.billing_plan = plan_by_code(db, "standalone")
@@ -105,6 +106,16 @@ def test_a_plan_that_stops_fitting_moves_without_waiting_for_a_cutover(db, tenan
 # --- Stripe: quantity and price, prorated --------------------------------------------------------
 
 
+class StripeObject:
+    """Like a stripe-python 16 object: not a dict, no .get(); to_dict() gives the data."""
+
+    def __init__(self, data: dict):
+        self._data = data
+
+    def to_dict(self) -> dict:
+        return self._data
+
+
 class FakeStripe:
     """Records what was asked of Stripe."""
 
@@ -120,12 +131,14 @@ class FakeStripe:
 
             @staticmethod
             def retrieve(subscription_id):
-                return {"id": subscription_id, "items": {"data": [{"id": "si_found"}]}}
+                return StripeObject(
+                    {"id": subscription_id, "items": {"data": [{"id": "si_found"}]}}
+                )
 
         class Price:
             @staticmethod
             def retrieve(price_id):
-                return outer.prices[price_id]
+                return StripeObject(outer.prices[price_id])
 
         self.Subscription = Subscription
         self.Price = Price
@@ -164,6 +177,22 @@ def test_a_second_connected_location_is_billed_and_prorated(db, tenant, monkeypa
     tenant.billed_quantity = 2  # what the webhook then reports
     assert sync(db, org) == {"changed": False}
     assert len(stripe.modified) == 1, "a repeat asks nothing of Stripe"
+
+
+def test_ac_saas_11_a_cutover_to_square_moves_a_standalone_subscription_to_complete(
+    db, tenant, monkeypatch, stripe
+):
+    org = OrgContext.system(tenant.id)
+    _subscribed(db, tenant)
+    tenant.billing_plan = plan_by_code(db, "standalone")
+    db.commit()
+    monkeypatch.setattr("app.billing._mode", lambda db, org, place: "connected")
+
+    sync(db, org, "cutover")
+    assert stripe.modified == [
+        ("sub_1", [{"id": "si_1", "price": "price_complete", "quantity": 1}], "create_prorations")
+    ]
+    assert plan_of(tenant).code == "standalone", "Stripe's webhook applies the change, not us"
 
 
 def test_leaving_square_moves_a_subscription_to_standalone_at_stripe(

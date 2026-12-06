@@ -19,9 +19,9 @@ from app.models import (
     ExceptionRecord,
     InventoryAdjustment,
     InventoryTransaction,
+    ItemLocation,
     ItemPackage,
     Membership,
-    StockItem,
     TrackMode,
     User,
 )
@@ -39,7 +39,7 @@ PASSWORD = "a-good-password"  # noqa: S105 (the test accounts', as in conftest)
 @pytest.fixture
 def bars(db, tenant, location):
     """Ten protein bars at Main, at $3.00 each."""
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="bars",
@@ -57,9 +57,7 @@ def bars(db, tenant, location):
 
 
 def person(db, tenant, role: str) -> TestClient:
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))
@@ -151,6 +149,17 @@ def test_ac_inv_08_an_adjustment_posts_with_its_reason_and_shows_in_history(
         assert expected in page.text
     # Newest first, each row with the balance after it: 8 after the adjustment, 10 after opening.
     assert page.text.index("Adjustment") < page.text.index("Opening balance")
+
+
+def test_ac_stf_03_each_movement_names_who_made_it(db, tenant, location, bars):
+    manager = person(db, tenant, "manager")
+    page = manager.post(f"/app/catalog/{bars.inventory_item_id}/adjust", data=form(location))
+    rows = page.text.split("<tbody>", 1)[1].split("</tr>")
+    adjustment = next(row for row in rows if "Adjustment" in row)
+    opening = next(row for row in rows if "Opening balance" in row)
+    assert "manager@rosewood.test" in adjustment
+    # Posted by the system, not a person: the product's name stands for "system".
+    assert '<span class="muted">Vontry</span>' in opening and "@" not in opening
 
 
 def test_an_adjustment_without_a_reason_posts_nothing(db, tenant, location, bars):
@@ -325,6 +334,7 @@ def test_a_large_adjustment_posts_and_waits_for_an_owner_review(db, tenant, loca
 
 
 def test_the_history_filters_and_keeps_true_running_balances(db, tenant, location, bars):
+    # AC-STF-06: movements by type and person.
     person(db, tenant, "manager")
     manager = member(db, tenant, "manager")
     yesterday = datetime.now(UTC) - timedelta(days=1)

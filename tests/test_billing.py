@@ -106,6 +106,7 @@ def test_checkout_completing_records_who_they_are(db, tenant):
 
 
 def test_a_created_subscription_grants_the_plan_it_paid_for(db, tenant):
+    # AC-SAAS-05: checkout to active.
     tenant.stripe_customer_id = "cus_1"
     db.commit()
 
@@ -157,6 +158,7 @@ def test_a_downgrade_takes_the_extra_locations_back(db, tenant):
 
 
 def test_a_failed_payment_starts_the_grace_period(db, tenant):
+    # AC-SAAS-05: failed payment, grace.
     tenant.stripe_customer_id = "cus_1"
     db.commit()
     handle_event(db, event("customer.subscription.created", subscription(STANDALONE_PRICE)))
@@ -200,6 +202,7 @@ def test_a_subscription_reported_past_due_keeps_its_plan_and_starts_the_grace(db
 
 
 def test_a_retry_that_works_puts_them_back(db, tenant):
+    # AC-SAAS-05: back to full access.
     tenant.stripe_customer_id = "cus_1"
     db.commit()
     handle_event(db, event("customer.subscription.created", subscription(STANDALONE_PRICE)))
@@ -297,6 +300,7 @@ def test_cancelling_ends_it_and_keeps_everything_readable(db, tenant):
 
 
 def test_the_same_event_twice_changes_nothing_the_second_time(db, tenant):
+    # AC-SAAS-06: twice.
     tenant.stripe_customer_id = "cus_1"
     db.commit()
     payload = event("customer.subscription.created", subscription(COMPLETE_PRICE))
@@ -311,6 +315,7 @@ def test_the_same_event_twice_changes_nothing_the_second_time(db, tenant):
 
 
 def test_an_older_event_arriving_late_cannot_undo_a_newer_one(db, tenant):
+    # AC-SAAS-06: out of order.
     """Stripe does not promise order. A stale `updated` must not revive a cancelled account."""
     tenant.stripe_customer_id = "cus_1"
     db.commit()
@@ -337,6 +342,212 @@ def test_an_older_event_arriving_late_cannot_undo_a_newer_one(db, tenant):
 
     assert result["ignored"] == "stale event"
     assert tenant.subscription_status is SubscriptionStatus.CANCELED
+
+
+# --- what the T4.04 test-mode run sent ----------------------------------------------------------
+
+TRIAL_END = NOW + timedelta(days=30)
+
+
+def current_api_subscription(status: str = "trialing", tenant: Tenant | None = None) -> dict:
+    """Stripe API 2025-03-31 onwards: the period is on the item, not the subscription. The
+    checkout puts the business's id in its metadata."""
+    return {
+        "id": "sub_1",
+        "metadata": {"tenant_id": str(tenant.id), "plan": "standalone"} if tenant else {},
+        "customer": "cus_1",
+        "status": status,
+        "trial_end": stamp(TRIAL_END),
+        "items": {
+            "data": [
+                {
+                    "id": "si_1",
+                    "quantity": 1,
+                    "price": {"id": STANDALONE_PRICE},
+                    "current_period_start": stamp(NOW),
+                    "current_period_end": stamp(TRIAL_END),
+                }
+            ]
+        },
+    }
+
+
+def checkout_completed(tenant: Tenant) -> dict:
+    return {
+        "id": "cs_1",
+        "customer": "cus_1",
+        "subscription": "sub_1",
+        "client_reference_id": str(tenant.id),
+        "metadata": {"tenant_id": str(tenant.id), "plan": "standalone"},
+    }
+
+
+def test_the_period_is_read_from_the_item_on_the_current_api(db, tenant):
+    tenant.stripe_customer_id = "cus_1"
+    db.commit()
+
+    handle_event(db, event("customer.subscription.created", current_api_subscription()))
+    db.commit()
+
+    assert tenant.subscription_status is SubscriptionStatus.TRIALING
+    assert tenant.current_period_end == TRIAL_END
+
+
+def test_a_paid_invoice_renews_to_its_lines_period_not_the_moment_it_was_made(db, tenant):
+    # AC-SAAS-05: renewal.
+    tenant.stripe_customer_id = "cus_1"
+    db.commit()
+    handle_event(db, event("customer.subscription.created", current_api_subscription("active")))
+    renewed = TRIAL_END + timedelta(days=30)
+
+    handle_event(
+        db,
+        event(
+            "invoice.payment_succeeded",
+            {
+                "customer": "cus_1",
+                "period_start": stamp(TRIAL_END),
+                "period_end": stamp(TRIAL_END),
+                "lines": {"data": [{"period": {"start": stamp(TRIAL_END), "end": stamp(renewed)}}]},
+            },
+            created=TRIAL_END,
+        ),
+    )
+    db.commit()
+
+    assert tenant.current_period_start == TRIAL_END
+    assert tenant.current_period_end == renewed
+
+
+def test_checkout_arriving_after_the_subscription_keeps_its_trial(db, tenant):
+    # AC-SAAS-06: out of order.
+    """Both come in the same second, in either order: the session must not turn a trial into
+    a paid period or wipe the period the subscription's own event set."""
+    handle_event(
+        db, event("customer.subscription.created", current_api_subscription(tenant=tenant))
+    )
+    handle_event(db, event("checkout.session.completed", checkout_completed(tenant)))
+    db.commit()
+
+    assert tenant.subscription_status is SubscriptionStatus.TRIALING
+    assert tenant.current_period_end == TRIAL_END
+    assert tenant.stripe_customer_id == "cus_1"
+
+
+def test_a_subscription_event_a_second_older_than_checkout_still_applies(db, tenant):
+    """The session says nothing about the subscription's state, so it makes nothing stale."""
+    handle_event(
+        db,
+        event(
+            "checkout.session.completed",
+            checkout_completed(tenant),
+            created=NOW + timedelta(seconds=1),
+        ),
+    )
+    result = handle_event(
+        db, event("customer.subscription.created", current_api_subscription(tenant=tenant))
+    )
+    db.commit()
+
+    assert result["status"] == "trialing"
+    assert tenant.subscription_status is SubscriptionStatus.TRIALING
+    assert tenant.trial_ends_at == TRIAL_END
+
+
+def test_the_last_failed_retry_arriving_after_the_cancellation_reopens_nothing(db, tenant):
+    # AC-SAAS-06: out of order.
+    """Stripe cancels and fails its last retry in the same second; the failure came second."""
+    tenant.stripe_customer_id = "cus_1"
+    db.commit()
+    handle_event(db, event("customer.subscription.created", current_api_subscription("active")))
+    first_failure = NOW + timedelta(days=30)
+    handle_event(db, event("invoice.payment_failed", {"customer": "cus_1"}, created=first_failure))
+    ended = NOW + timedelta(days=51)
+    handle_event(
+        db, event("customer.subscription.deleted", current_api_subscription("canceled"), ended)
+    )
+
+    result = handle_event(
+        db,
+        event(
+            "invoice.payment_failed",
+            {"customer": "cus_1", "parent": {"subscription_details": {"subscription": "sub_1"}}},
+            created=ended,
+        ),
+    )
+    db.commit()
+
+    assert result["ignored"] == "subscription ended"
+    assert tenant.subscription_status is SubscriptionStatus.CANCELED
+    assert access(tenant, ended + timedelta(hours=1)) is Access.READ_ONLY, "no new grace"
+
+
+def test_an_invoice_of_another_subscription_changes_nothing(db, tenant):
+    """After resubscribing, the old subscription's invoices are history."""
+    tenant.stripe_customer_id = "cus_1"
+    db.commit()
+    handle_event(
+        db, event("customer.subscription.created", subscription(STANDALONE_PRICE, id="sub_2"))
+    )
+
+    result = handle_event(
+        db,
+        event(
+            "invoice.payment_failed",
+            {"customer": "cus_1", "parent": {"subscription_details": {"subscription": "sub_1"}}},
+            created=NOW + timedelta(days=1),
+        ),
+    )
+    db.commit()
+
+    assert result["ignored"] == "another subscription's invoice"
+    assert tenant.subscription_status is SubscriptionStatus.ACTIVE
+
+
+def test_a_cancellation_at_the_period_end_keeps_it_paid_and_says_when_it_ends(db, tenant):
+    """The Customer Portal cancels at the period's end: active until `cancel_at`, no renewal."""
+    tenant.stripe_customer_id = "cus_1"
+    db.commit()
+    handle_event(db, event("customer.subscription.created", current_api_subscription("active")))
+
+    cancelled = current_api_subscription("active") | {"cancel_at": stamp(TRIAL_END)}
+    handle_event(db, event("customer.subscription.updated", cancelled, NOW + timedelta(days=1)))
+    db.commit()
+    assert tenant.subscription_status is SubscriptionStatus.ACTIVE
+    assert tenant.subscription_ends_at == TRIAL_END
+    assert access(tenant, NOW + timedelta(days=2)) is Access.FULL
+
+    resumed = current_api_subscription("active")
+    handle_event(db, event("customer.subscription.updated", resumed, NOW + timedelta(days=2)))
+    db.commit()
+    assert tenant.subscription_ends_at is None, "resuming in the portal takes the end back"
+
+    older_api = current_api_subscription("active") | {"cancel_at_period_end": True}
+    handle_event(db, event("customer.subscription.updated", older_api, NOW + timedelta(days=3)))
+    handle_event(
+        db,
+        event(
+            "customer.subscription.deleted",
+            current_api_subscription("canceled"),
+            TRIAL_END,
+        ),
+    )
+    db.commit()
+    assert tenant.subscription_status is SubscriptionStatus.CANCELED
+    assert tenant.subscription_ends_at is None
+
+
+def test_the_plan_page_says_a_cancelled_subscription_ends_not_renews(client_for, stripe):
+    client = client_for(SubscriptionStatus.ACTIVE, "standalone", customer="cus_1")
+    with SessionLocal() as db:
+        tenant = db.query(Tenant).one()
+        tenant.current_period_end = tenant.subscription_ends_at = TRIAL_END
+        db.commit()
+
+    for page in ("/app/subscription", "/app/settings"):
+        text = client.get(page).text
+        assert "Cancelled: ends " + TRIAL_END.strftime("%d %b %Y") in text, page
+        assert "Renews" not in text, page
 
 
 def test_a_status_stripe_invents_is_treated_as_lapsed_not_as_paid(db, tenant):
@@ -368,6 +579,9 @@ def test_an_event_we_do_not_handle_is_left_alone(db, tenant):
 class FakeStripe:
     """Stands in for the stripe package: records what was asked of it, verifies nothing."""
 
+    class StripeError(Exception):
+        """stripe.StripeError: what the library raises when Stripe refuses or cannot be reached."""
+
     def __init__(self):
         self.api_key = None
         self.created: dict = {}
@@ -391,9 +605,8 @@ class FakeStripe:
             "W",
             (),
             {
-                "construct_event": staticmethod(
-                    lambda payload, signature, secret: json.loads(payload)
-                )
+                # A stripe-python 16 event is not a dict: the app must not read it as one.
+                "construct_event": staticmethod(lambda payload, signature, secret: object())
             },
         )
 
@@ -473,6 +686,34 @@ def test_a_visitor_who_picks_a_plan_signs_up_first_then_pays(stripe):
         assert tenant.subscription_status is SubscriptionStatus.TRIALING, (
             "the trial starts either way"
         )
+
+
+def test_a_business_on_its_trial_chooses_its_plan_on_the_pricing_page(client_for, stripe):
+    """The subscription and settings pages send an Owner to /pricing; there they pay, not sign
+    up again (found in the T4.04 run)."""
+    owner = client_for(SubscriptionStatus.TRIALING, "standalone")
+    page = owner.get("/pricing").text
+    assert 'action="/billing/checkout"' in page
+    assert 'name="plan" value="standalone"' in page
+    assert "/signup?plan=" not in page
+
+    with TestClient(app) as visitor:
+        page = visitor.get("/pricing").text
+    assert "/signup?plan=standalone" in page
+    assert 'action="/billing/checkout"' not in page
+
+
+def test_stripe_out_of_reach_is_a_clear_answer_not_an_error_page(client_for, stripe):
+    client = client_for(SubscriptionStatus.TRIALING, "standalone")
+
+    def unreachable(**kwargs):
+        raise stripe.StripeError("Network error: name resolution failed")
+
+    stripe.checkout.Session.create = staticmethod(unreachable)
+    response = client.post("/billing/checkout", data={"plan": "standalone"})
+
+    assert response.status_code == 503
+    assert "Try again in a minute" in response.text
 
 
 def test_the_portal_is_how_a_customer_cancels(client_for, stripe):

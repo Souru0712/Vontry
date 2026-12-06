@@ -32,7 +32,15 @@ account is needed.
 - No AWS account for staging or production; Render and Sentry are the only accounts T0.09 needs.
 - The database holds at most about a week of photos per active tenant (15 MB cap per upload), so
   its size stays bounded; backups include them while they exist.
-- Not built yet: a database storage backend, the deletion job, and RCV-FR-02's new wording in the
-  code. Until then staging runs one web instance with photos on its own disk (`render.yaml`).
-- To confirm when it is built: what happens to an upload that is never received. Proposal: delete
-  it 30 days after upload.
+- Built 2026-11-27: `STORAGE_BACKEND=database` keeps files in `stored_files` by storage key
+  (`DatabaseStorage` in `app/storage.py`), each call its own short transaction. It holds every
+  kept file, not only photos: on Render a disk belongs to one service, so imported CSVs and data
+  exports written by one process and read by the other need it as much. `render.yaml` sets it
+  for both services.
+- `expire_invoice_photos` (hourly) deletes a photo 7 days after its delivery is received
+  (`applied_at`) and marks `documents.photo_deleted_at`; the rule is `app/transform/photos.py`.
+  The review page then says the photo is no longer kept, it cannot be read again, an export
+  leaves it out, and uploading the same photo again starts a new document unless its delivery
+  was received.
+- An upload never received is deleted 30 days after upload, the proposal built meanwhile and
+  open as PD-63.

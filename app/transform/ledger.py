@@ -159,22 +159,31 @@ class Drift:
     recorded: Decimal  # the balance row; zero when there is none
     movements: Decimal  # what the movements add up to
     shown: Decimal | None  # the stock row the screens read (ADR-0042), if there is one
+    days: Decimal | None = None  # what its daily movement totals add up to (ADR-0100)
 
 
 def find_drift(
     recorded: Mapping[tuple[int, int], Decimal],
     movements: Mapping[tuple[int, int], Decimal],
     shown: Mapping[tuple[int, int], Decimal],
+    days: Mapping[tuple[int, int], Decimal] | None = None,
 ) -> list[Drift]:
-    """Every (location, item) whose balance is not the sum of its movements, or whose stock row
-    is not its balance: the nightly verification's finding (REL-08, AC-INV-11). It reports and
-    never corrects: a drift is a bug to understand, not a number to overwrite."""
+    """Every (location, item) whose balance is not the sum of its movements, whose stock row
+    is not its balance, or (given them) whose daily totals do not add up to its movements: the
+    nightly verification's finding (REL-08, AC-INV-11). It reports and never corrects: a drift is
+    a bug to understand, not a number to overwrite."""
     zero = Decimal("0")
     found = []
-    for pair in sorted(set(recorded) | set(movements) | set(shown)):
+    pairs = set(recorded) | set(movements) | set(shown) | set(days or {})
+    for pair in sorted(pairs):
         balance = recorded.get(pair, zero)
         total = movements.get(pair, zero)
         screen = shown.get(pair)
-        if balance != total or (screen is not None and screen != balance):
-            found.append(Drift(pair[0], pair[1], balance, total, screen))
+        summed = None if days is None else days.get(pair, zero)
+        if (
+            balance != total
+            or (screen is not None and screen != balance)
+            or (summed is not None and summed != total)
+        ):
+            found.append(Drift(pair[0], pair[1], balance, total, screen, summed))
     return found

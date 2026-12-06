@@ -10,7 +10,8 @@
   <p class="small muted" style="margin:0 0 12px;">
     {% if price %}{{ price }} {{ "per location" if plan.billing_basis == "per_location" else "for the business" }} a {{ plan.display_interval or "month" }}{% else %}Billed {{ "per location" if plan.billing_basis == "per_location" else "per business" }}{% endif %}.
     {% if account.trial_days_left is not none %}{{ account.trial_days_left }} day{{ "s" if account.trial_days_left != 1 else "" }} left of your trial.
-    {% elif tenant.current_period_end %}Renews {{ tenant.current_period_end.strftime("%d %b %Y") }}.{% endif %}
+    {% elif tenant.subscription_ends_at %}Cancelled: ends {{ tenant.subscription_ends_at|local("%d %b %Y") }}, with nothing more to pay.
+    {% elif tenant.current_period_end and account.status == "active" %}Renews {{ tenant.current_period_end|local("%d %b %Y") }}.{% endif %}
   </p>
   {% if account.message %}<p class="small" style="margin:0 0 12px;">{{ account.message }}</p>{% endif %}
   <p class="small" style="margin:0;">

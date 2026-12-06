@@ -16,8 +16,8 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext, select_scoped
 from app.exceptions import ExceptionView, listing
 from app.ledger.history import MovementTotal, movement_totals
-from app.models import Location, ProductVariation, Recipe, SoldItem, StockItem, TrackMode
-from app.recipes import effective_version
+from app.models import ItemLocation, Location, ProductVariation, SoldItem, TrackMode
+from app.recipes import sizes_with_recipe
 from app.sales import daily_sales
 from app.transform.business_days import business_date, business_day_end, business_day_start
 from app.transform.dashboard import DateRange, completeness_note
@@ -67,11 +67,7 @@ def sales_without_recipe(
 ) -> str | None:
     """The completeness notice (CMD-FR-13): units sold over the period of products that use no
     stock, because they have no recipe in effect and are not a POS-counted item themselves."""
-    with_recipe = {
-        r.product_variation_id
-        for r in db.scalars(select_scoped(org, Recipe))
-        if r.product_variation_id is not None and effective_version(db, org, r) is not None
-    }
+    with_recipe = sizes_with_recipe(db, org)
     by_sold = {
         v.source_sold_item_id: v.id
         for v in db.scalars(select_scoped(org, ProductVariation))
@@ -80,9 +76,9 @@ def sales_without_recipe(
     counted_by_pos = {
         (item.location_id, item.provider_variation_id)
         for item in db.scalars(
-            select_scoped(org, StockItem).where(
-                StockItem.track_mode == TrackMode.PROVIDER,
-                StockItem.provider_variation_id.is_not(None),
+            select_scoped(org, ItemLocation).where(
+                ItemLocation.track_mode == TrackMode.PROVIDER,
+                ItemLocation.provider_variation_id.is_not(None),
             )
         )
     }

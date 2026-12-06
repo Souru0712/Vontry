@@ -32,8 +32,8 @@ from app.main import app
 from app.models import (
     BillingPlan,
     Entitlement,
+    ItemLocation,
     Location,
-    StockItem,
     SubscriptionStatus,
     Tenant,
     TrackMode,
@@ -280,6 +280,7 @@ def test_the_job_leaves_a_running_trial_alone(db, tenant):
 
 
 def test_the_complete_lifecycle(db, tenant):
+    # AC-SAAS-05: grace, then read-only.
     """Trial, Standalone, Complete, back, failed payment, grace, cancellation, read-only."""
     tenant.billing_plan = plan_by_code(db, "standalone")
     start_trial(tenant, NOW - timedelta(days=1))
@@ -351,7 +352,7 @@ def signed_up(client, status: SubscriptionStatus, plan: str = "complete") -> int
         db.add(location)
         db.flush()
         db.add(
-            StockItem(
+            ItemLocation(
                 tenant_id=tenant.id,
                 location_id=location.id,
                 slug="milk",

@@ -17,10 +17,10 @@ from app.config import get_settings
 from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import (
+    ItemLocation,
     Location,
     Membership,
     ProviderConnection,
-    StockItem,
     Tenant,
     TrackMode,
     User,
@@ -29,6 +29,7 @@ from app.models import (
 from app.providers.square.webhooks import signature_for, verify_signature
 from app.security import hash_password
 from app.units import Dimension
+from tests.ledger_helpers import opened
 
 KEY = "test-signature-key"
 MERCHANT = "MERCHANT-1"
@@ -53,7 +54,6 @@ def connected():
         db.add(tenant)
         db.flush()
         owner = User(
-            tenant_id=tenant.id,
             email="o@rosewood.test",
             password_hash=hash_password("a-good-password"),
         )
@@ -74,7 +74,7 @@ def connected():
         )
         db.add(location)
         db.flush()
-        item = StockItem(
+        item = ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="coke",
@@ -86,6 +86,8 @@ def connected():
             qty_base=Decimal("34"),
         )
         db.add(item)
+        db.commit()
+        opened(db, item)
         db.commit()
         return item.id
 
@@ -124,7 +126,7 @@ def post(client, payload: dict, signature: str | None = None):
 
 def quantity_now(item_id: int) -> Decimal:
     with SessionLocal() as db:
-        return db.get(StockItem, item_id).qty_base
+        return db.get(ItemLocation, item_id).qty_base
 
 
 # --- signature ------------------------------------------------------------------------------
@@ -169,7 +171,6 @@ def test_a_count_at_the_till_is_stored_once_and_ignored(client, connected):
     assert post(client, payload).json() == {"duplicate": True}
     assert quantity_now(connected) == Decimal("34")
     with SessionLocal() as db:
-        assert db.get(StockItem, connected).last_synced_at is None
         [stored] = db.scalars(select(WebhookEvent)).all()
         assert (stored.event_type, stored.status) == ("inventory.count.updated", "ignored")
 

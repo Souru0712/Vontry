@@ -7,6 +7,8 @@ import json
 from datetime import date
 from decimal import Decimal
 
+import anthropic
+import httpx
 import pytest
 from PIL import Image
 
@@ -19,8 +21,8 @@ from app.extract.invoice import (
     StubExtractor,
     validate_payload,
 )
-from app.models import ExtractionCorrection, StockItem, TrackMode
-from app.orchestration.extraction_quality import correction_stats
+from app.models import ExtractionCorrection, ItemLocation, TrackMode
+from app.orchestration.extraction_quality import correction_stats, usage_cost_cents
 from app.orchestration.receiving import (
     LineDecision,
     UploadRejected,
@@ -142,7 +144,10 @@ class FakeAnthropic:
     def stream(self, **kwargs):
         self.sent = kwargs
         content = [type("Block", (), {"type": "text", "text": json.dumps(self.payload)})()]
-        response = type("Response", (), {"content": content, "stop_reason": "end_turn"})()
+        usage = type("Usage", (), {"input_tokens": 1500, "output_tokens": 400})()
+        response = type(
+            "Response", (), {"content": content, "stop_reason": "end_turn", "usage": usage}
+        )()
         stream = type("Stream", (), {"get_final_message": lambda _self: response})()
         return contextlib.nullcontext(stream)
 
@@ -192,6 +197,57 @@ def test_the_resized_image_is_what_is_sent_and_the_reply_is_checked(anthropic_cl
     assert extract.lines[0].qty == Decimal("2")
 
 
+def _api_error(cls, status: int):
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    return cls(
+        message="Your credit balance is too low to access the Anthropic API.",
+        response=httpx.Response(status, request=request),
+        body=None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (anthropic.BadRequestError, 400),  # no credit left (T4.15)
+        (anthropic.AuthenticationError, 401),
+        (anthropic.EnforcedSpendLimitReachedError, 429),
+    ],
+)
+def test_a_refused_reading_fails_and_points_to_receiving_by_hand(anthropic_client, error, status):
+    """With no credit every reading was refused; retrying cannot help, receiving by hand can."""
+    client = anthropic_client(INVOICE)
+
+    def refuse(**kwargs):
+        raise _api_error(error, status)
+
+    client.stream = refuse
+    with pytest.raises(ExtractionError, match="by hand on Deliveries"):
+        ClaudeInvoiceExtractor().extract(photo(400, 300), "1/abc.jpg")
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [(anthropic.RateLimitError, 429), (anthropic.InternalServerError, 529)],
+)
+def test_a_busy_api_is_left_for_the_job_to_try_again(anthropic_client, error, status):
+    client = anthropic_client(INVOICE)
+
+    def busy(**kwargs):
+        raise _api_error(error, status)
+
+    client.stream = busy
+    with pytest.raises(error):
+        ClaudeInvoiceExtractor().extract(photo(400, 300), "1/abc.jpg")
+
+
+def test_the_reading_says_what_it_cost(anthropic_client):
+    """T4.15: cost per invoice is measured from what the API reports, not estimated."""
+    anthropic_client(INVOICE)
+    extract = ClaudeInvoiceExtractor().extract(photo(400, 300), "1/abc.jpg")
+    assert extract.usage == {"input_tokens": 1500, "output_tokens": 400}
+
+
 def test_a_reply_that_does_not_match_the_schema_fails_the_document(anthropic_client):
     anthropic_client({"supplier": "Northside", "lines": [{"product_name": "Flour"}]})
     with pytest.raises(ExtractionError):
@@ -230,8 +286,8 @@ def test_a_file_over_the_size_limit_is_refused(db, tenant, location, monkeypatch
 
 
 @pytest.fixture
-def flour(db, tenant, location) -> StockItem:
-    item = StockItem(
+def flour(db, tenant, location) -> ItemLocation:
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="pastry-flour",
@@ -279,7 +335,7 @@ def test_accepting_what_the_reader_proposed_records_no_corrections(db, tenant, p
 
 def test_every_change_the_reviewer_makes_is_recorded_with_both_values(db, tenant, parsed, flour):
     line = parsed.lines[0]
-    other = StockItem(
+    other = ItemLocation(
         tenant_id=tenant.id,
         location_id=parsed.location_id,
         slug="bread-flour",
@@ -356,3 +412,77 @@ def test_the_statistics_say_how_much_was_left_to_fix(db, tenant, parsed, flour):
 
 def test_statistics_are_empty_before_anything_is_received(db, tenant):
     assert correction_stats(db, OrgContext.system(tenant.id))["documents"] == 0
+
+
+class Metered(StubExtractor):
+    """A stub reading that reports tokens, as the real reader does."""
+
+    def __init__(self, payload: dict, input_tokens: int, output_tokens: int):
+        super().__init__(payload)
+        self._usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+
+    def extract_pages(self, pages):
+        extract = super().extract_pages(pages)
+        extract.usage = dict(self._usage)
+        return extract
+
+
+def _read_and_apply(db, location, flour, readings):
+    """Upload one note, read it once per (input, output) pair, then apply it as proposed."""
+    org = OrgContext.system(location.tenant_id)
+    document = save_upload(db, org, location.id, "note.jpg", jpeg(f"note {readings}"), "image/jpeg")
+    db.commit()
+    for tokens_in, tokens_out in readings:
+        parse_document(db, org, document.id, Metered(INVOICE, tokens_in, tokens_out))
+        db.commit()
+    line = document.lines[0]
+    apply_document(db, org, document.id, [LineDecision(line.id, flour.id, line.received_qty_base)])
+    db.commit()
+    return document
+
+
+def test_a_re_read_adds_to_what_the_invoice_cost(db, tenant, location, flour):
+    document = _read_and_apply(db, location, flour, [(1000, 300), (1200, 350)])
+    assert json.loads(document.extract_usage) == {"input_tokens": 2200, "output_tokens": 650}
+
+
+def test_the_report_gives_tokens_and_cost_per_invoice(db, tenant, location, flour):
+    _read_and_apply(db, location, flour, [(2000, 500)])
+    _read_and_apply(db, location, flour, [(4000, 1500)])
+
+    usage = correction_stats(db, OrgContext.system(tenant.id))["usage"]
+    assert usage["documents"] == 2
+    assert (usage["input_per_document"], usage["output_per_document"]) == (3000, 1000)
+    # At $5 in and $25 out per million tokens: 2.25c and 5.75c.
+    average, most = usage_cost_cents(usage, 5.0, 25.0)
+    assert (round(average, 2), round(most, 2)) == (4.0, 5.75)
+
+
+def test_a_hand_entered_invoice_has_no_reading_cost(db, tenant, parsed, flour):
+    line = parsed.lines[0]
+    apply_document(
+        db,
+        OrgContext.system(parsed.tenant_id),
+        parsed.id,
+        [LineDecision(line.id, flour.id, line.received_qty_base)],
+    )
+    db.commit()
+    usage = correction_stats(db, OrgContext.system(tenant.id))["usage"]
+    assert usage["documents"] == 0 and usage_cost_cents(usage, 5.0, 25.0) is None
+
+
+def test_the_cli_prints_cost_per_invoice_at_the_rates_it_is_given(
+    db, tenant, location, flour, capsys
+):
+    from app.cli import main
+
+    _read_and_apply(db, location, flour, [(2000, 500)])
+    args = ["extraction-quality", "--tenant", str(tenant.id)]
+
+    assert main(args) == 0
+    out = capsys.readouterr().out
+    assert "tokens per invoice     2000 in, 500 out (1 read by the model)" in out
+    assert "cost per invoice" not in out, "no rates given, no money printed"
+
+    assert main([*args, "--input-price", "5", "--output-price", "25"]) == 0
+    assert "cost per invoice       2.25c on average, 2.25c at most" in capsys.readouterr().out

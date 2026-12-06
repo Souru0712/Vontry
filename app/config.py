@@ -8,6 +8,17 @@ from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, Settings
 
 DEPLOYED_ENVS = {"staging", "production"}
 PLACEHOLDER_SECRET_KEYS = {"dev-insecure-secret-change-me", "change-me-openssl-rand-hex-32"}
+STORAGE_BACKENDS = ("database", "local", "s3")
+
+
+def _is_fernet_key(key: str) -> bool:
+    from cryptography.fernet import Fernet
+
+    try:
+        Fernet(key.encode())
+    except ValueError:
+        return False
+    return True
 
 
 class Settings(BaseSettings):
@@ -59,8 +70,9 @@ class Settings(BaseSettings):
     # SEC-13: uploads are at most 15 MB.
     max_upload_mb: int = 15
 
-    # Where invoice photos live. "local" is a directory, which must be a persistent volume when
-    # deployed; "s3" is any S3-compatible bucket (AWS, R2, Backblaze, Spaces, MinIO).
+    # Where kept files (invoice photos, imports, exports) live. "database" is the application's
+    # Postgres, seen by every process (ADR-0024; Render); "local" is a directory, which deployed
+    # must be one volume shared by web and scheduler; "s3" is any S3-compatible bucket.
     storage_backend: str = "local"
     upload_dir: str = "var/uploads"
     s3_bucket: str = ""
@@ -94,6 +106,9 @@ class Settings(BaseSettings):
     # same cancellable window an Owner's own request gets (SAAS-D-03, SAAS-D-04).
     retention_days: int = 90
     deletion_window_days: int = 7
+    # Founders (T4.07): comma-separated emails that may open the founder console, each
+    # with two-step sign-in. Empty: no console at all.
+    founder_emails: str = ""
     expiry_horizon_days: int = 30
 
     @classmethod
@@ -166,17 +181,23 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL points at SQLite, which a redeploy would wipe")
         if self.secret_key in PLACEHOLDER_SECRET_KEYS or len(self.secret_key) < 32:
             problems.append("SECRET_KEY is a placeholder or shorter than 32 characters")
-        if not self.encryption_key:
+        keys = [key.strip() for key in self.encryption_key.split(",") if key.strip()]
+        if not keys:
             problems.append(
                 "ENCRYPTION_KEY is not set, so Square tokens and two-step sign-in secrets "
                 "cannot be stored"
             )
+        elif not all(_is_fernet_key(key) for key in keys):
+            problems.append("ENCRYPTION_KEY holds a value that is not a Fernet key")
         if self.app_env == "production" and not self.app_base_url.startswith("https://"):
             problems.append(
                 "APP_BASE_URL must be https in production, or session cookies travel in clear"
             )
-        if self.storage_backend not in ("local", "s3"):
-            problems.append(f"STORAGE_BACKEND {self.storage_backend!r} is neither local nor s3")
+        if self.storage_backend not in STORAGE_BACKENDS:
+            problems.append(
+                f"STORAGE_BACKEND {self.storage_backend!r} is not one of "
+                + ", ".join(STORAGE_BACKENDS)
+            )
         if self.storage_backend == "s3" and not self.s3_bucket:
             problems.append("STORAGE_BACKEND is s3 but S3_BUCKET is not set")
         return problems

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Counts</h1>
 <p class="lede">Count what is on the shelf. Each item is compared with what the stock should have been at
 the moment you counted it, and the differences are posted as count variances.</p>
@@ -47,7 +47,7 @@ the moment you counted it, and the differences are posted as count variances.</p
   {% for s in summaries %}
     <tr>
       <td><a href="/app/counts/{{ s.count.id }}">Count {{ s.count.id }}</a>
-        <div class="small muted">{{ scopes[s.count.scope] }} &middot; {{ (s.count.posted_at or s.count.started_at).strftime("%d %b %Y %H:%M") }} UTC</div></td>
+        <div class="small muted">{{ scopes[s.count.scope] }} &middot; {{ (s.count.posted_at or s.count.started_at)|local("%d %b %Y %H:%M %Z") }}</div></td>
       <td class="small">{{ s.location_name }}</td>
       <td>{% if s.count.status == "open" %}<span class="pill at_risk">open</span>{% else %}<span class="pill ok">posted</span>{% endif %}</td>
       <td>{{ s.lines }}</td>

@@ -326,7 +326,6 @@ def accept_invitation(
                 status_code=400,
             )
         account = User(
-            tenant_id=invitation.tenant_id,
             email=invitation.email,
             password_hash=hash_password(password),
             email_verified_at=datetime.now(UTC),

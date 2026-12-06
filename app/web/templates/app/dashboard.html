@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 {% if step0 %}
 <form method="post" action="/app/onboarding/payments" class="card" style="margin-bottom:16px;">{{ csrf_field(request) }}
   <p style="margin:0 0 8px;"><strong>How do you take payments today?</strong> <span class="small muted">It decides how your sales reach your stock.</span></p>
@@ -21,9 +21,9 @@
     <li style="margin:4px 0;{% if step.done or step.skipped %} color:var(--muted, #5d6f67);{% endif %}">
       {% if step.done %}<s>{{ step.title }}</s>
       {% elif step.skipped %}{{ step.title }} <span class="muted">skipped</span>
-        <form method="post" action="/app/onboarding/skip" class="inline-form" style="display:inline;">{{ csrf_field(request) }}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="no"><button class="btn small secondary" type="submit">Take it back up</button></form>
+        <form method="post" action="/app/onboarding/skip" class="inline-form" style="display:inline;">{{ csrf_field(request) }}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="no"><button class="btn small secondary" type="submit" aria-label="Take back up: {{ step.title }}">Take it back up</button></form>
       {% else %}<a href="{{ step.link }}"><strong>{{ step.title }}</strong></a> <span class="muted">{{ step.hint }}</span>
-        <form method="post" action="/app/onboarding/skip" class="inline-form" style="display:inline;">{{ csrf_field(request) }}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="yes"><button class="btn small secondary" type="submit">Skip</button></form>
+        <form method="post" action="/app/onboarding/skip" class="inline-form" style="display:inline;">{{ csrf_field(request) }}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="yes"><button class="btn small secondary" type="submit" aria-label="Skip: {{ step.title }}">Skip</button></form>
       {% endif %}
     </li>
     {% endfor %}
@@ -215,8 +215,10 @@
       <td>
         <form method="post" action="/app/items/{{ item.id }}/count" style="display:flex; gap:6px;">{{ csrf_field(request) }}
           <input name="quantity" type="text" inputmode="decimal" style="width:88px;"
+                 aria-label="Counted quantity of {{ item.name }}"
                  placeholder="{{ item.qty_base|plain(item.stock_unit) }}" required>
-          <button class="btn small secondary" type="submit">Save</button>
+          <button class="btn small secondary" type="submit"
+                  aria-label="Save the count of {{ item.name }}">Save</button>
         </form>
       </td>
       {% endif %}

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.access import OrgContext
 from app.access.permissions import role_permissions
 from app.items import NewItem, create_item
-from app.models import AuditEvent, InventoryMovement, StockItem
+from app.models import AuditEvent, InventoryMovement, ItemLocation
 from app.onboarding import answer_payments, checklist, onboarding_for, opening_count, set_skipped
 from app.transform.onboarding import OnboardingRuleError, check_answer
 
@@ -90,7 +90,7 @@ def test_the_opening_count_opens_new_items_and_corrects_the_rest(db, tenant, loc
         for m in db.scalars(select(InventoryMovement).where(InventoryMovement.occurred_at == NOW))
     }
     assert kinds == {(fresh.id, "opening_balance"), (known.id, "count_variance")}
-    stock = {s.inventory_item_id: s for s in db.scalars(select(StockItem))}
+    stock = {s.inventory_item_id: s for s in db.scalars(select(ItemLocation))}
     assert (stock[fresh.id].qty_base, stock[known.id].qty_base) == (D(40), D(8))
     assert stock[fresh.id].last_counted_at == NOW
     assert stock[untouched.id].last_counted_at != NOW  # left blank, so not counted

@@ -10,13 +10,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_db
-from app.models import BillingPlan
+from app.models import BillingPlan, User
 from app.plans import public_plans
+from app.security import current_user, require_org
+from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
 from app.web.templating import money, templates
 
 router = APIRouter()
@@ -89,24 +92,162 @@ def landing(request: Request, db: Session = Depends(get_db)):
     )
 
 
+def may_subscribe(request: Request, db: Session, user: User | None) -> bool:
+    """Whether the visitor is a signed-in member who may choose the plan. They pay from here: the
+    app's subscription and settings pages send them to this page (found in the T4.04 run)."""
+    if user is None:
+        return False
+    try:
+        org = require_org(request, user, db)
+    except HTTPException:
+        return False  # signed in, but no business to subscribe
+    return org.can("subscription.manage")
+
+
 @router.get("/pricing", response_class=HTMLResponse)
-def pricing(request: Request, db: Session = Depends(get_db)):
+def pricing(
+    request: Request, db: Session = Depends(get_db), user: User | None = Depends(current_user)
+):
     return templates.TemplateResponse(
         request,
         "marketing/pricing.html",
-        {"plans": [card(plan) for plan in public_plans(db)], "core": CORE, "title": "Pricing"},
+        {
+            "plans": [card(plan) for plan in public_plans(db)],
+            "core": CORE,
+            "title": "Pricing",
+            "can_choose": may_subscribe(request, db, user),
+        },
     )
+
+
+@dataclass(frozen=True)
+class LegalTerms:
+    company: str
+    governing_law: str
+    venue: str
+    liability_months: int
+    updated: str
+
+
+# The business terms the owner set for the drafts (C-68, 2026-12-02); the wording is still for a
+# lawyer to review before the first paying customer (T4.12).
+LEGAL = LegalTerms(
+    company="Synchro Labs LLC",
+    governing_law="New York",
+    venue="New York County, New York",
+    liability_months=12,
+    updated="2 December 2026",
+)
 
 
 @router.get("/terms", response_class=HTMLResponse)
 def terms(request: Request):
+    settings = get_settings()
     return templates.TemplateResponse(
-        request, "marketing/terms.html", {"title": "Terms of Service"}
+        request,
+        "marketing/terms.html",
+        {
+            "title": "Terms of Service",
+            "trial_days": settings.trial_days,
+            "grace_days": settings.grace_days,
+            "retention_days": settings.retention_days,
+            "legal": LEGAL,
+        },
     )
 
 
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy(request: Request):
+    settings = get_settings()
     return templates.TemplateResponse(
-        request, "marketing/privacy.html", {"title": "Privacy Policy"}
+        request,
+        "marketing/privacy.html",
+        {
+            "title": "Privacy Policy",
+            "legal": LEGAL,
+            "window_days": settings.deletion_window_days,
+            "retention_days": settings.retention_days,
+            # C-48 and PD-63, as the photo sweep applies them.
+            "photo_days": KEEP_AFTER_RECEIVED.days,
+            "unreceived_photo_days": KEEP_UNRECEIVED.days,
+        },
     )
+
+
+@dataclass(frozen=True)
+class Subprocessor:
+    name: str
+    purpose: str
+    data: str
+    location: str
+    when: str
+
+
+# Every outside service that handles a customer's data (SAAS-D-06, T4.12). A new integration adds
+# its row here; tests/test_legal_pages.py holds the list to the services the code calls.
+SUBPROCESSORS = (
+    Subprocessor(
+        "Render",
+        "Hosting: the application, its database and its backups",
+        "Everything stored in Vontry",
+        "United States (Virginia)",
+        "Always",
+    ),
+    Subprocessor(
+        "Resend",
+        "Sending email: confirmations, invitations, sign-in help, alerts and reports",
+        "The recipient's email address and the message",
+        "United States",
+        "Always",
+    ),
+    Subprocessor(
+        "Sentry",
+        "Error reports, so we can fix what breaks",
+        "Technical details of the error, with personal data removed",
+        "United States",
+        "Always",
+    ),
+    Subprocessor(
+        "Stripe",
+        "Subscriptions and card payments",
+        "The billing email and the payment details entered at checkout; card numbers are held "
+        "by Stripe, never by Vontry",
+        "United States",
+        "When the business subscribes",
+    ),
+    Subprocessor(
+        "Anthropic",
+        "Reading the invoice and packaging photos you upload",
+        "The photo and what is read from it; not used to train models",
+        "United States",
+        "Only when a photo is uploaded to be read",
+    ),
+    Subprocessor(
+        "Square",
+        "Your point-of-sale system: Vontry reads its locations, catalog and orders",
+        "What your Square account holds about those",
+        "United States",
+        "Only if you connect Square",
+    ),
+    Subprocessor(
+        "Cloudflare",
+        "Our domain's DNS, and forwarding email sent to our support address",
+        "The messages you send to support",
+        "Global network",
+        "When you email support",
+    ),
+)
+
+
+@router.get("/subprocessors", response_class=HTMLResponse)
+def subprocessors(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "marketing/subprocessors.html",
+        {"title": "Sub-processors", "subprocessors": SUBPROCESSORS},
+    )
+
+
+@router.get("/support", response_class=HTMLResponse)
+def support(request: Request):
+    return templates.TemplateResponse(request, "marketing/support.html", {"title": "Support"})

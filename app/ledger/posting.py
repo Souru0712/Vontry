@@ -7,8 +7,9 @@ order (item, then location) before anything is written, so two postings to one i
 location wait for each other instead of losing an update. Posting the same idempotency key
 again returns the first transaction and writes nothing.
 
-It is also the only writer of stock_items.qty_base (T1.18, ADR-0042): that column, which every
-screen reads, is kept equal to the balance in the same transaction, as its projection.
+Screens read the balance itself (DM-16, ADR-0099: the stock_items projection of ADR-0042 is
+gone). It is also the only writer of the daily movement totals that long reports read
+(`app/ledger/daily.py`, ADR-0100).
 
 Batches (T2.06, ADR-0056): a movement names the batch it moved, and a batch holds the sum of
 its movements (DR-15). Stock that leaves without a batch chosen is taken from the item's
@@ -30,6 +31,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, select_scoped
+from app.ledger.daily import record as record_days
 from app.models import (
     InventoryItem,
     InventoryMovement,
@@ -37,7 +39,6 @@ from app.models import (
     ItemLocation,
     StockBalance,
     StockBatch,
-    StockItem,
 )
 from app.transform.batches import FEFO, Held, take
 from app.transform.ledger import (
@@ -116,25 +117,15 @@ def _locked_balance(db: Session, org: OrgContext, location_id: int, item_id: int
 
 def _current_cost(db: Session, org: OrgContext, location_id: int, item_id: int) -> Decimal:
     """What one base unit costs now at that location (PD-08), in cents."""
-    stock = db.scalars(
-        select_scoped(org, StockItem).where(
-            StockItem.location_id == location_id, StockItem.inventory_item_id == item_id
+    setting = db.scalars(
+        select_scoped(org, ItemLocation).where(
+            ItemLocation.location_id == location_id, ItemLocation.inventory_item_id == item_id
         )
     ).first()
-    cost = Decimal(stock.cost_per_base_cents or 0) if stock is not None else Decimal("0")
+    cost = Decimal(setting.cost_per_base_cents or 0) if setting is not None else Decimal("0")
     # A cost below zero is a slip in the stock row; the ledger keeps costs at zero or above
     # (DR-19), as the opening balances did (ADR-0041).
     return max(cost, Decimal("0"))
-
-
-def _project(db: Session, org: OrgContext, location_id: int, item_id: int, qty: Decimal) -> None:
-    """Keep the stock row every screen reads equal to the balance (ADR-0042)."""
-    for stock in db.scalars(
-        select_scoped(org, StockItem).where(
-            StockItem.location_id == location_id, StockItem.inventory_item_id == item_id
-        )
-    ):
-        stock.qty_base = qty
 
 
 def batch_remaining(db: Session, org: OrgContext, batch_ids: Sequence[int]) -> dict[int, Decimal]:
@@ -155,17 +146,19 @@ def batch_remaining(db: Session, org: OrgContext, batch_ids: Sequence[int]) -> d
 
 def held_batches(db: Session, org: OrgContext, location_id: int, item_id: int) -> list[Held]:
     """The item's batches at the location that still hold stock, with what each holds."""
-    stock_ids = list(
+    settings = list(
         db.scalars(
-            select_scoped(org, StockItem)
-            .with_only_columns(StockItem.id)
-            .where(StockItem.location_id == location_id, StockItem.inventory_item_id == item_id)
+            select_scoped(org, ItemLocation)
+            .with_only_columns(ItemLocation.id)
+            .where(
+                ItemLocation.location_id == location_id, ItemLocation.inventory_item_id == item_id
+            )
         )
     )
-    if not stock_ids:
+    if not settings:
         return []
     batches = list(
-        db.scalars(select_scoped(org, StockBatch).where(StockBatch.stock_item_id.in_(stock_ids)))
+        db.scalars(select_scoped(org, StockBatch).where(StockBatch.item_location_id.in_(settings)))
     )
     held = batch_remaining(db, org, [b.id for b in batches])
     return [
@@ -275,6 +268,7 @@ def post_transaction(
             db.add(transaction)
             db.flush()
             now = datetime.now(UTC)
+            posted = []
             for line in posting:
                 cost = line.unit_cost
                 if cost is None:
@@ -296,12 +290,13 @@ def post_transaction(
                 )
                 db.add(movement)
                 db.flush()
+                posted.append(movement)
                 balance = balances[(line.location_id, line.inventory_item_id)]
                 balance.qty_base = Decimal(balance.qty_base) + line.qty_base
                 balance.last_movement_id = movement.id
                 balance.updated_at = now
-            for (location_id, item_id), balance in balances.items():
-                _project(db, org, location_id, item_id, Decimal(balance.qty_base))
+            # Under the same locks, so two postings never change one day's totals at once.
+            record_days(db, org, transaction, posted)
             db.flush()
     except IntegrityError:
         # The same key was posted by someone else between our look and our write (DR-05).

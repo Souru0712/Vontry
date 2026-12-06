@@ -1,8 +1,9 @@
 """Operational reports (T2.16; ANL-FR-03, -05, -07, AC-ANL-03, -05).
 
-Reads only: ledger movements over each location's own business days (its time zone and cutoff
-hour, AC-ANL-05), waste events for their reason, and batches for stock past its date. The
-figures are worked out in `app/transform/analytics.py`.
+Reads only: the ledger's daily movement totals over each location's own business days (its time
+zone and cutoff hour, AC-ANL-05; ADR-0100), movements themselves only on the days an item was
+counted, and batches for stock past its date. The figures are worked out in
+`app/transform/analytics.py`.
 """
 
 from __future__ import annotations
@@ -11,24 +12,23 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.access import OrgContext, select_scoped
-from app.costing import costing_location, size_costs
-from app.counts import counted_lines
-from app.ledger.history import ItemMove, balances_before, item_moves
+from app.costing import costing_location, costs_of_sizes
+from app.counts import counted_period
+from app.ledger.daily import totals
 from app.ledger.posting import batch_remaining
 from app.location_days import marks
 from app.models import (
+    ItemLocation,
     Location,
     Product,
     Receiving,
     SalesTransaction,
+    SalesTransactionLine,
     StockBatch,
-    StockItem,
     Supplier,
-    WasteEvent,
-    WasteReason,
 )
 from app.receivings import discrepancies
 from app.sales import origins_of_record, sold_origins
@@ -39,11 +39,11 @@ from app.transform.analytics import (
     Count,
     ExpiryReport,
     Interval,
-    Moved,
     Price,
     PriceChange,
     SalesCoverage,
     Timed,
+    Total,
     VarianceReport,
     consumption,
     count_intervals,
@@ -57,9 +57,6 @@ from app.transform.dashboard import DateRange
 from app.transform.inventory import valuation_cents
 from app.transform.receivings import Discrepancies
 from app.transform.reorder import Move, Observation, observations
-
-EXPIRED_REASON = "expiration"  # the waste reason code for stock past its date (WST-FR-02)
-WASTE_SOURCE = "waste_event"
 
 
 def _places(db: Session, org: OrgContext, location_id: int | None) -> list[Location]:
@@ -92,39 +89,34 @@ def _windows(
     }
 
 
-def _expired_events(db: Session, org: OrgContext, moves: list[ItemMove]) -> set[str]:
-    ids = {int(m.source_id) for m in moves if m.source_type == WASTE_SOURCE and m.source_id}
-    if not ids:
-        return set()
-    expired = {
-        r.id
-        for r in db.scalars(
-            select_scoped(org, WasteReason).where(WasteReason.code == EXPIRED_REASON)
-        )
-    }
-    return {
-        str(e.id)
-        for e in db.scalars(select_scoped(org, WasteEvent).where(WasteEvent.id.in_(ids)))
-        if e.reason_id in expired
-    }
+@dataclass(frozen=True)
+class PeriodLedger:
+    """What moved over a report's period at each location, read once and shared by every report
+    on a page (T4.14): the period's business days, their instants, and the daily movement
+    totals summed over them (ADR-0100), never every movement."""
+
+    spans: dict[int, tuple[date, date]]
+    windows: dict[int, tuple[datetime, datetime]]
+    totals: list[Total]
 
 
-def _moved(
+def period_ledger(
     db: Session, org: OrgContext, period: DateRange, now: datetime, location_id: int | None
-) -> list[Moved]:
-    moves = item_moves(db, org, _windows(db, org, period, now, location_id))
-    expired = _expired_events(db, org, moves)
-    return [
-        Moved(
-            m.location_id,
-            m.inventory_item_id,
-            m.movement_type,
-            m.qty_base,
-            m.unit_cost,
-            m.source_type == WASTE_SOURCE and m.source_id in expired,
-        )
-        for m in moves
-    ]
+) -> PeriodLedger:
+    spans = days(db, org, period, now, location_id)
+    windows = _windows(db, org, period, now, location_id)
+    return PeriodLedger(spans, windows, totals(db, org, spans))
+
+
+def _ledger(
+    db: Session,
+    org: OrgContext,
+    period: DateRange,
+    now: datetime,
+    location_id: int | None,
+    ledger: PeriodLedger | None,
+) -> PeriodLedger:
+    return ledger if ledger is not None else period_ledger(db, org, period, now, location_id)
 
 
 def consumption_report(
@@ -134,9 +126,11 @@ def consumption_report(
     *,
     location_id: int | None = None,
     now: datetime | None = None,
+    ledger: PeriodLedger | None = None,
 ) -> ConsumptionReport:
     """Ingredient use by item and period: sales, production, waste, manual (ANL-FR-03)."""
-    return consumption(_moved(db, org, period, now or datetime.now(UTC), location_id))
+    now = now or datetime.now(UTC)
+    return consumption(_ledger(db, org, period, now, location_id, ledger).totals)
 
 
 def variance_report(
@@ -146,9 +140,11 @@ def variance_report(
     *,
     location_id: int | None = None,
     now: datetime | None = None,
+    ledger: PeriodLedger | None = None,
 ) -> VarianceReport:
     """Count variances by item and period, quantity and value (ANL-FR-07)."""
-    return count_variance(_moved(db, org, period, now or datetime.now(UTC), location_id))
+    now = now or datetime.now(UTC)
+    return count_variance(_ledger(db, org, period, now, location_id, ledger).totals)
 
 
 def expiry_report(
@@ -158,6 +154,7 @@ def expiry_report(
     *,
     location_id: int | None = None,
     now: datetime | None = None,
+    ledger: PeriodLedger | None = None,
 ) -> ExpiryReport:
     """Waste of stock past its date over the period, and expired stock still held (ANL-FR-05):
     a batch dated before its location's today that holds stock, at its own cost, else the
@@ -168,14 +165,21 @@ def expiry_report(
         pid: business_date(now, p.timezone, p.business_day_cutoff_hour) for pid, p in places.items()
     }
     stock = {
-        s.id: s
-        for s in db.scalars(select_scoped(org, StockItem))
+        s.item_location_id: s
+        for s in db.scalars(select_scoped(org, ItemLocation))
         if s.location_id in places and s.inventory_item_id is not None
     }
+    latest = max(today.values(), default=None)
+    dated: list[StockBatch] = (
+        list(db.scalars(select_scoped(org, StockBatch).where(StockBatch.expires_on < latest)))
+        if latest is not None
+        else []
+    )
     batches = [
         b
-        for b in db.scalars(select_scoped(org, StockBatch))
-        if b.stock_item_id in stock and b.expires_on < today[stock[b.stock_item_id].location_id]
+        for b in dated
+        if b.item_location_id in stock
+        and b.expires_on < today[stock[b.item_location_id].location_id]
     ]
     held = batch_remaining(db, org, [b.id for b in batches])
     risky = []
@@ -183,7 +187,7 @@ def expiry_report(
         remaining = held.get(batch.id)
         if remaining is None or remaining <= 0:
             continue
-        row = stock[batch.stock_item_id]
+        row = stock[batch.item_location_id]
         cost = batch.cost_per_base_cents or row.cost_per_base_cents
         risky.append(
             AtRisk(
@@ -195,7 +199,7 @@ def expiry_report(
                 valuation_cents(remaining, cost) if cost else None,
             )
         )
-    return expiry_losses(_moved(db, org, period, now, location_id), risky)
+    return expiry_losses(_ledger(db, org, period, now, location_id, ledger).totals, risky)
 
 
 # --- Reports II (T2.17) -------------------------------------------------------------------------
@@ -208,28 +212,39 @@ def cost_of_sales_report(
     *,
     location_id: int | None = None,
     now: datetime | None = None,
+    ledger: PeriodLedger | None = None,
+    used: ConsumptionReport | None = None,
 ) -> CostOfSales:
     """Realized ingredient cost of sales (ANL-FR-12): what sale consumption took at each
     movement's snapshot, with the share of counted sale lines fully consumed through a recipe
     (AC-ANL-04). Lines kept as history and never meant to take stock are left out."""
     now = now or datetime.now(UTC)
-    used = consumption_report(db, org, period, location_id=location_id, now=now)
+    if used is None:
+        used = consumption_report(db, org, period, location_id=location_id, now=now, ledger=ledger)
     statuses: list[str] = []
     for location, (first, last) in days(db, org, period, now, location_id).items():
-        for sale in db.scalars(
-            select_scoped(org, SalesTransaction).where(
+        # The lines' columns in one read, not each sale's lines in turn (T4.14).
+        lines = db.execute(
+            select_scoped(org, SalesTransaction)
+            .with_only_columns(
+                SalesTransactionLine.consumption_status, SalesTransactionLine.quantity
+            )
+            .select_from(SalesTransaction)
+            .join(
+                SalesTransactionLine,
+                SalesTransactionLine.sales_transaction_id == SalesTransaction.id,
+            )
+            .where(
                 SalesTransaction.location_id == location,
                 SalesTransaction.business_date >= first,
                 SalesTransaction.business_date <= last,
                 SalesTransaction.status == "completed",
                 SalesTransaction.of_record.is_(True),
             )
-        ):
-            statuses.extend(
-                line.consumption_status
-                for line in sale.lines
-                if line.consumption_status != "skipped" and Decimal(line.quantity) > 0
-            )
+        ).tuples()
+        statuses.extend(
+            status for status, quantity in lines if status != "skipped" and Decimal(quantity) > 0
+        )
     return CostOfSales(
         used.totals_cents["sales"],
         len(statuses),
@@ -278,19 +293,19 @@ def count_usage_report(
     *,
     location_id: int | None = None,
     now: datetime | None = None,
+    ledger: PeriodLedger | None = None,
 ) -> dict[tuple[int, int], list[Interval]]:
     """Actual usage per item per interval between consecutive counts in the period (ANL-FR-14,
     STD-FR-08): it needs no sales data. Counts are count-session lines and quick counts."""
     now = now or datetime.now(UTC)
     places = {p.id: p for p in _places(db, org, location_id)}
-    windows = _windows(db, org, period, now, location_id)
-    opening = balances_before(db, org, windows)
-    by_item: dict[tuple[int, int], list[ItemMove]] = {}
-    for m in item_moves(db, org, windows):
-        by_item.setdefault((m.location_id, m.inventory_item_id), []).append(m)
-    sessions = counted_lines(db, org, windows)
+    read = _ledger(db, org, period, now, location_id, ledger)
+    found = counted_period(
+        db, org, read.windows, {pid: first for pid, (first, _last) in read.spans.items()}
+    )
+    opening, by_item, sessions = found.opening, found.moves, found.sessions
     result = {}
-    for key in set(by_item) | set(sessions):
+    for key in by_item:
         place = places[key[0]]
         zone, cutoff = place.timezone, place.business_day_cutoff_hour
         moves = [
@@ -358,9 +373,9 @@ def receiving_report(
     shortfalls = []
     prices = []
     for receiving in db.scalars(
-        select_scoped(org, Receiving).where(
-            Receiving.status == "posted", Receiving.location_id.in_(list(windows))
-        )
+        select_scoped(org, Receiving)
+        .where(Receiving.status == "posted", Receiving.location_id.in_(list(windows)))
+        .options(selectinload(Receiving.lines))
     ):
         posted = receiving.posted_at
         if posted is None:
@@ -425,21 +440,27 @@ def margin_report(
     place = costing_location(db, org, location_id)
     if place is None:
         return None, []
-    rows = []
-    for product in db.scalars(select_scoped(org, Product).where(Product.is_active.is_(True))):
-        for sized in size_costs(db, org, product, place.id):
-            if not sized.variation.is_active:
-                continue
-            rows.append(
-                MarginRow(
-                    product.name,
-                    sized.variation.name,
-                    sized.variation.id,
-                    sized.variation.price_cents,
-                    sized.cost.per_yield_cents if sized.cost else None,
-                    bool(sized.margin and sized.margin.complete),
-                    sized.margin.percent if sized.margin else None,
-                )
-            )
+    products = list(
+        db.scalars(
+            select_scoped(org, Product)
+            .where(Product.is_active.is_(True))
+            .options(selectinload(Product.variations))
+        )
+    )
+    names = {v.id: p.name for p in products for v in p.variations}
+    # Every size costed together, not product by product (T4.14).
+    sizes = [v for p in products for v in p.variations if v.is_active]
+    rows = [
+        MarginRow(
+            names[sized.variation.id],
+            sized.variation.name,
+            sized.variation.id,
+            sized.variation.price_cents,
+            sized.cost.per_yield_cents if sized.cost else None,
+            bool(sized.margin and sized.margin.complete),
+            sized.margin.percent if sized.margin else None,
+        )
+        for sized in costs_of_sizes(db, org, sizes, place.id)
+    ]
     rows.sort(key=lambda r: (r.product.lower(), r.size.lower()))
     return place, rows

@@ -48,6 +48,10 @@ INVITE_ACCOUNT = Rule("invite-account", 20, HOUR, HOUR, HOUR)
 MFA_ACCOUNT = Rule("mfa-account", 5, 15 * MINUTE, MINUTE, HOUR)
 # Re-entering a password to delete the business (T4.06): a guess at a secret.
 DELETE_ACCOUNT = Rule("delete-account", 5, 15 * MINUTE, MINUTE, HOUR)
+# Uploads (C-76): each costs storage, and a photo an AI reading. Generous for a busy kitchen: an
+# eight-page invoice is one upload, a count with date photos one a product.
+UPLOAD_BUSINESS = Rule("upload-business", 400, HOUR, 15 * MINUTE, HOUR)
+UPLOAD_IP = Rule("upload-ip", 200, HOUR, 15 * MINUTE, HOUR)
 
 # A row whose window and lock are this long over is history; the nightly job removes it.
 KEEP_FOR = timedelta(days=1)
@@ -114,3 +118,26 @@ def prune(db: Session, now: datetime | None = None) -> int:
 def retry_after(wait: timedelta) -> dict[str, str]:
     """The Retry-After header for a refusal, in whole seconds."""
     return {"Retry-After": str(max(1, int(wait.total_seconds()) + 1))}
+
+
+def upload_wait(db: Session, tenant_id: int, ip: str) -> timedelta | None:
+    """How long this business or address must wait before uploading again, or None: then this
+    upload is counted and committed at once, so a file refused later still counts (C-76)."""
+    waits = [
+        wait
+        for wait in (locked_for(db, UPLOAD_BUSINESS, str(tenant_id)), locked_for(db, UPLOAD_IP, ip))
+        if wait is not None
+    ]
+    if waits:
+        return max(waits)
+    hit(db, UPLOAD_BUSINESS, str(tenant_id))
+    hit(db, UPLOAD_IP, ip)
+    db.commit()
+    return None
+
+
+def wait_words(wait: timedelta) -> str:
+    """The refusal in words a person can act on, to follow "Not uploaded: "."""
+    minutes = max(1, -(-int(wait.total_seconds()) // 60))
+    unit = "minute" if minutes == 1 else "minutes"
+    return f"too many uploads in the last hour; try again in {minutes} {unit}"

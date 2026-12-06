@@ -14,17 +14,18 @@ import logging
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.access import OrgContext, get_scoped, select_scoped, update_scoped
 from app.business_settings import settings_for
 from app.exceptions import record_exception
 from app.items import entered_base
-from app.ledger.history import last_count_variance
+from app.ledger.daily import around_counts, balances_before_days
+from app.ledger.history import ItemMove, last_count_variance
 from app.ledger.posting import Observation, balance_at, post_count_lines
 from app.models import (
     InventoryCategory,
@@ -33,7 +34,6 @@ from app.models import (
     Location,
     StockCount,
     StockCountLine,
-    StockItem,
 )
 from app.transform.counts import (
     CountRuleError,
@@ -59,7 +59,7 @@ class CountItem:
 
     item: InventoryItem
     setting: ItemLocation
-    stock: StockItem
+    stock: ItemLocation
 
 
 def _session(db: Session, org: OrgContext, count_id: int) -> StockCount:
@@ -137,16 +137,19 @@ def count_items(db: Session, org: OrgContext, count: StockCount) -> list[CountIt
     items = {
         item.id: item
         for item in db.scalars(
-            select_scoped(org, InventoryItem).where(
+            select_scoped(org, InventoryItem)
+            .where(
                 InventoryItem.id.in_([s.inventory_item_id for s in settings]),
                 InventoryItem.is_active.is_(True),
             )
+            # The count screen offers each item's packages: not one read per item (T4.14).
+            .options(selectinload(InventoryItem.packages))
         )
     }
     stock = {
         row.inventory_item_id: row
         for row in db.scalars(
-            select_scoped(org, StockItem).where(StockItem.location_id == count.location_id)
+            select_scoped(org, ItemLocation).where(ItemLocation.location_id == count.location_id)
         )
     }
     found = []
@@ -265,7 +268,7 @@ def post_count(
     stock = {
         row.inventory_item_id: row
         for row in db.scalars(
-            select_scoped(org, StockItem).where(StockItem.location_id == count.location_id)
+            select_scoped(org, ItemLocation).where(ItemLocation.location_id == count.location_id)
         )
     }
     limits = settings_for(db, org)
@@ -394,3 +397,32 @@ def counted_lines(
                 (line.counted_at, Decimal(line.counted_qty_base))
             )
     return dict(found)
+
+
+@dataclass(frozen=True)
+class CountedPeriod:
+    """What count-based usage reads over each location's window (whole business days): every
+    count-session line, and for each item counted at two instants or more, its movements as
+    `around_counts()` gives them and what it held when the window opened (ADR-0100)."""
+
+    sessions: dict[tuple[int, int], list[tuple[datetime, Decimal]]]
+    moves: dict[tuple[int, int], list[ItemMove]]
+    opening: dict[tuple[int, int], Decimal]
+
+
+def counted_period(
+    db: Session,
+    org: OrgContext,
+    windows: Mapping[int, tuple[datetime, datetime]],
+    firsts: Mapping[int, date],
+) -> CountedPeriod:
+    """Counts are session lines and count postings (not a single batch's): an item needs two
+    instants to have usage between them, and only count days are read movement by movement."""
+    sessions = counted_lines(db, org, windows)
+    return CountedPeriod(
+        sessions,
+        around_counts(
+            db, org, windows, {key: [at for at, _qty in lines] for key, lines in sessions.items()}
+        ),
+        balances_before_days(db, org, firsts),
+    )

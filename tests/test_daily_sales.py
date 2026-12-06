@@ -134,9 +134,7 @@ def test_ac_sal_05_an_open_day_without_sales_is_flagged_until_entered(db, bar, l
 def test_pd_37_employees_enter_sales_only_when_the_owner_allows(db, bar, tenant, location):
     from app.security import member_permissions
 
-    user = User(
-        tenant_id=tenant.id, email="emp@rosewood.test", password_hash=hash_password("x" * 12)
-    )
+    user = User(email="emp@rosewood.test", password_hash=hash_password("x" * 12))
     db.add(user)
     db.flush()
     membership = Membership(tenant_id=tenant.id, user_id=user.id, role="employee")

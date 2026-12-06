@@ -1,0 +1,133 @@
+"""T4.13 (C-64): axe-core in a real browser on every page an Owner and an Employee see.
+
+tests/test_accessibility.py checks the HTML without a browser. This sees what only a browser can:
+colour contrast as rendered, ARIA in use, landmarks, focusable hidden content. WCAG 2.1 AA rules.
+Needs Playwright's Chromium, so it runs in its own CI job: `pytest -m browser`.
+"""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+from datetime import UTC, datetime
+from urllib.parse import urlencode
+
+import pytest
+import uvicorn
+from axe_playwright_python.sync_playwright import Axe
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Page, sync_playwright
+
+from app.db import SessionLocal
+from app.main import app
+from app.models import Membership, User
+from app.security import hash_password
+from tests.test_async_correctness import api_routes
+from tests.test_isolation import CASES, PATH_ROWS, world  # noqa: F401  (the fixture, by name)
+
+pytestmark = pytest.mark.browser
+
+WCAG_21_AA = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}
+
+
+@pytest.fixture
+def live(world):  # noqa: F811
+    """The app on a free local port, over the same test database the fixtures filled."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    assert server.started, "the app did not start"
+    yield f"http://127.0.0.1:{port}", world
+    server.should_exit = True
+    thread.join(10)
+
+
+def urls(ids: dict) -> list[str]:
+    """Every GET page the route table has, filled with the business's own ids."""
+    found = []
+    for route in api_routes(app.routes):
+        if "GET" not in route.methods or route.path.startswith(("/founder", "/static")):
+            continue
+        try:
+            path = route.path.format(**{name: ids[row] for name, row in PATH_ROWS.items()})
+        except KeyError:
+            continue
+        params = CASES.get(("GET", route.path), lambda ids: {})(ids).get("params")
+        found.append(path + (f"?{urlencode(params)}" if params else ""))
+    return found
+
+
+def sign_in(page: Page, base: str, email: str, password: str) -> None:
+    page.goto(f"{base}/login")
+    page.fill("#email", email)
+    page.fill("#password", password)
+    page.click("button[type=submit]")
+    page.wait_for_load_state()
+
+
+def audit(page: Page, base: str, paths: list[str]) -> tuple[int, list[str]]:
+    axe, checked, found = Axe(), 0, []
+    for path in paths:
+        try:
+            response = page.goto(base + path)
+        except PlaywrightError as exc:
+            if "Download is starting" in str(exc):
+                continue  # a CSV or a file, not a page
+            raise
+        if (
+            response is None
+            or response.status != 200
+            or "text/html" not in (response.headers.get("content-type") or "")
+            or response.url != base + path
+        ):
+            continue  # not a page this person sees: a redirect, a file, a refusal
+        checked += 1
+        for rule in axe.run(page, options=WCAG_21_AA).response["violations"]:
+            node = rule["nodes"][0]
+            found.append(
+                f"{path}: {rule['id']} ({rule['impact']}, {len(rule['nodes'])}x) "
+                f"{node['target']} {node.get('failureSummary', '').splitlines()[-1:]}"
+            )
+    return checked, found
+
+
+def employee(ids: dict) -> tuple[str, str]:
+    with SessionLocal() as db:
+        tenant_id = db.get(Membership, ids["membership"]).tenant_id
+        user = User(
+            email="eve@rosewood.test",
+            password_hash=hash_password("a-good-password"),
+            email_verified_at=datetime.now(UTC),
+        )
+        db.add(user)
+        db.flush()
+        db.add(Membership(tenant_id=tenant_id, user_id=user.id, role="employee"))
+        db.commit()
+    return "eve@rosewood.test", "a-good-password"
+
+
+def test_every_page_passes_axe_for_an_owner_and_an_employee(live):
+    base, (_client, mine, _theirs) = live
+    paths = urls(mine)
+    people = [("owner@rosewood.test", "a-good-password"), employee(mine)]
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            for email, password in people:
+                context = browser.new_context()
+                page = context.new_page()
+                sign_in(page, base, email, password)
+                checked, found = audit(page, base, paths)
+                context.close()
+                assert checked >= 10, f"{email}: only {checked} pages were checked"
+                assert found == [], f"{email}:\n" + "\n".join(found)
+        finally:
+            browser.close()
