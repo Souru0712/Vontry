@@ -5,6 +5,13 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-06 — CI: the Postgres job's time limit raised to 75 minutes
+
+Stage 4's pull request ran the full suite on PostgreSQL 16, and run #162 was cancelled at the
+job's 45-minute limit. By then 1,625 of the 1,643 tests had run, all passing, each taking about
+3.4 s to set up. The 18 it never reached pass on a local PostgreSQL 16 (44 s). The limit is now
+75 minutes; nothing about the suite changed.
+
 ## 2026-12-06 — T4.17 The review's five decisions: C-74..C-78, three built
 
 **Decided** (owner, 2026-12-06: "Yes, as proposed"): PD-71 → C-74, PD-72 → C-75, PD-73 → C-76,
