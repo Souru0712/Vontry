@@ -1,0 +1,7 @@
+These need you
+
+{% for line in lines %}- {{ line }}
+{% endfor %}
+Open the health page: {{ link }}
+
+The same list is sent at most once a day.

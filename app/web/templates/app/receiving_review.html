@@ -25,6 +25,8 @@
 {% endif %}
 {% if request.query_params.get("error") == "already_applied" %}
   <div class="notice error">This delivery has already been received.</div>
+{% elif request.query_params.get("error") %}
+  <div class="notice error">The page was not added: {{ request.query_params.get("error") }}.</div>
 {% endif %}
 {% if document.error %}
   <div class="notice error">{{ document.error }}</div>
@@ -48,31 +50,64 @@
 <div style="display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;">
   <div style="flex: 1 1 240px; max-width: 320px;">
     <div class="card" style="padding:10px;">
-      {% if document.content_type.startswith("image/") %}
-        <img src="/app/receiving/{{ document.id }}/image" alt="Invoice photo"
-             style="width:100%; border-radius:8px; display:block;">
+      {% if document.photo_deleted_at %}
+        <p class="small muted" style="margin:0;">The photo is no longer kept; the lines read from
+          it stay.</p>
       {% else %}
-        <a class="btn small secondary" href="/app/receiving/{{ document.id }}/image">Open document</a>
+        {% for page in range(1, pages + 1) %}
+          {% set src = "/app/receiving/" ~ document.id ~ "/image" ~ ("" if page == 1 else "?page=" ~ page) %}
+          {% if pages > 1 %}<p class="small muted" style="margin:{{ '0' if page == 1 else '10px 0 0' }};">Page {{ page }} of {{ pages }}</p>{% endif %}
+          {% if document.content_type.startswith("image/") and (page == 1 or document.more_pages[page - 2].content_type.startswith("image/")) %}
+            <img src="{{ src }}" alt="Invoice page {{ page }} of {{ pages }}"
+                 style="width:100%; border-radius:8px; display:block;">
+          {% else %}
+            <a class="btn small secondary" href="{{ src }}">Open page {{ page }}</a>
+          {% endif %}
+        {% endfor %}
       {% endif %}
     </div>
-    {% if document.status.value != "applied" and not reading %}
+    {% if document.status.value != "applied" and not reading and not document.photo_deleted_at %}
     <form method="post" action="/app/receiving/{{ document.id }}/reparse" style="margin-top:10px;">{{ csrf_field(request) }}
       <button class="btn small secondary" type="submit">Read it again</button>
+    </form>
+    <form class="card" method="post" action="/app/receiving/{{ document.id }}/pages" enctype="multipart/form-data" style="margin-top:10px; padding:10px;">{{ csrf_field(request) }}
+      <label for="more-pages" class="small">Another page of this invoice</label>
+      <input id="more-pages" name="photo" type="file" accept="image/*,application/pdf" multiple required>
+      <button class="btn small secondary" type="submit" style="margin-top:6px;">Add and read again</button>
     </form>
     {% endif %}
   </div>
 
-  <div style="flex: 3 1 520px;">
+  <div style="flex: 3 1 520px; min-width: 0;">
     {% if reading %}
       <div class="card"><p style="margin:0;" class="muted">The lines appear here once the invoice is read.</p></div>
-    {% elif not lines %}
+    {% elif not rows %}
       <div class="card">
         <p style="margin:0;">No lines were read from this document. Try a clearer photo, or
         <a href="/app/catalog/new">add the items</a> and record counts by hand.</p>
       </div>
     {% else %}
+    {% set applied = document.status.value == "applied" %}
+    {% if problems %}
+      <div class="notice error" role="alert">Nothing was received yet: {{ problems|length }} line{{ "s" if problems|length != 1 else "" }} to fix, marked below.
+        <ul style="margin:6px 0 0; padding-left:18px;">
+          {% for row in rows if row.problem %}<li>{{ row.line.parsed_name }}: {{ row.problem }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    {% if not applied %}
+      <p class="small" style="margin:0 0 10px;">
+        Check each line against the invoice and what came off the truck: the item, how much the
+        invoice says, and how much arrived. Arrived and Kept left as "same" are what the invoice
+        says.
+        {% if new_items %}<strong>{{ new_items }} new item{{ "s" if new_items != 1 else "" }}</strong> will be added to your catalog.{% endif %}
+        {% if to_choose %}{{ to_choose }} line{{ "s" if to_choose != 1 else "" }} not ticked will be left out.{% endif %}
+      </p>
+    {% endif %}
+    {% if costs and lines_total_cents is not none and document.total_cents %}
+      <p class="small muted" style="margin:0 0 10px;">The lines add up to {{ lines_total_cents|money(document.currency) }}; the invoice says {{ document.total_cents|money(document.currency) }}.</p>
+    {% endif %}
     <form method="post" action="/app/receiving/{{ document.id }}/apply">{{ csrf_field(request) }}
-      {% set applied = document.status.value == "applied" %}
       <div class="row" style="margin-bottom:12px;">
         <div class="field">
           <label for="supplier">Supplier</label>
@@ -90,74 +125,116 @@
       <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>On the invoice</th><th>Matched to</th><th>Receive</th>{% if edit_costs %}<th>Line total</th>{% endif %}<th>Best before</th><th>Confidence</th><th>Apply</th></tr>
+          <tr><th>Receive</th><th>On the invoice</th><th>Item</th><th>Invoiced</th><th>Arrived</th><th>Kept</th>{% if edit_costs %}<th>Line total</th>{% endif %}<th>Best before</th></tr>
         </thead>
         <tbody>
-        {% for line in lines %}
-          {% set matched = items.get(line.stock_item_id) %}
+        {% for row in rows %}
+          {% set line = row.line %}
+          {% set p = "line_" ~ line.id %}
+          {# Each field is named after its product, as a screen reader reads it out of the row. #}
+          {% set what = line.parsed_name %}
+          {% set why = p ~ "_problem" if row.problem else none %}
           <tr>
             <td>
+              <input type="checkbox" name="{{ p }}_action" value="apply" style="width:auto;" aria-label="Receive {{ what }}"
+                     {% if why %}aria-describedby="{{ why }}"{% endif %}
+                     {% if row.checked %}checked{% endif %}
+                     {% if applied %}disabled{% endif %}>
+            </td>
+            <td>
               <strong>{{ line.parsed_name }}</strong>
-              <div class="small muted">{{ line.raw_text }}</div>
+              {% if line.raw_text != line.parsed_name %}<div class="small muted">{{ line.raw_text }}</div>{% endif %}
               <div class="small muted">
                 {{ line.parsed_qty }} {{ line.parsed_unit or "" }}
                 {% if costs and line.line_total_cents %} &middot; {{ line.line_total_cents|money(document.currency) }}{% endif %}
               </div>
             </td>
             <td>
-              <select name="line_{{ line.id }}_item">
+              <select name="{{ p }}_item" style="min-width:170px; max-width:220px;" aria-label="{{ what }}: item" {% if why %}aria-describedby="{{ why }}"{% endif %} {% if applied %}disabled{% endif %}>
                 <option value="">&mdash; not matched &mdash;</option>
+                {% if can_add_items %}<option value="new" {% if row.choice == "new" %}selected{% endif %}>+ New item from this line</option>{% endif %}
                 {% for item in item_list %}
-                  <option value="{{ item.id }}" {% if item.id == line.stock_item_id %}selected{% endif %}>
+                  <option value="{{ item.id }}" {% if row.choice == item.id|string %}selected{% endif %}>
                     {{ item.name }} ({{ item.stock_unit }})
                   </option>
                 {% endfor %}
               </select>
+              {% if line.item_location_id and row.choice != "new" and not applied %}
+                <div class="small muted">{{ "%.0f%%"|format(line.match_confidence * 100) }} &middot; {{ line.match_reason }}</div>
+              {% endif %}
+              {% if can_add_items and not applied %}
+              <details {% if row.problem and row.choice == "new" %}open{% endif %} style="margin-top:6px;">
+                <summary class="small">New item: {{ row.new_unit_label }}{% if row.new_pack %}, a case of {{ row.new_pack }}{% endif %}<span class="visually-hidden">, from {{ what }}</span></summary>
+                <label class="small" for="{{ p }}_name">Name<span class="visually-hidden"> of the new item from {{ what }}</span></label>
+                <input id="{{ p }}_name" name="{{ p }}_name" value="{{ row.new_name }}" maxlength="200" {% if why %}aria-describedby="{{ why }}"{% endif %}>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                  <div>
+                    <label class="small" for="{{ p }}_unit">Counted in<span class="visually-hidden">: {{ what }}</span></label>
+                    <select id="{{ p }}_unit" name="{{ p }}_unit" style="width:auto;">
+                      {% for group, units in unit_choices %}
+                        <optgroup label="{{ group }}">
+                          {% for code, label in units %}<option value="{{ code }}" {% if code == row.new_unit %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </optgroup>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="small" for="{{ p }}_pack">A case holds<span class="visually-hidden">: {{ what }}</span></label>
+                    <input id="{{ p }}_pack" name="{{ p }}_pack" inputmode="decimal" style="width:70px;" value="{{ row.new_pack }}">
+                  </div>
+                </div>
+              </details>
+              {% endif %}
+              {% if row.problem %}<div class="small" style="color:var(--danger, #b42318);" id="{{ p }}_problem">{{ row.problem }}</div>{% endif %}
             </td>
             <td style="white-space:nowrap;">
-              <input name="line_{{ line.id }}_qty" inputmode="decimal" style="width:96px;"
-                     value="{{ line.received_qty_base|plain(matched.stock_unit) if matched else '' }}">
-              <span class="small muted">{{ matched.stock_unit if matched else "" }}</span>
+              <input name="{{ p }}_qty" inputmode="decimal" style="width:64px;" aria-label="{{ what }}: invoiced{% if row.unit_label %}, in {{ row.unit_label }}{% endif %}"
+                     value="{{ row.invoiced }}" {% if applied %}disabled{% endif %}
+                     {% if why %}aria-invalid="true" aria-describedby="{{ why }}"{% endif %}>
+              <span class="small muted">{{ row.unit_label }}</span>
+            </td>
+            <td>
+              <input name="{{ p }}_arrived" inputmode="decimal" style="width:64px;" aria-label="{{ what }}: arrived, blank if the same"
+                     value="{{ row.arrived }}" placeholder="same" {% if applied %}disabled{% endif %}
+                     {% if why %}aria-describedby="{{ why }}"{% endif %}>
+            </td>
+            <td>
+              <input name="{{ p }}_accepted" inputmode="decimal" style="width:64px;" aria-label="{{ what }}: kept, blank if the same"
+                     value="{{ row.accepted }}" placeholder="same" {% if applied %}disabled{% endif %}
+                     {% if why %}aria-describedby="{{ why }}"{% endif %}>
+              <input name="{{ p }}_reason" style="width:120px; margin-top:4px;" aria-label="{{ what }}: why not all of it was kept"
+                     value="{{ row.reason }}" placeholder="why not kept" maxlength="200" {% if applied %}disabled{% endif %}
+                     {% if why %}aria-describedby="{{ why }}"{% endif %}>
             </td>
             {% if edit_costs %}
             <td style="white-space:nowrap;">
-              <input name="line_{{ line.id }}_total" inputmode="decimal" style="width:90px;"
-                     aria-label="Line total for {{ line.parsed_name }}"
+              <input name="{{ p }}_total" inputmode="decimal" style="width:90px;" aria-label="{{ what }}: line total"
                      value="{{ "%.2f"|format(line.line_total_cents / 100) if line.line_total_cents else "" }}"
-                     {% if document.status.value == "applied" %}disabled{% endif %}>
+                     {% if applied %}disabled{% endif %}>
             </td>
             {% endif %}
             <td>
-              <input type="date" name="line_{{ line.id }}_expires" style="width:auto;"
+              <input type="date" name="{{ p }}_expires" style="width:auto;" aria-label="{{ what }}: best before"
                      value="{{ line.expires_on.isoformat() if line.expires_on else '' }}"
-                     aria-label="Best before for {{ line.parsed_name }}"
-                     {% if document.status.value == "applied" %}disabled{% endif %}>
-            </td>
-            <td class="small">
-              {{ "%.0f%%"|format(line.match_confidence * 100) }}
-              <div class="muted">{{ line.match_reason }}</div>
-            </td>
-            <td>
-              <input type="checkbox" name="line_{{ line.id }}_action" value="apply" style="width:auto;"
-                     {% if line.status.value == "matched" %}checked{% endif %}
-                     {% if document.status.value == "applied" %}disabled{% endif %}>
+                     {% if applied %}disabled{% endif %}>
             </td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
       </div>
-      {% if document.status.value != "applied" and can(request, "receiving.post") %}
+      {% if not applied and can(request, "receiving.post") %}
         <p style="margin-top:14px;">
-          <button class="btn" type="submit">Receive checked lines</button>
+          <button class="btn" type="submit">Receive ticked lines</button>
           <a class="btn secondary" href="/app/receiving">Back</a>
         </p>
-        <p class="small muted">Checked lines raise your stock and re-anchor weight and volume items.
-        Vontry does not change your Square counts. A best-before date applies to the whole line &mdash; check one pack, not every
-        one &mdash; and dated lines are sold first-expired-first-out.</p>
+        <p class="small muted">What is kept raises your stock; anything short, over or turned away
+        is recorded against the invoice. Vontry does not change your Square counts. A best-before
+        date applies to the whole line &mdash; check one pack, not every one &mdash; and dated lines
+        are sold first-expired-first-out.</p>
       {% else %}
         <p class="small muted" style="margin-top:14px;">
-          Received {{ document.applied_at.strftime("%d %b %Y %H:%M") }} UTC.
+          {% if applied %}Received {{ document.applied_at|local("%d %b %Y %H:%M %Z") }}.{% endif %}
         </p>
       {% endif %}
     </form>

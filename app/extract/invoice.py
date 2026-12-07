@@ -40,6 +40,12 @@ STORED_SUFFIX = {
     "application/pdf": ".pdf",
 }
 
+# Pages of one invoice read together (PD-67, C-72): JFC's run to five. A bound on what one reading
+# sends and costs; the reply's room grows with the pages, up to what one reply may hold.
+MAX_PAGES = 8
+TOKENS_PER_PAGE = 16000
+MAX_TOKENS = 64000
+
 EXTRACT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -103,6 +109,9 @@ Transcribe only what is printed. Never invent a product, quantity or price.
 - Money is in minor units: $12.50 becomes 1250. Use null when a price is not printed.
 - expiry_date is a best-before, use-by or expiry date printed against that line, as YYYY-MM-DD.
   Use null unless one is printed for the line. Never infer it from the invoice or delivery date.
+- Several pages are one invoice, in order: report each delivered line once, in page order. Take
+  the supplier, invoice number and date from wherever they are printed, and the total from the
+  page that prints it (usually the last).
 - If the image is unreadable or is not an invoice, return an empty lines array."""
 
 
@@ -169,16 +178,30 @@ class InvoiceExtract:
     lines: list[ParsedLine] = field(default_factory=list)
     raw: dict = field(default_factory=dict)
     extractor: str = "stub"
+    # What the reading cost, as the API reported it: {"input_tokens": n, "output_tokens": n}.
+    usage: dict[str, int] | None = None
+
+
+# What the business sees when the API refuses to read (no credit, a limit reached): the document
+# says so on its page, and the delivery can be received by hand.
+READING_UNAVAILABLE = (
+    "Invoice reading is not available right now. Receive this delivery by hand on Deliveries, "
+    "or read it again later."
+)
 
 
 class ExtractionError(RuntimeError):
     """Extraction failed; the document is kept so a human can still act on it."""
 
 
+# One page of an invoice: its bytes, and the stored name its type is read from.
+Page = tuple[bytes, str]
+
+
 class Extractor(Protocol):
     name: str
 
-    def extract(self, content: bytes, filename: str) -> InvoiceExtract: ...
+    def extract_pages(self, pages: list[Page]) -> InvoiceExtract: ...
 
 
 def _media_type(filename: str | Path) -> str:
@@ -258,50 +281,66 @@ class ClaudeInvoiceExtractor:
         except ImportError as exc:
             raise ExtractionError("the anthropic package is not installed") from exc
 
+        self._errors = anthropic
         self._client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key, timeout=ANTHROPIC_TIMEOUT_SECONDS
         )
         self._model = model or settings.extractor_model
 
     def extract(self, content: bytes, filename: str) -> InvoiceExtract:
-        media_type = _media_type(filename)
-        # The stored original is never touched; this is only what goes over the wire.
-        payload_bytes, media_type = prepare_for_model(content, media_type)
-        data = base64.standard_b64encode(payload_bytes).decode()
+        return self.extract_pages([(content, filename)])
 
-        block_type = "document" if media_type == "application/pdf" else "image"
-        # Type and media type come from SUPPORTED_MEDIA; the type checker only sees str.
-        original = cast(
-            "DocumentBlockParam | ImageBlockParam",
+    def extract_pages(self, pages: list[Page]) -> InvoiceExtract:
+        if not pages or len(pages) > MAX_PAGES:
+            raise ExtractionError(f"an invoice is read as 1 to {MAX_PAGES} pages")
+        content: list[Any] = []
+        for number, (page, filename) in enumerate(pages, start=1):
+            if len(pages) > 1:
+                content.append({"type": "text", "text": f"Page {number} of {len(pages)}:"})
+            content.append(_block(page, filename))
+        content.append(
             {
-                "type": block_type,
-                "source": {"type": "base64", "media_type": media_type, "data": data},
-            },
+                "type": "text",
+                "text": (
+                    "Extract every delivered line item from this document."
+                    if len(pages) == 1
+                    else f"These {len(pages)} pages are one invoice. Extract every delivered "
+                    "line item from it."
+                ),
+            }
         )
         # Streamed, so the timeout limits a silence rather than the whole reading: a long invoice
         # can take more than a minute to write out.
-        with self._client.messages.stream(
-            model=self._model,
-            max_tokens=16000,
-            system=SYSTEM_PROMPT,
-            output_config={"format": {"type": "json_schema", "schema": EXTRACT_SCHEMA}},
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        original,
-                        {
-                            "type": "text",
-                            "text": "Extract every delivered line item from this document.",
-                        },
-                    ],
-                }
-            ],
-        ) as stream:
-            response = stream.get_final_message()
+        try:
+            with self._client.messages.stream(
+                model=self._model,
+                max_tokens=min(TOKENS_PER_PAGE * len(pages), MAX_TOKENS),
+                system=SYSTEM_PROMPT,
+                output_config={"format": {"type": "json_schema", "schema": EXTRACT_SCHEMA}},
+                messages=[{"role": "user", "content": content}],
+            ) as stream:
+                response = stream.get_final_message()
+        except self._errors.APIStatusError as exc:
+            if _worth_retrying(exc, self._errors):
+                raise  # busy or briefly down: the job reads it again later
+            # No credit, a spending limit, a refused key or model: retrying will not change it, and
+            # the business can still receive the delivery by hand (RCV-FR-14).
+            log.error(
+                "invoice reading refused by the API: %s %s: %s",
+                exc.status_code,
+                type(exc).__name__,
+                str(getattr(exc, "message", ""))[:200],
+            )
+            raise ExtractionError(READING_UNAVAILABLE) from exc
 
         if response.stop_reason == "refusal":
             raise ExtractionError("the model declined to read this document")
+        if response.stop_reason == "max_tokens":
+            # Its lines were cut off; a draft missing some of them would look complete.
+            raise ExtractionError(
+                "This invoice has more lines than one reading can hold. Receive it by hand on "
+                "Deliveries, or upload its pages as two invoices."
+            )
 
         text = next((block.text for block in response.content if block.type == "text"), "")
         if not text:
@@ -312,7 +351,35 @@ class ClaudeInvoiceExtractor:
             raise ExtractionError(f"could not parse extraction output: {exc}") from exc
 
         validate_payload(payload)
-        return _to_extract(payload, self.name)
+        extract = _to_extract(payload, self.name)
+        extract.usage = {
+            "input_tokens": response.usage.input_tokens,
+            "output_tokens": response.usage.output_tokens,
+        }
+        return extract
+
+
+def _block(content: bytes, filename: str) -> DocumentBlockParam | ImageBlockParam:
+    media_type = _media_type(filename)
+    # The stored original is never touched; this is only what goes over the wire.
+    payload_bytes, media_type = prepare_for_model(content, media_type)
+    data = base64.standard_b64encode(payload_bytes).decode()
+    block_type = "document" if media_type == "application/pdf" else "image"
+    # Type and media type come from SUPPORTED_MEDIA; the type checker only sees str.
+    return cast(
+        "DocumentBlockParam | ImageBlockParam",
+        {
+            "type": block_type,
+            "source": {"type": "base64", "media_type": media_type, "data": data},
+        },
+    )
+
+
+def _worth_retrying(exc: Any, errors: Any) -> bool:
+    """Busy, rate-limited or briefly down; a spending limit reached is a refusal, not a pause."""
+    if isinstance(exc, errors.EnforcedSpendLimitReachedError):
+        return False
+    return exc.status_code in (408, 409, 429) or exc.status_code >= 500
 
 
 class StubExtractor:
@@ -324,6 +391,9 @@ class StubExtractor:
         self._payload = payload or {"lines": []}
 
     def extract(self, content: bytes, filename: str) -> InvoiceExtract:
+        return self.extract_pages([(content, filename)])
+
+    def extract_pages(self, pages: list[Page]) -> InvoiceExtract:
         return _to_extract(self._payload, self.name)
 
 

@@ -19,8 +19,8 @@ from app.models import (
     Document,
     DocumentStatus,
     ExceptionRecord,
+    ItemLocation,
     Job,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -241,7 +241,7 @@ def test_two_workers_never_run_the_same_job(db, tenant):
 
 def test_a_business_with_no_pos_gets_low_stock_exceptions_on_schedule(db, tenant, location):
     """Acceptance: no connection, and still checked on a clock."""
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="oat-milk",

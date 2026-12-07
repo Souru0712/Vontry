@@ -1,82 +1,253 @@
-"""Public pages: the part that has to sell before anything else matters."""
+"""Public pages: the part that has to sell before anything else matters.
+
+The plans, their names, how each is billed and its price come from the plan catalogue (T4.02,
+ADR-0090), never from here: a plan's price is the provider's, copied when it is set (E-01). What
+this module adds is copy, chosen by what a plan's entitlements allow, so a new plan in the
+catalogue shows without a code change (E-03).
+"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from dataclasses import dataclass
 
-from app.web.templating import templates
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db import get_db
+from app.models import BillingPlan, User
+from app.plans import public_plans
+from app.security import current_user, require_org
+from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
+from app.web.templating import money, templates
 
 router = APIRouter()
 
-PLANS = [
-    {
-        "id": "starter",
-        "name": "Starter",
-        "price": 29,
-        "blurb": "One location, everything you need to stop running out.",
-        "features": [
-            "Live inventory across count, weight and volume",
-            "Receive by barcode scan or invoice photo",
-            "Best-before dates scanned from the pack",
-            "Markdown suggestions before stock expires",
-            "Inventory health score and today's actions",
-            "Email alerts, and counts pushed back to Square",
-        ],
-    },
-    {
-        "id": "pro",
-        "name": "Pro",
-        "price": 59,
-        "blurb": "Multiple locations and the history to plan with.",
-        "features": [
-            "Everything in Starter",
-            "Unlimited locations",
-            "30-day health history, with changes explained",
-            "Reorder list by supplier, as a CSV",
-            "Custom alert thresholds and par levels",
-        ],
-    },
-    {
-        "id": "setup",
-        "name": "Done-for-you setup",
-        "price": 149,
-        "one_time": True,
-        "blurb": "We connect it, configure it and hand it over working.",
-        "features": [
-            "We connect your Square account",
-            "We build your stock list with the right units",
-            "We set reorder points from your real sales",
-            "We configure alerts and your weekly report",
-            "A 30 minute walkthrough with your team",
-        ],
-    },
-]
+# The complete core, on every plan (PRICING_AND_PACKAGING §4, E-05).
+CORE = (
+    "Stock in counts, weights and volumes, per location",
+    "Recipes and their costs, with every version kept",
+    "Deliveries received, invoices read from a photo",
+    "Counts, waste, batches and expiry dates",
+    "Reorder suggestions and the core reports",
+    "Staff roles, an audit trail, and your data exported any time",
+)
+# What each sales mode adds (PRICING_AND_PACKAGING §3).
+BY_MODE = {
+    "connected": (
+        "Square sales take their ingredients out of stock on their own",
+        "Refunds and voids handled; sales checked against Square daily",
+        "Connection health on the dashboard",
+    ),
+    "standalone": (
+        "Daily sales entered by hand or imported from a file",
+        "Missing days flagged; usage worked out between counts",
+    ),
+}
+INTERVALS = {"month": "month", "year": "year", "week": "week", "day": "day"}
+
+
+@dataclass(frozen=True)
+class PlanCard:
+    code: str
+    name: str
+    price: str | None  # None until the plan names a provider price
+    per: str
+    reach: str
+    features: tuple[str, ...]
+
+
+def card(plan: BillingPlan) -> PlanCard:
+    granted = plan.entitlement
+    modes = set(granted.allowed_modes or ())
+    shown = "connected" if "connected" in modes else "standalone"
+    interval = INTERVALS.get(plan.display_interval or "month", plan.display_interval or "month")
+    per_location = plan.billing_basis == "per_location"
+    limit = granted.max_locations
+    return PlanCard(
+        code=plan.code,
+        name=plan.name,
+        price=(
+            money(plan.display_amount_cents, plan.display_currency or "USD")
+            if plan.display_amount_cents is not None
+            else None
+        ),
+        per=f"per location a {interval}" if per_location else f"a {interval}",
+        reach=(
+            "As many locations as you connect"
+            if limit is None
+            else f"{limit} location{'' if limit == 1 else 's'}"
+        ),
+        features=BY_MODE[shown],
+    )
 
 
 @router.get("/", response_class=HTMLResponse)
-def landing(request: Request):
+def landing(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse(
-        request, "marketing/landing.html", {"plans": PLANS, "title": "Vontry"}
+        request,
+        "marketing/landing.html",
+        {"plans": [card(plan) for plan in public_plans(db)], "core": CORE, "title": "Vontry"},
     )
+
+
+def may_subscribe(request: Request, db: Session, user: User | None) -> bool:
+    """Whether the visitor is a signed-in member who may choose the plan. They pay from here: the
+    app's subscription and settings pages send them to this page (found in the T4.04 run)."""
+    if user is None:
+        return False
+    try:
+        org = require_org(request, user, db)
+    except HTTPException:
+        return False  # signed in, but no business to subscribe
+    return org.can("subscription.manage")
 
 
 @router.get("/pricing", response_class=HTMLResponse)
-def pricing(request: Request):
+def pricing(
+    request: Request, db: Session = Depends(get_db), user: User | None = Depends(current_user)
+):
     return templates.TemplateResponse(
-        request, "marketing/pricing.html", {"plans": PLANS, "title": "Pricing"}
+        request,
+        "marketing/pricing.html",
+        {
+            "plans": [card(plan) for plan in public_plans(db)],
+            "core": CORE,
+            "title": "Pricing",
+            "can_choose": may_subscribe(request, db, user),
+        },
     )
+
+
+@dataclass(frozen=True)
+class LegalTerms:
+    company: str
+    governing_law: str
+    venue: str
+    liability_months: int
+    updated: str
+
+
+# The business terms the owner set for the drafts (C-68, 2026-12-02); the wording is still for a
+# lawyer to review before the first paying customer (T4.12).
+LEGAL = LegalTerms(
+    company="Synchro Labs LLC",
+    governing_law="New York",
+    venue="New York County, New York",
+    liability_months=12,
+    updated="2 December 2026",
+)
 
 
 @router.get("/terms", response_class=HTMLResponse)
 def terms(request: Request):
+    settings = get_settings()
     return templates.TemplateResponse(
-        request, "marketing/terms.html", {"title": "Terms of Service"}
+        request,
+        "marketing/terms.html",
+        {
+            "title": "Terms of Service",
+            "trial_days": settings.trial_days,
+            "grace_days": settings.grace_days,
+            "retention_days": settings.retention_days,
+            "legal": LEGAL,
+        },
     )
 
 
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy(request: Request):
+    settings = get_settings()
     return templates.TemplateResponse(
-        request, "marketing/privacy.html", {"title": "Privacy Policy"}
+        request,
+        "marketing/privacy.html",
+        {
+            "title": "Privacy Policy",
+            "legal": LEGAL,
+            "window_days": settings.deletion_window_days,
+            "retention_days": settings.retention_days,
+            # C-48 and PD-63, as the photo sweep applies them.
+            "photo_days": KEEP_AFTER_RECEIVED.days,
+            "unreceived_photo_days": KEEP_UNRECEIVED.days,
+        },
     )
+
+
+@dataclass(frozen=True)
+class Subprocessor:
+    name: str
+    purpose: str
+    data: str
+    location: str
+    when: str
+
+
+# Every outside service that handles a customer's data (SAAS-D-06, T4.12). A new integration adds
+# its row here; tests/test_legal_pages.py holds the list to the services the code calls.
+SUBPROCESSORS = (
+    Subprocessor(
+        "Render",
+        "Hosting: the application, its database and its backups",
+        "Everything stored in Vontry",
+        "United States (Virginia)",
+        "Always",
+    ),
+    Subprocessor(
+        "Resend",
+        "Sending email: confirmations, invitations, sign-in help, alerts and reports",
+        "The recipient's email address and the message",
+        "United States",
+        "Always",
+    ),
+    Subprocessor(
+        "Sentry",
+        "Error reports, so we can fix what breaks",
+        "Technical details of the error, with personal data removed",
+        "United States",
+        "Always",
+    ),
+    Subprocessor(
+        "Stripe",
+        "Subscriptions and card payments",
+        "The billing email and the payment details entered at checkout; card numbers are held "
+        "by Stripe, never by Vontry",
+        "United States",
+        "When the business subscribes",
+    ),
+    Subprocessor(
+        "Anthropic",
+        "Reading the invoice and packaging photos you upload",
+        "The photo and what is read from it; not used to train models",
+        "United States",
+        "Only when a photo is uploaded to be read",
+    ),
+    Subprocessor(
+        "Square",
+        "Your point-of-sale system: Vontry reads its locations, catalog and orders",
+        "What your Square account holds about those",
+        "United States",
+        "Only if you connect Square",
+    ),
+    Subprocessor(
+        "Cloudflare",
+        "Our domain's DNS, and forwarding email sent to our support address",
+        "The messages you send to support",
+        "Global network",
+        "When you email support",
+    ),
+)
+
+
+@router.get("/subprocessors", response_class=HTMLResponse)
+def subprocessors(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "marketing/subprocessors.html",
+        {"title": "Sub-processors", "subprocessors": SUBPROCESSORS},
+    )
+
+
+@router.get("/support", response_class=HTMLResponse)
+def support(request: Request):
+    return templates.TemplateResponse(request, "marketing/support.html", {"title": "Support"})

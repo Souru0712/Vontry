@@ -62,7 +62,6 @@ def tenant(db):
     db.add(tenant)
     db.flush()
     owner = User(
-        tenant_id=tenant.id,
         email="owner@rosewood.test",
         password_hash=hash_password("a-good-password"),
         email_verified_at=datetime.now(UTC),

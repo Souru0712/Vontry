@@ -14,7 +14,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
-from app.models import Promotion, PromotionStatus, StockBatch, StockItem
+from app.models import ItemLocation, Promotion, PromotionStatus, StockBatch
 from app.orchestration.views import consumption, expiry_positions, velocity_map
 from app.transform.inventory import daily_velocity
 from app.transform.promotions import PromotionInput, Suggestion, effectiveness, suggest_all
@@ -30,7 +30,7 @@ class RunningPromotion:
     """A markdown in progress, with how sales have moved since it started."""
 
     promotion: Promotion
-    item: StockItem
+    item: ItemLocation
     velocity_during: Decimal | None
     lift: Decimal | None
     days_running: int
@@ -38,11 +38,11 @@ class RunningPromotion:
 
 def _open_decisions(db: Session, org: OrgContext, today: date) -> set[int]:
     """Items already spoken for: running, dismissed, or snoozed until later."""
-    spoken_for = set()
+    spoken_for: set[int] = set()
     for row in db.scalars(select_scoped(org, Promotion).where(Promotion.status.in_(DECIDED))):
         if row.status is PromotionStatus.SNOOZED and row.snooze_until and row.snooze_until <= today:
             continue  # the snooze has run out, so it can be suggested again
-        spoken_for.add(row.stock_item_id)
+        spoken_for.add(row.item_location_id)
     return spoken_for
 
 
@@ -107,9 +107,12 @@ def _record(
     today = today or datetime.now(UTC).date()
     item = suggestion.item
     batch = get_scoped(db, org, StockBatch, item.batch_id) if item.batch_id else None
+    stock = get_scoped(db, org, ItemLocation, item.stock_item_id)
+    if stock is None or stock.item_location_id is None:
+        raise ValueError(f"stock item {item.stock_item_id} has no location setting")
     promotion = Promotion(
         tenant_id=org.tenant_id,
-        stock_item_id=item.stock_item_id,
+        item_location_id=stock.item_location_id,
         stock_batch_id=item.batch_id,
         status=status,
         urgency=suggestion.urgency,
@@ -181,7 +184,7 @@ def snooze(
 
 def end(db: Session, org: OrgContext, promotion: Promotion, today: date | None = None) -> Promotion:
     """Close a markdown and record where the stock ended up, for the comparison afterwards."""
-    item = get_scoped(db, org, StockItem, promotion.stock_item_id)
+    item = get_scoped(db, org, ItemLocation, promotion.item_location_id)
     promotion.status = PromotionStatus.ENDED
     promotion.units_after_base = Decimal(item.qty_base or 0) if item else None
     promotion.ended_at = datetime.now(UTC)
@@ -208,7 +211,7 @@ def running(db: Session, org: OrgContext, today: date | None = None) -> list[Run
     )
     result = []
     for promotion in rows:
-        item = get_scoped(db, org, StockItem, promotion.stock_item_id)
+        item = get_scoped(db, org, ItemLocation, promotion.item_location_id)
         if item is None:
             continue
         start = promotion.starts_on or today

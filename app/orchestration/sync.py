@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext, select_scoped
 from app.config import get_settings
 from app.connections import active_connection, credentials
-from app.models import Location, ProviderConnection, StockItem, SyncRun, SyncStatus, TrackMode
+from app.models import ItemLocation, Location, ProviderConnection, SyncRun, SyncStatus, TrackMode
 from app.pos_catalog import refresh_catalog
 from app.providers.base import AdapterError
 from app.providers.square.client import SquareClient, adjustment_change, physical_count_change
@@ -91,7 +91,7 @@ def push_counts_to_square(db: Session, org: OrgContext, stock_item_ids: list[int
     items = [
         item
         for item in db.scalars(
-            select_scoped(org, StockItem).where(StockItem.id.in_(stock_item_ids))
+            select_scoped(org, ItemLocation).where(ItemLocation.id.in_(stock_item_ids))
         )
         if item.provider_variation_id and item.track_mode == TrackMode.PROVIDER
     ]
@@ -114,8 +114,6 @@ def push_counts_to_square(db: Session, org: OrgContext, stock_item_ids: list[int
     with SquareClient(token) as client:
         client.apply_inventory_changes(changes, str(uuid.uuid4()))
 
-    for item in items:
-        item.last_synced_at = occurred_at
     db.flush()
     log.info("pushed %s corrected counts to square for tenant %s", len(changes), org.tenant_id)
     return len(changes)
@@ -148,8 +146,10 @@ def push_adjustments_to_square(
         location_id: square_id for location_id, (square_id, _) in _square_locations(db, org).items()
     }
     occurred_at = datetime.now(UTC)
-    pushing: list[tuple[StockItem, dict]] = []
-    for item in db.scalars(select_scoped(org, StockItem).where(StockItem.id.in_(list(wanted)))):
+    pushing: list[tuple[ItemLocation, dict]] = []
+    for item in db.scalars(
+        select_scoped(org, ItemLocation).where(ItemLocation.id.in_(list(wanted)))
+    ):
         if item.track_mode is not TrackMode.PROVIDER or not item.provider_variation_id:
             continue
         if item.location_id not in locations:
@@ -176,15 +176,13 @@ def push_adjustments_to_square(
             [change for _item, change in pushing], idempotency_key or str(uuid.uuid4())
         )
 
-    for item, _change in pushing:
-        item.last_synced_at = occurred_at
     db.flush()
     log.info("adjusted square stock for %s items of tenant %s", len(pushing), org.tenant_id)
     return len(pushing)
 
 
 def adjust_stock_in_square(
-    db: Session, org: OrgContext, item: StockItem, delta_base: Decimal
+    db: Session, org: OrgContext, item: ItemLocation, delta_base: Decimal
 ) -> bool:
     """Add a delta for one item. Returns False when Square does not own that item's count."""
     return push_adjustments_to_square(db, org, {item.id: delta_base}) > 0

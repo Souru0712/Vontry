@@ -6,7 +6,7 @@
 <p class="lede">
   {% if impact.after is none %}{{ item.name }} has no cost at {{ impact.location.name }} yet, so the recipes below leave it out.
   {% elif impact.before is none %}Its first cost at {{ impact.location.name }} is {{ impact.after|unit_cost(item.display_unit, currency) }}.
-  {% else %}At {{ impact.location.name }} its cost went from {{ impact.before|unit_cost(item.display_unit, currency) }} to <strong>{{ impact.after|unit_cost(item.display_unit, currency) }}</strong>{% if impact.changed_at %} on {{ impact.changed_at.strftime("%d %b %Y") }}{% endif %}.{% endif %}
+  {% else %}At {{ impact.location.name }} its cost went from {{ impact.before|unit_cost(item.display_unit, currency) }} to <strong>{{ impact.after|unit_cost(item.display_unit, currency) }}</strong>{% if impact.changed_at %} on {{ impact.changed_at|local("%d %b %Y") }}{% endif %}.{% endif %}
   Costs and margins are estimated at today's costs.
 </p>
 {% if places|length > 1 %}<p class="small">{% for p in places %}{% if p.id == impact.location.id %}<strong>{{ p.name }}</strong>{% else %}<a href="?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endif %}

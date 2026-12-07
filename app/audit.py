@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext
@@ -31,6 +31,8 @@ CATEGORIES = {
     "mapping": "POS mappings",
     "billing": "Plan and billing",
     "exception": "Exceptions",
+    "data": "Data exports",
+    "support": "Vontry support",
 }
 PAGE = 100
 
@@ -54,6 +56,7 @@ def record_audit(
     after: dict | None = None,
     ip: str | None = None,
     actor_user_id: int | None = None,
+    actor_kind: str | None = None,
 ) -> AuditEvent:
     """Add one event to org's history, by org's member unless actor_user_id says otherwise
     (no member at all means the product did it: a webhook or a scheduled job)."""
@@ -63,7 +66,8 @@ def record_audit(
     event = AuditEvent(
         tenant_id=org.tenant_id,
         location_id=location_id,
-        actor_kind="user" if actor is not None else "system",
+        # "support" names Vontry support acting inside the business (T4.07, SAAS-T-10).
+        actor_kind=actor_kind or ("user" if actor is not None else "system"),
         actor_user_id=actor,
         action=action,
         subject_type=subject_type,
@@ -88,7 +92,8 @@ def history(
 ) -> list[tuple[AuditEvent, str | None]]:
     """The newest events org may see, with each actor's email, filtered; a page at a time."""
     query = (
-        select(AuditEvent, User.email)
+        # An erased account (C-78) is named by no address: the page says "A former member".
+        select(AuditEvent, case((User.is_active.is_(True), User.email), else_=None))
         .outerjoin(User, User.id == AuditEvent.actor_user_id)
         .where(*scope_filter(org, AuditEvent))
     )

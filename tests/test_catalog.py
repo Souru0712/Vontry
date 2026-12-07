@@ -18,7 +18,6 @@ from app.models import (
     ItemLocation,
     Location,
     Membership,
-    StockItem,
     User,
 )
 from app.security import hash_password
@@ -47,7 +46,6 @@ def harbor(db, tenant):
 
 def person(db, tenant, role: str) -> TestClient:
     user = User(
-        tenant_id=tenant.id,
         email=f"{role}@rosewood.test",
         password_hash=hash_password(PASSWORD),
     )
@@ -71,13 +69,13 @@ def the_item(name: str) -> InventoryItem:
         return db.scalars(select(InventoryItem).where(InventoryItem.name == name)).one()
 
 
-def stock_of(item_id: int) -> list[StockItem]:
+def stock_of(item_id: int) -> list[ItemLocation]:
     with SessionLocal() as db:
         return list(
             db.scalars(
-                select(StockItem)
-                .where(StockItem.inventory_item_id == item_id)
-                .order_by(StockItem.location_id)
+                select(ItemLocation)
+                .where(ItemLocation.inventory_item_id == item_id)
+                .order_by(ItemLocation.location_id)
             )
         )
 
@@ -203,7 +201,7 @@ def test_a_deactivated_item_keeps_its_history_and_leaves_pick_lists(owner, locat
     assert "Oat milk" not in owner.get("/app").text  # the stock list
     assert "Oat milk" not in owner.get("/app/expiring").text  # its item picker
     with SessionLocal() as db:
-        assert db.get(StockItem, stock.id).qty_base == Decimal("4000")
+        assert db.get(ItemLocation, stock.id).qty_base == Decimal("4000")
         assert db.scalars(
             select(InventoryMovement).where(
                 InventoryMovement.location_id == stock.location_id,

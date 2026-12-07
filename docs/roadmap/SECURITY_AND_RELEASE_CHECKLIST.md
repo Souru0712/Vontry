@@ -12,7 +12,7 @@ delivers it. Baseline: [NON_FUNCTIONAL_REQUIREMENTS](../product/NON_FUNCTIONAL_R
 | S-01 | Tenant isolation verified | Generated isolation suite: 100 % of id and file routes return 404/403 cross-tenant (AC-SAAS-01) | T1.02, T1.03 | S8 |
 | S-02 | Authorization enforced | Every route declares a permission (static test); permission matrix passes (AC-STF-02); location scope enforced (AC-STF-08) | T1.06 | — |
 | S-03 | Authentication hardened | Throttling (AC-SAAS-03), verification gates (AC-SAAS-02), single-use expiring reset (AC-SAAS-04), revocable sessions (AC-STF-04), CSRF on every state-changing form, POST logout, optional TOTP | T1.07–T1.11 | S1, S2, S4, S5 |
-| S-04 | Secrets protected | No secret in the repository (secret scan in CI); production secrets only in host environment; separate test/live keys; rotation procedure written | T0.03, T0.09, T4.09 | S13 |
+| S-04 | Secrets protected | No secret in the repository (GitHub secret scanning and push protection, C-74); production secrets only in host environment; separate test/live keys; rotation procedure written ([RUNBOOKS](../RUNBOOKS.md) §2; key ring, C-75) | T0.03, T0.09, T4.09, T4.17 | S13 |
 | S-05 | POS credentials secured | Tokens Fernet-encrypted with a key outside the DB; product-only scopes; revoked on disconnect and deletion; one active connection per merchant + location (AC-POS-11) | T3.02 | S6, S7 |
 | S-06 | Webhooks validated | Square raw-body HMAC and Stripe signature verified; invalid signature rejected with no side effect (AC-POS-10); replay de-duplicated by event id | T3.06, existing billing | — |
 | S-07 | Sensitive data not in logs | Log-capture test: no bodies, cookies, tokens, passwords or emails in logs; Sentry scrubbing test (existing) | T0.10 | — |
@@ -23,9 +23,9 @@ delivers it. Baseline: [NON_FUNCTIONAL_REQUIREMENTS](../product/NON_FUNCTIONAL_R
 | S-12 | AI cost abuse prevented | Extraction only for verified users; per-tenant daily cap (AC-RCV-10) | T1.08, T2.11 | S9 |
 | S-13 | Billing security | No card data handled; entitlements change only from verified billing events or audited admin action | T4.01, T4.02 | — |
 | S-14 | Support access controlled | Separate admin auth with MFA; time-boxed, reasoned, audited impersonation visible to the tenant | T4.07 | — |
-| S-15 | Least privilege | App DB role cannot UPDATE/DELETE ledger tables (once roles are split); OAuth scopes minimal | T1.16, T3.02 | — |
+| S-15 | Least privilege | Migrations and the app on separate DB roles at launch; the app role cannot UPDATE/DELETE ledger tables after launch (C-77); OAuth scopes minimal | T1.16, T3.02 | — |
 | S-16 | Transport | HTTPS only; HSTS; no plaintext endpoints (startup guard exists) | T0.09, T4.09 | — |
-| S-17 | Rate limiting | Login, reset, invite, upload, extraction, export and webhook endpoints limited per IP and per account/org | T1.09, T2.11, T4.05 | — |
+| S-17 | Rate limiting | Login, reset, invite, upload, extraction, export and webhook endpoints limited per IP and per account/org; webhooks at the host's edge (C-76) | T1.09, T2.11, T4.05 | — |
 | S-18 | Data deletion works | Deletion leaves no tenant rows or files (Postgres test, AC-ADM-05) | T4.06 | — |
 
 ## 2. Release readiness (G-R1 — NFR §8 production readiness standard)
@@ -63,7 +63,7 @@ delivers it. Baseline: [NON_FUNCTIONAL_REQUIREMENTS](../product/NON_FUNCTIONAL_R
 
 | Requirement | Pass condition | Task |
 |---|---|---|
-| Runbooks | Written procedures for: restore from backup, rotate a secret, revoke a POS connection, re-run a failed job, respond to `balance_drift`, handle a data-deletion request | T4.07, T4.09, T4.10 |
+| Runbooks ([RUNBOOKS](../RUNBOOKS.md)) | Written procedures for: restore from backup, rotate a secret, revoke a POS connection, re-run a failed job, respond to `balance_drift`, handle a data-deletion request | T4.07, T4.09, T4.10 |
 | Support recovery | Founder console can find a tenant, see sync and job health and re-run jobs without database access | T4.07 |
 | Incident alerts | Thresholds per OBS-06 (sync failure > 2 h, dead letters > 0, drift > 0, error spike, backup failure) | T4.10 |
 | Customer communication | Status/support contact published; in-app banner for degraded integrations (CMD-FR-08) | T3.09, T4.12 |

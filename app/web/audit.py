@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.access import OrgContext, select_scoped, team
+from app.access import OrgContext, member_names, select_scoped
 from app.audit import CATEGORIES, PAGE, history
 from app.db import get_db
 from app.models import Location, Tenant
@@ -28,7 +28,7 @@ def audit_page(
     tenant: Tenant = Depends(require_tenant),
     org: OrgContext = Depends(require_permission("audit.view")),
 ):
-    people = {user.id: user.email for _membership, user in team(db, org)}
+    people = member_names(db, org)
     if person is not None and person not in people:
         raise HTTPException(status_code=404, detail="person not found")
     try:

@@ -8,6 +8,17 @@ from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, Settings
 
 DEPLOYED_ENVS = {"staging", "production"}
 PLACEHOLDER_SECRET_KEYS = {"dev-insecure-secret-change-me", "change-me-openssl-rand-hex-32"}
+STORAGE_BACKENDS = ("database", "local", "s3")
+
+
+def _is_fernet_key(key: str) -> bool:
+    from cryptography.fernet import Fernet
+
+    try:
+        Fernet(key.encode())
+    except ValueError:
+        return False
+    return True
 
 
 class Settings(BaseSettings):
@@ -45,17 +56,23 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = "Vontry <alerts@localhost>"
+    # One sender per kind of email (app/notify/email.py SENDERS); blank falls back to smtp_from.
+    smtp_from_account: str = ""
+    smtp_from_alerts: str = ""
+    smtp_from_reports: str = ""
     support_email: str = "support@localhost"
+    # The `whsec_...` signing secret of the Resend webhook that reports bounces and complaints
+    # (ADR-0088). Blank refuses every call to /webhooks/resend.
+    resend_webhook_secret: str = ""
 
     anthropic_api_key: str = ""
     extractor_model: str = "claude-opus-5"
     # SEC-13: uploads are at most 15 MB.
     max_upload_mb: int = 15
-    # RCV-FR-14, S9: invoice photos read per business in any 24 hours; beyond it, by hand.
-    extraction_daily_cap: int = 40
 
-    # Where invoice photos live. "local" is a directory, which must be a persistent volume when
-    # deployed; "s3" is any S3-compatible bucket (AWS, R2, Backblaze, Spaces, MinIO).
+    # Where kept files (invoice photos, imports, exports) live. "database" is the application's
+    # Postgres, seen by every process (ADR-0024; Render); "local" is a directory, which deployed
+    # must be one volume shared by web and scheduler; "s3" is any S3-compatible bucket.
     storage_backend: str = "local"
     upload_dir: str = "var/uploads"
     s3_bucket: str = ""
@@ -70,8 +87,6 @@ class Settings(BaseSettings):
 
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
-    stripe_price_starter: str = ""
-    stripe_price_pro: str = ""
 
     sync_interval_minutes: int = 60
     # How often each connected business's orders are read (T3.05; webhooks arrive with T3.06).
@@ -83,6 +98,17 @@ class Settings(BaseSettings):
     # How often the scheduler process's worker looks for due background jobs.
     job_poll_seconds: int = 5
     alert_cooldown_hours: int = 24
+    # The subscription lifecycle (C-44, T4.03): a trial of this many days without a card, and
+    # this many days of full access after a payment fails, before read-only.
+    trial_days: int = 30
+    grace_days: int = 7
+    # Retention after lapsing (C-44, PD-07): read-only this many days, then deleted after the
+    # same cancellable window an Owner's own request gets (SAAS-D-03, SAAS-D-04).
+    retention_days: int = 90
+    deletion_window_days: int = 7
+    # Founders (T4.07): comma-separated emails that may open the founder console, each
+    # with two-step sign-in. Empty: no console at all.
+    founder_emails: str = ""
     expiry_horizon_days: int = 30
 
     @classmethod
@@ -155,17 +181,23 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL points at SQLite, which a redeploy would wipe")
         if self.secret_key in PLACEHOLDER_SECRET_KEYS or len(self.secret_key) < 32:
             problems.append("SECRET_KEY is a placeholder or shorter than 32 characters")
-        if not self.encryption_key:
+        keys = [key.strip() for key in self.encryption_key.split(",") if key.strip()]
+        if not keys:
             problems.append(
                 "ENCRYPTION_KEY is not set, so Square tokens and two-step sign-in secrets "
                 "cannot be stored"
             )
+        elif not all(_is_fernet_key(key) for key in keys):
+            problems.append("ENCRYPTION_KEY holds a value that is not a Fernet key")
         if self.app_env == "production" and not self.app_base_url.startswith("https://"):
             problems.append(
                 "APP_BASE_URL must be https in production, or session cookies travel in clear"
             )
-        if self.storage_backend not in ("local", "s3"):
-            problems.append(f"STORAGE_BACKEND {self.storage_backend!r} is neither local nor s3")
+        if self.storage_backend not in STORAGE_BACKENDS:
+            problems.append(
+                f"STORAGE_BACKEND {self.storage_backend!r} is not one of "
+                + ", ".join(STORAGE_BACKENDS)
+            )
         if self.storage_backend == "s3" and not self.s3_bucket:
             problems.append("STORAGE_BACKEND is s3 but S3_BUCKET is not set")
         return problems

@@ -7,21 +7,26 @@ is applied by app/orchestration/stripe_events.py.
 
 from __future__ import annotations
 
+import json
 import logging
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext
+from app.billing import fit_reason, invoices_read_today, quantity_for, use_of
 from app.config import get_settings
 from app.db import get_db
-from app.entitlements import PLAN_IDS
-from app.models import Tenant, User
-from app.orchestration.stripe_events import handle_event, price_for_plan
+from app.entitlements import entitlements, state
+from app.models import SubscriptionStatus, Tenant, User
+from app.orchestration.stripe_events import handle_event
+from app.plans import plan_of, sellable
 from app.security import require_permission, require_tenant, require_user
+from app.transform.billing import MODE_WORDS
 from app.web.inputs import raw_body
-from app.web.templating import templates
+from app.web.templating import money, templates
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -37,6 +42,54 @@ def _stripe():
     return stripe
 
 
+UNREACHABLE = "Stripe could not be reached just now. Try again in a minute."
+
+
+def _session(stripe, resource, **params):
+    """A Stripe checkout or portal session; when Stripe is unreachable or refuses, a clear 503
+    rather than an error page (found in the T4.04 run, offline)."""
+    try:
+        return resource.create(**params)
+    except stripe.StripeError as exc:
+        log.warning("stripe session not created: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail=UNREACHABLE) from exc
+
+
+@router.get("/app/subscription", response_class=HTMLResponse)
+def subscription_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(require_tenant),
+    org: OrgContext = Depends(require_permission("subscription.view")),
+):
+    """What the plan includes, its limits and what the business uses of them (ADM-FR-15, T4.08)."""
+    plan = plan_of(tenant)
+    subscribed = bool(tenant.stripe_subscription_id)
+    return templates.TemplateResponse(
+        request,
+        "app/subscription.html",
+        {
+            "title": "Your plan",
+            "tenant": tenant,
+            "account": state(tenant),
+            "plan": plan,
+            "granted": entitlements(tenant),
+            "use": use_of(db, org),
+            "subscribed": subscribed,
+            # What Stripe bills now, or what it would bill on subscribing (SAAS-B-18).
+            "billed": tenant.billed_quantity if subscribed else quantity_for(db, org, plan),
+            "price": (
+                money(plan.display_amount_cents, plan.display_currency or "USD")
+                if plan.display_amount_cents is not None
+                else None
+            ),
+            "read_today": invoices_read_today(db, org),
+            "mode_words": MODE_WORDS,
+            "billing_configured": bool(get_settings().stripe_secret_key),
+        },
+    )
+
+
 @router.post("/billing/checkout")
 def checkout(
     plan: str = Form(...),
@@ -48,23 +101,42 @@ def checkout(
     """Start a Stripe checkout for this account. Signing up comes first, so there is an account
     to attach the subscription to and nobody types their details twice."""
     settings = get_settings()
-    if plan not in PLAN_IDS:
+    chosen = sellable(db, plan)
+    if chosen is None:
         raise HTTPException(status_code=400, detail=f"unknown plan {plan!r}")
-    price_id = price_for_plan(plan)
+    # A plan that does not cover the business's sales modes or locations is not sold to it.
+    reason = fit_reason(db, org, chosen)
+    if reason:
+        raise HTTPException(status_code=400, detail=reason)
+    # The plan names its provider price; the price itself lives at the provider (E-01).
+    price_id = chosen.provider_price_ref
     if not price_id:
         raise HTTPException(status_code=503, detail=f"no Stripe price configured for {plan}")
 
     stripe = _stripe()
-    session = stripe.checkout.Session.create(
+    subscription_data: dict = {"metadata": {"tenant_id": str(tenant.id), "plan": plan}}
+    # Paying during the trial keeps its remaining days (C-44): Stripe starts billing at its end.
+    # Stripe takes a trial end only 48 hours or more ahead; a trial nearly over is billed now.
+    ends = tenant.trial_ends_at
+    if (
+        tenant.subscription_status is SubscriptionStatus.TRIALING
+        and ends is not None
+        and ends - datetime.now(UTC) >= timedelta(hours=48)
+    ):
+        subscription_data["trial_end"] = int(ends.timestamp())
+    session = _session(
+        stripe,
+        stripe.checkout.Session,
         mode="subscription",
-        line_items=[{"price": price_id, "quantity": 1}],
+        # Per location: the POS-connected locations; per business: one (SAAS-B-18).
+        line_items=[{"price": price_id, "quantity": quantity_for(db, org, chosen)}],
         customer=tenant.stripe_customer_id or None,
         customer_email=None if tenant.stripe_customer_id else user.email,
         client_reference_id=str(tenant.id),
         success_url=f"{settings.app_base_url}/billing/success?session_id={{CHECKOUT_SESSION_ID}}",
         cancel_url=f"{settings.app_base_url}/pricing",
         metadata={"tenant_id": str(tenant.id), "plan": plan},
-        subscription_data={"metadata": {"tenant_id": str(tenant.id), "plan": plan}},
+        subscription_data=subscription_data,
     )
     log.info("tenant %s started checkout for %s", tenant.id, plan)
     return RedirectResponse(session.url, status_code=303)
@@ -95,7 +167,9 @@ def portal(
         return RedirectResponse("/pricing", status_code=303)
 
     stripe = _stripe()
-    session = stripe.billing_portal.Session.create(
+    session = _session(
+        stripe,
+        stripe.billing_portal.Session,
         customer=tenant.stripe_customer_id,
         return_url=f"{settings.app_base_url}/app/settings",
     )
@@ -117,6 +191,9 @@ def webhook(request: Request, payload: bytes = Depends(raw_body), db: Session = 
         log.warning("rejected stripe webhook: %s", exc)
         raise HTTPException(status_code=400, detail="invalid signature") from exc
 
-    result = handle_event(db, dict(event))
+    # The signature is checked above; the payload itself is read as plain JSON, since
+    # stripe-python 15+ event objects are not dicts (found in the T4.04 run).
+    del event
+    result = handle_event(db, json.loads(payload))
     db.commit()
     return {"received": True, **result}

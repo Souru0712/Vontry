@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.access import OrgContext
-from app.db import SessionLocal, engine, is_postgres
+from app.db import SessionLocal, is_postgres
 from app.extract.invoice import StubExtractor
 from app.items import NewItem, create_item, stock_at
 from app.ledger.posting import balance, movements_total, post_count, post_transaction
@@ -28,10 +28,9 @@ from app.models import (
     InventoryEvent,
     InventoryMovement,
     InventoryTransaction,
+    ItemLocation,
     Location,
     SoldItem,
-    StockBalance,
-    StockItem,
     TrackMode,
 )
 from app.orchestration import views
@@ -76,7 +75,7 @@ postgres_only = pytest.mark.skipif(
 
 
 def stock(db, location, slug="cups", qty="10", dimension=Dimension.COUNT, unit="each", **extra):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=slug,
@@ -101,7 +100,7 @@ def recorded(db, item) -> tuple[Decimal, Decimal, Decimal]:
     """What the screens show, the balance, and the sum of the movements: always equal."""
     db.expire_all()
     org = OrgContext.system(item.tenant_id)
-    row = db.get(StockItem, item.id)
+    row = db.get(ItemLocation, item.id)
     return D(row.qty_base), balance(db, org, *pair(row)), movements_total(db, org, *pair(row))
 
 
@@ -162,7 +161,7 @@ def test_nothing_outside_the_posting_service_assigns_a_quantity():
                         found.append(f"{where}:{node.lineno} {ast.unparse(target)} =")
             if isinstance(node, ast.Call):
                 name = _callee(node)
-                if name in {"StockItem", "StockBalance", "values", "update_scoped"} and any(
+                if name in {"ItemLocation", "StockBalance", "values", "update_scoped"} and any(
                     keyword.arg == "qty_base" for keyword in node.keywords
                 ):
                     found.append(f"{where}:{node.lineno} {name}(qty_base=...)")
@@ -329,7 +328,7 @@ def test_a_count_that_matches_the_record_posts_nothing(owner, db, location):
     assert kinds(db) == ["opening"]
     assert "as recorded. Nothing to post." in page.text
     db.expire_all()
-    assert db.get(StockItem, cups.id).last_counted_at is not None  # it was still counted
+    assert db.get(ItemLocation, cups.id).last_counted_at is not None  # it was still counted
 
 
 def test_a_scanned_count_posts_and_shows_the_variance(owner, db, location):
@@ -422,7 +421,7 @@ def test_a_new_item_opens_with_its_quantity_through_the_ledger(db, tenant, locat
         ),
     )
     db.commit()
-    row = db.scalars(select(StockItem).where(StockItem.inventory_item_id == item.id)).one()
+    row = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == item.id)).one()
     assert recorded(db, row) == (D(6000), D(6000), D(6000))
     opening = db.scalars(select(InventoryTransaction)).one()
     assert (opening.kind, opening.idempotency_key) == (
@@ -456,39 +455,3 @@ def load_catch_up():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.catch_up
-
-
-def test_the_catch_up_posts_what_old_writers_changed_and_opens_what_they_added(db, location):
-    moved = stock(db, location, "cups", "10")
-    still = stock(db, location, "lids", "4")
-    # What the old writers did between the opening balances and T1.18, by hand:
-    moved.qty_base = D("13.5")
-    added = StockItem(
-        tenant_id=location.tenant_id,
-        location_id=location.id,
-        slug="straws",
-        name="Straws",
-        dimension=Dimension.COUNT,
-        stock_unit="each",
-        track_mode=TrackMode.MANUAL,
-        qty_base=D(40),
-    )
-    db.add(added)
-    db.commit()
-
-    with engine.begin() as connection:
-        assert load_catch_up()(connection) == 2
-    with engine.begin() as connection:
-        assert load_catch_up()(connection) == 0  # again: nothing more
-
-    for item in (moved, still, added):
-        shown, held, total = recorded(db, item)
-        assert shown == held == total
-    caught = {
-        t.kind: t.movements[0].qty_base
-        for t in db.scalars(
-            select(InventoryTransaction).where(InventoryTransaction.source_type == "migration")
-        )
-    }
-    assert caught == {"adjustment": D("3.5"), "opening": D(40)}
-    assert db.scalars(select(StockBalance)).all().__len__() == 3

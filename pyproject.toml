@@ -1,7 +1,7 @@
 [project]
 name = "stockpulse"
 version = "0.1.0"
-description = "Automated inventory intelligence for small businesses on Square"
+description = "Vontry: inventory and operations for independent food-service businesses"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
@@ -30,7 +30,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "axe-playwright-python==0.1.8",
     "mypy>=2.4.1",
+    "playwright>=1.65",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "ruff>=0.17.4",
@@ -44,6 +46,9 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# The browser check needs Playwright's Chromium and runs in its own CI job (C-64).
+markers = ["browser: needs Playwright's Chromium; run with `pytest -m browser`"]
+addopts = "-m 'not browser'"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -86,7 +91,7 @@ extend-immutable-calls = [
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app", "scripts"]
+files = ["app", "scripts", "load"]
 # Gradual typing (ID-04): mypy's defaults here, strict for the modules in the next section.
 warn_unused_ignores = true
 warn_redundant_casts = true

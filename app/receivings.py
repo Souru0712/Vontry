@@ -13,6 +13,7 @@ and posting a new line that names it (RCV-FR-12, AC-RCV-08).
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -32,7 +33,6 @@ from app.models import (
     Location,
     Receiving,
     ReceivingLine,
-    StockItem,
     Supplier,
     SupplierItem,
 )
@@ -42,6 +42,7 @@ from app.transform.items import ItemRuleError
 from app.transform.ledger import Line, places
 from app.transform.receivings import Discrepancies, ReceivingRuleError, check_quantities
 from app.transform.suppliers import price_change
+from app.units import UNITS, from_base
 
 SOURCE = "receiving_line"
 EDIT_COSTS = "receiving.edit_costs"
@@ -75,6 +76,7 @@ def start_receiving(
     location_id: int,
     supplier_id: int | None = None,
     note: str = "",
+    now: datetime | None = None,
 ) -> Receiving:
     """A draft delivery to add lines to (RCV-FR-01, -08)."""
     place = get_scoped(db, org, Location, location_id)
@@ -88,6 +90,7 @@ def start_receiving(
         supplier_id=supplier_id,
         note=note.strip()[:300] or None,
         created_by_user_id=org.user_id,
+        created_at=now or datetime.now(UTC),
     )
     db.add(row)
     db.flush()
@@ -197,9 +200,9 @@ def _post_line(
 ) -> None:
     """One accepted line into stock, its price into costs (RCV-FR-09, -11)."""
     stock = db.scalars(
-        select_scoped(org, StockItem).where(
-            StockItem.location_id == receiving.location_id,
-            StockItem.inventory_item_id == line.inventory_item_id,
+        select_scoped(org, ItemLocation).where(
+            ItemLocation.location_id == receiving.location_id,
+            ItemLocation.inventory_item_id == line.inventory_item_id,
         )
     ).first()
     stocked = db.scalars(
@@ -399,18 +402,35 @@ def _base_of(db: Session, org: OrgContext, line: ReceivingLine, qty: Decimal) ->
 # --- invoices (T2.11-b) ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class InvoiceLine:
+    """One reviewed line of an applied invoice, in its item's base unit (T4.18): what the invoice
+    said, what arrived and what was kept, and what one base unit cost."""
+
+    document_line: DocumentLine
+    stock: ItemLocation
+    invoiced: Decimal
+    arrived: Decimal
+    accepted: Decimal
+    reject_reason: str
+    cost: Decimal | None
+    cost_changed: bool
+
+
 def record_invoice(
     db: Session,
     org: OrgContext,
     document: Document,
-    received: list[tuple[DocumentLine, StockItem, Decimal, Decimal | None, bool]],
+    received: list[InvoiceLine],
     transaction_id: int | None,
     *,
     now: datetime,
 ) -> Receiving:
     """The receiving record of an applied invoice, linked to the receipt it posted: its supplier,
-    a line per applied line, each price checked against the supplier item (RCV-FR-06), and a cost
-    changed by someone without cost rights flagged (T2.11-b). Writes no movement."""
+    a line per applied line with what was invoiced, arrived and accepted, anything short, over or
+    turned away raised as a discrepancy (RCV-FR-07, AC-RCV-06), each price checked against the
+    supplier item (RCV-FR-06), and a cost changed by someone without cost rights flagged
+    (T2.11-b). Writes no movement."""
     name = (document.supplier or "").strip().casefold()
     supplier = next(
         (s for s in db.scalars(select_scoped(org, Supplier)) if s.name.casefold() == name),
@@ -429,9 +449,21 @@ def record_invoice(
     db.add(receiving)
     db.flush()
     issues = []
-    for doc_line, stock, qty, cost, cost_changed in received:
+    for entry in received:
+        stock, cost = entry.stock, entry.cost
         if stock.inventory_item_id is None:
             continue
+        unit = stock.stock_unit
+        found = check_quantities(
+            _shown(entry.invoiced, unit),
+            _shown(entry.arrived, unit),
+            _shown(entry.accepted, unit),
+            entry.reject_reason or "rejected",
+        )
+        for part in found.describe(UNITS[unit].label):
+            rejected = part.startswith("rejected") and entry.reject_reason
+            why = f" ({entry.reject_reason})" if rejected else ""
+            issues.append(f"{stock.name}: {part}{why}")
         flagged = False
         if supplier is not None and cost:
             supplier_item = db.scalars(
@@ -445,7 +477,7 @@ def record_invoice(
                 change = price_change(supplier_item.last_price_cents, per_unit)
                 flagged = bool(change and change.notable)
                 record_price(db, org, supplier_item.id, per_unit, at=now)
-        if cost_changed and not org.can(EDIT_COSTS):
+        if entry.cost_changed and not org.can(EDIT_COSTS):
             flagged = True
             issues.append(f"{stock.name}: cost entered without cost rights")
         elif flagged:
@@ -455,16 +487,18 @@ def record_invoice(
                 tenant_id=org.tenant_id,
                 receiving_id=receiving.id,
                 inventory_item_id=stock.inventory_item_id,
-                description=doc_line.parsed_name[:300] or None,
-                invoiced_qty=qty,
-                arrived_qty=qty,
-                accepted_qty=qty,
+                description=entry.document_line.parsed_name[:300] or None,
+                invoiced_qty=entry.invoiced,
+                arrived_qty=entry.arrived,
+                accepted_qty=entry.accepted,
                 unit="",
-                qty_base=qty,
-                expires_on=doc_line.expires_on,
+                qty_base=entry.accepted,
+                expires_on=entry.document_line.expires_on,
+                reject_reason=entry.reject_reason[:200] or None,
                 price_flag=flagged,
                 status="posted",
-                transaction_id=transaction_id,
+                # A line kept none of its delivery: it posted nothing.
+                transaction_id=transaction_id if entry.accepted > 0 else None,
             )
         )
     if issues:
@@ -482,3 +516,8 @@ def record_invoice(
         )
     db.flush()
     return receiving
+
+
+def _shown(qty_base: Decimal, unit: str) -> Decimal:
+    """A base quantity as the item is counted, rounded as a person would say it."""
+    return from_base(qty_base, unit).quantize(Decimal("0.001"))

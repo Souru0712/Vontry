@@ -13,11 +13,11 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.access.system import user_by_email
+from app.access.system import memberships_of, user_by_email
 from app.config import get_settings
 from app.db import get_db
 from app.models import User
-from app.notify.email import render_pair, send_email
+from app.notify.email import render_pair, send_email, send_platform_email
 from app.security import (
     issue_token,
     login_user,
@@ -54,7 +54,12 @@ def send_link(db: Session, user: User, purpose: str) -> bool:
     token = issue_token(db, user, purpose)
     link = f"{get_settings().app_base_url.rstrip('/')}{PAGES[purpose]}?token={token}"
     html, text = render_pair(f"email/{purpose}", link=link, email=user.email)
-    return send_email(db, user.tenant_id, user.email, SUBJECTS[purpose], html, purpose, text)
+    # Logged against the person's first business; someone with none left gets it unlogged.
+    businesses = memberships_of(db, user.id)
+    if not businesses:
+        return send_platform_email(user.email, SUBJECTS[purpose], html, purpose, text)
+    tenant_id = businesses[0][0].tenant_id
+    return send_email(db, tenant_id, user.email, SUBJECTS[purpose], html, purpose, text)
 
 
 # --- confirming the address ---------------------------------------------------------------------

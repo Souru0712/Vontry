@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import InventoryItem, InventoryMovement, ItemPackage, StockItem
+from app.models import InventoryItem, InventoryMovement, ItemLocation, ItemPackage
 from app.transform.conversions import (
     Conversion,
     ConversionMissing,
@@ -112,9 +112,11 @@ def new_item(client, name: str, unit: str, location_id: int, **extra) -> int:
         return db.scalars(select(InventoryItem.id).where(InventoryItem.name == name)).one()
 
 
-def stock_row(item_id: int) -> StockItem:
+def stock_row(item_id: int) -> ItemLocation:
     with SessionLocal() as db:
-        return db.scalars(select(StockItem).where(StockItem.inventory_item_id == item_id)).one()
+        return db.scalars(
+            select(ItemLocation).where(ItemLocation.inventory_item_id == item_id)
+        ).one()
 
 
 def last_count() -> Decimal:
@@ -125,12 +127,16 @@ def last_count() -> Decimal:
             .where(InventoryMovement.movement_type == "count_variance")
             .order_by(InventoryMovement.id.desc())
         ).first()
-        return db.scalars(
-            select(StockItem.qty_base).where(
-                StockItem.location_id == movement.location_id,
-                StockItem.inventory_item_id == movement.inventory_item_id,
+        return (
+            db.scalars(
+                select(ItemLocation).where(
+                    ItemLocation.location_id == movement.location_id,
+                    ItemLocation.inventory_item_id == movement.inventory_item_id,
+                )
             )
-        ).one()
+            .one()
+            .qty_base
+        )
 
 
 def test_a_count_can_be_entered_in_any_unit_or_package(owner, location):

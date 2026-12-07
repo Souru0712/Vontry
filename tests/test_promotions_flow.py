@@ -11,10 +11,10 @@ from app.db import Base, SessionLocal, engine
 from app.ledger.posting import post_count
 from app.main import app
 from app.models import (
+    ItemLocation,
     Location,
     Promotion,
     PromotionStatus,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -29,7 +29,7 @@ TODAY = date(2026, 9, 13)
 @pytest.fixture
 def gatorade(db, tenant, location):
     """24 on the shelf, selling a bit over one a day, best before in 9 days."""
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="gatorade",
@@ -137,7 +137,7 @@ def test_a_running_markdown_reports_what_sales_did(db, tenant, location, gatorad
 def test_ending_a_markdown_records_where_the_stock_finished(db, tenant, gatorade):
     [suggestion] = suggestions_for(db, OrgContext.system(tenant.id), TODAY)
     promotion = accept(db, OrgContext.system(tenant.id), suggestion, 149, today=TODAY)
-    gatorade.qty_base = Decimal("3")
+    counted_to(db, gatorade, Decimal("3"))
     db.commit()
 
     end(db, OrgContext.system(promotion.tenant_id), promotion)
@@ -168,7 +168,7 @@ def signed_up_with_risk(client, name="Rosewood", email="o@rosewood.test") -> int
         )
         db.add(location)
         db.flush()
-        item = StockItem(
+        item = ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="bars",
@@ -229,7 +229,7 @@ def test_a_price_that_is_not_a_number_is_refused(client):
 def test_acting_on_a_suggestion_that_no_longer_applies_is_refused(client):
     item_id = signed_up_with_risk(client)
     with SessionLocal() as db:
-        _counted(db, db.get(StockItem, item_id), "0")  # the shelf cleared meanwhile
+        _counted(db, db.get(ItemLocation, item_id), "0")  # the shelf cleared meanwhile
         db.commit()
     assert client.post("/app/promotions/accept", data={"stock_item_id": item_id}).status_code == 404
 

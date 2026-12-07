@@ -1,7 +1,8 @@
 # ADR-0042: Every stock writer posts through the ledger
 
 - **Status:** Accepted, 2026-11-12 (owner: "Yes, merge it", to merging PR #38 with R6 and
-  `sales_daily` handled as proposed)
+  `sales_daily` handled as proposed). The `stock_items.qty_base` projection is superseded by
+  ADR-0099 (2026-12-02): screens read the balance; every writer still posts through the ledger.
 - **Decision ID:** none (implements T1.18; DR-01, DR-07, DR-12, DR-25, AC-RCV-05; C-34, C-35; DM-7)
 - **Tasks:** T1.18; T2.04 (freezes `sales_daily`); T2.06 (batch hard delete, probe R6); T4.16 (drops `qty_base`)
 

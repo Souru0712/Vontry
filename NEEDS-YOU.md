@@ -36,6 +36,12 @@ Phase A, item by item, as you listed it:
 
 ---
 
+## 0. The customer demo
+
+`uv run python scripts/demo.py`, then http://localhost:8000/login: `maya@rosewood.example`
+(Complete, on Square) or `lena@juniper.example` (Standalone), password `rosewood-demo`. The demo
+register at http://localhost:8001 rings up Square sales live. Walk-through: `docs/DEMO.md`.
+
 ## 1. Square sandbox → production (your Phase B, item 8)
 
 **Start here. It unblocks the largest part of the product.**
@@ -69,7 +75,7 @@ own webhook subscription and signature key, redirect URL on the real domain.
 
 ## 2. A public URL for webhooks
 
-Square and Stripe both have to reach the app. Either:
+Square, Stripe and Resend (bounces) all have to reach the app. Either:
 
 - **ngrok**: `ngrok http 8000`, then set `APP_BASE_URL` to the https URL it prints. It changes each
   restart unless you pay for a reserved domain.
@@ -84,29 +90,133 @@ notification URL exactly: https, no trailing slash.
 the cheap options, and bounce webhooks that are simple to consume. Resend is the easiest to set up;
 SES is cheapest at volume and the most work.
 
-- [ ] Provider account
-- [ ] Sending domain added there, e.g. `mail.yourdomain.com`
-- [ ] **SPF**: a TXT record on the sending domain, contents from the provider
+**Chosen: Resend, sending from `vontry.app` (verified 2026-11-26).**
+
+- [x] Provider account
+- [x] Sending domain added there (`vontry.app` itself, the owner's choice over a subdomain)
+- [x] **SPF**: a TXT record on the sending domain, contents from the provider
       (typically `v=spf1 include:<provider> ~all`)
-- [ ] **DKIM**: the CNAME or TXT records they give you, one per selector
-- [ ] **DMARC**: TXT at `_dmarc.yourdomain.com`, starting at
+- [x] **DKIM**: the CNAME or TXT records they give you, one per selector
+- [x] **DMARC**: TXT at `_dmarc.yourdomain.com`, starting at
       `v=DMARC1; p=none; rua=mailto:you@yourdomain.com`, tightened to `p=quarantine` once the
       reports come back clean
-- [ ] Into `.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`
-- [ ] A from-address on that domain: `SMTP_FROM`, `SUPPORT_EMAIL`
-- [ ] A Gmail address and an Outlook/Hotmail address you control, for the delivery test
+- [x] Into `.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`
+- [x] From-addresses on that domain: `SMTP_FROM`, and optionally one per kind of email
+      (`SMTP_FROM_ACCOUNT`, `SMTP_FROM_ALERTS`, `SMTP_FROM_REPORTS`; blank uses `SMTP_FROM`)
+- [x] `SUPPORT_EMAIL`: the Reply-To on every email, an inbox you read. Set to
+      `support@vontry.app`, forwarded to your Gmail by a Cloudflare Email Routing rule (a test
+      from Resend was forwarded and arrived, 2026-11-27 00:33 UTC).
+      Resend's own receiving stays off: its MX would take the root from Cloudflare; a subdomain
+      if Vontry ever reads mail itself
+- [x] Delivery test (owner: "completed with the 2 test emails", 2026-11-27): the weekly summary
+      straight to Gmail (AC-ANL-07) and a test forwarded through `support@vontry.app`. Outlook
+      was not tried; worth one send before the first customer on an Outlook address
 
-**Tell me which provider you chose** and I will wire its bounce webhook into the suppression list
-that is already built. The payload shape and signature scheme are provider-specific, so that part
-cannot be written blind.
+- [ ] **Bounce and complaint webhook** (built, ADR-0088): in Resend → Webhooks, add an endpoint
+      `https://<APP_BASE_URL>/webhooks/resend` for the events `email.bounced` and
+      `email.complained`, then paste its signing secret (`whsec_...`) into `.env` as
+      `RESEND_WEBHOOK_SECRET` and restart. It needs a public URL (section 2). From then on a hard
+      bounce or a spam complaint stops mail to that address without you acting; until then an
+      address is suppressed only by hand (`python -m app.cli email --suppress <address>`).
+      Clearing one (`--allow <address>`) clears only Vontry's list: remove it in Resend too.
 
-Until this exists, email is written to the log instead of sent. That is why nothing has arrived.
+Without `SMTP_HOST`, email is written to the log instead of sent.
+
+## 3b. The founder console (T4.07)
+
+- [ ] Turn on two-step sign-in on your own account (Settings → Two-step sign-in)
+- [ ] Put that account's email in `.env` as `FOUNDER_EMAILS` (comma-separate more than one) and
+      restart. Then `/founder` asks for a fresh code and opens for 30 minutes; entering a
+      business as support is read-only, needs a reason, and shows in its history (PD-60)
+
+## 3c. The accessibility pass (T4.13)
+
+The automated audit passes on every page. What it cannot judge is a real person using it:
+
+- [x] Keyboard only, on the demo in a desktop browser (2026-12-02): waste logged, a count run
+      and posted, a delivery received and posted, a day's sales corrected, all by Tab, arrows
+      and Enter; four fixes made (see the execution log). Worth repeating once on a phone with a
+      Bluetooth keyboard if you have one, but not required
+- [ ] The same four with the screen reader on (VoiceOver on iPhone, TalkBack on Android): each
+      field says what it is, each button what it does, each status in words
+      (2026-12-06: the names those readers are given were checked on every Employee page and
+      the gaps fixed; what is left is hearing them read aloud and moving through a page)
+- [x] PD-61 approved (C-64): axe runs in Chromium on every page in CI and passes
+- [ ] Add the CI job "Accessibility in a browser (axe)" to the required checks of the
+      "Protect main" ruleset (GitHub → Settings → Rules)
+
+## 3c-2. The load test on Postgres (T4.14)
+
+The scripts are built and ran once on this computer's SQLite (indicative only; `docs/LOAD_TEST.md`).
+The recorded run needs Postgres:
+
+- [x] PD-65 decided as proposed (C-69, 2026-12-02): the request profile that counts as "headroom" (two people per business at the
+      peak hour, a screen every 10 seconds, 15 % of a day's orders in that hour)
+- [ ] Start Docker Desktop, then follow "Recorded run" in `docs/LOAD_TEST.md` (about half a day,
+      mostly the seed running on its own); or wait for T4.09's staging
+- [x] PD-66 decided (C-67): daily movement totals are built; on the full-size business the
+      90-day report takes 1.7 s and the dashboard 0.6 s (SQLite, `docs/LOAD_TEST.md`)
+- [ ] Accept or reject any target the run misses (R-14)
+
+## 3d. Monitoring outside the app (T4.10)
+
+- [ ] Sentry: an alert rule on new issues, to your phone (the app already reports errors)
+- [ ] An uptime monitor (UptimeRobot, Better Stack or the host's own) on `https://<domain>/readyz`
+      every minute: alert when it is not 200, and when the JSON's `"scheduler"` is not `"ok"`
+- [ ] `FOUNDER_EMAILS` set (section 3b): hourly emails about businesses crossing a threshold
+
+## 3e. Legal pages (T4.12)
+
+The pages exist and are linked (`/terms`, `/privacy`, `/subprocessors`, `/support`); the drafts
+describe the product as built. What only you can do:
+
+- [x] The business terms (C-68, 2026-12-02): Synchro Labs LLC, New York law and courts, liability
+      capped at 12 months of fees, no refunds, US businesses only, no setup fee
+- [ ] A lawyer's review of `/terms` and `/privacy` (both full drafts now). Worth asking: whether
+      a postal address must appear, whether a data processing addendum is needed for business
+      customers, and the New York venue wording
+- [ ] The sub-processor list: confirm it, with the production host chosen at T4.09
+- [ ] Optional: a response time for support, if you want to promise one
+
+## 3f. The launch gate (T4.17)
+
+The gate-by-gate review is in `docs/roadmap/GATE_REVIEWS.md` (G-R1): not passed yet. What is
+yours, besides the hosting, monitoring, legal and load-test items above:
+
+- [x] PD-71..75 answered (2026-12-06, "Yes, as proposed" → C-74..C-78); the key ring, the upload
+      cap and limits, and `forget-person` are built
+- [ ] Turn on secret scanning and push protection for the repository (C-74): GitHub → the
+      repository → Settings → Code security (Advanced Security) → Secret Protection, and push
+      protection beside it
+- [ ] Two onboarding sessions with someone other than you, timed: a Square-connected café (≤ 150
+      items, top 10 recipes, opening count, under 45 minutes; AC-SAAS-09), and a business without
+      a POS through receiving, waste, production and counts (AC-SAAS-10)
+- [ ] One of your invoices through the app, start to finish: upload, review every line, apply
+      (section 4 below, steps 1–3; AC-RCV-04's manual half)
+- [ ] In Stripe test mode, a Standalone business with a subscription switched to Square at a
+      cutover date: the plan moves to Complete with proration (AC-SAAS-11's manual half)
+- [ ] The verification, password-reset and invitation emails received in real inboxes, one of
+      them Outlook (R-06)
+- [ ] Close two stale questions in `docs/roadmap/IMPLEMENTATION_DECISIONS.md` §3: Q-4 (new
+      locations' business day starts at midnight, as built, or 04:00 as once proposed) and Q-5
+      (answered by the rename)
+- [ ] When everything in G-R1 is met: sign it off
 
 ## 4. Anthropic key, invoices, and packaging photos (your Phase B, item 10)
 
-- [ ] `ANTHROPIC_API_KEY` in `.env`, and a spending limit you are comfortable with
-- [ ] **3–5 real delivery notes**, photographed as a phone would take them, from *different*
-      suppliers. Different layouts matter far more than more copies of one layout.
+- [x] `ANTHROPIC_API_KEY` in `.env` (present 2026-12-03)
+- [x] Credit on the Anthropic account (added 2026-12-03). Measured: 23¢ to 65¢ an invoice at
+      Opus 5.5's rates that day.
+- [ ] A monthly spending limit you are comfortable with, set in the Anthropic console
+- [x] **3–5 real delivery notes** (2026-12-03: four read, two JFC and two Hadson, 16 pages; the
+      results are in the execution log under T4.15). Produce suppliers' invoices later.
+- [x] PD-69, the daily cap: kept at 40 readings a day (C-70, 2026-12-03).
+- [x] PD-70: the photo draft built to your purpose before launch (C-72, 2026-12-04; T4.18):
+      new items from invoice lines, invoiced, arrived and kept, several pages as one invoice.
+- [x] PD-68, what one piece is in a case of packs: single pieces, unless the business sets the
+      item's own case to a group the invoice prints (C-73, 2026-12-04; built in T4.18).
+- [ ] On the 5-page JFC invoice, page 2: which line went back, the unagi sauce or the cream
+      soda? The reader left out the unagi sauce.
 - [ ] **A dozen real products photographed** for dates, covering: large obvious dates, tiny print,
       curved packaging, low contrast; the wordings `BEST BY`, `EXP`, `USE BY`, `SELL BY`; and the
       formats `10/24/26`, `24 OCT 2026`, and an ambiguous `10/11/26`.
@@ -120,18 +230,32 @@ Until this exists, email is written to the log instead of sent. That is why noth
 ]
 ```
 
-Then I run both harnesses:
+**The invoice trial (T4.15)** runs on this machine, because staging waits for hosting (C-56); the
+photos stay in `var/uploads/` and go nowhere but Anthropic (the disclosed sub-processor):
+
+1. Start Vontry and its job runner, in two terminals: `uvicorn app.main:app` and
+   `python -m app.cli scheduler` (the scheduler is what reads each photo).
+2. Sign in to your own business (not the demo) and add the items those suppliers deliver, so the
+   reader has something to match against.
+3. For each invoice: **Receiving** (`/app/receiving`) → upload the photo → wait for the lines →
+   fix every line that is wrong (item, quantity, cost, date) → apply. Fix everything, even small
+   things: what you change is what gets measured.
+
+Then I run both harnesses, the second with the model's rates per million tokens on that day:
 
 ```bash
 python -m app.cli expiry-corpus var/date-photos --prefer mdy --write-failures
-python -m app.cli extraction-quality --tenant 1
+python -m app.cli extraction-quality --tenant 1 --input-price <USD> --output-price <USD>
 ```
 
 The first says how many dates were read correctly with no question asked; the second says how much
-of each invoice a person still had to fix. Those two numbers are what "the AI is good enough" means
-here, and neither can be answered without your photographs.
+of each invoice a person still had to fix, field by field, and what reading one cost. Those numbers
+are what "the AI is good enough" means here, and none can be answered without your photographs.
+The cost per invoice is what confirms PD-25's cap, today 40 readings a day per business.
 
 ## 5. Hosting (your Phase C, items 13–18)
+
+**Deferred until a first customer is lined up (C-56, 2026-11-27).** Render, production and staging in one Blueprint, about $75 to $100 a month; what is left is in the T4.09 entry of `docs/EXECUTION-LOG.md` (2026-11-27).
 
 Nothing here blocks local work; all of it blocks a real deploy.
 
@@ -158,40 +282,29 @@ python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().de
 
 ## 6. Stripe (your Phase B, item 11)
 
-The code is finished and tested against recorded Stripe payloads. What is missing is the account
-and one run through test mode.
+The test-mode run is done (T4.04, 2026-11-27): checkout, renewal, failed payment, grace,
+read-only, plan switch, cancel and resubscribe all pass, in the portal too, and seven
+defects it found are fixed.
 
-- [ ] Stripe account, **test mode** first
-- [ ] Starter product with a $29/month price; Pro product with a $59/month price
-- [ ] Price ids into `.env`: `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`
-- [ ] `STRIPE_SECRET_KEY` (test key first, live key later)
-- [ ] Customer Portal enabled in the dashboard, with cancellation allowed
-- [ ] Stripe CLI installed
+- [x] Stripe account, **test mode** first
+- [x] Products and prices for Vontry Complete and Vontry Standalone ($99.00 a month each)
+- [x] Each price set on its plan (`python -m app.cli plans --code ... --price price_...`)
+- [x] `STRIPE_SECRET_KEY` (test key; the live key later)
+- [x] Stripe CLI installed
+- [x] Customer Portal: switching plans and cancelling (at the period's end) allowed; tested
+- [ ] Later: the portal's cancellation survey; a unit label "location" on Complete's price so the
+      portal reads "per location"
+- [ ] When the live endpoint is created, subscribe it to exactly these events:
+      `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+      `customer.subscription.deleted`, `customer.subscription.paused`,
+      `customer.subscription.resumed`, `invoice.payment_failed`, `invoice.payment_succeeded`
+- [ ] The same run on staging before production (C-52)
 
-Then the lifecycle test. With the app running and `stripe listen` forwarding:
+To listen locally again (Git Bash):
 
 ```bash
-stripe listen --forward-to localhost:8000/billing/webhook
+stripe listen --forward-to localhost:8000/billing/webhook --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.payment_failed,invoice.payment_succeeded
 ```
-
-It prints a `whsec_...` — put that in `.env` as `STRIPE_WEBHOOK_SECRET` and restart. Then:
-
-```bash
-# 1. buy it: /pricing -> Start Starter -> signup -> Stripe checkout, card 4242 4242 4242 4242
-python -m app.cli billing --tenant 1          # expect: starter, active
-
-# 2. upgrade, then downgrade, in the Customer Portal from Settings -> Billing
-python -m app.cli billing --tenant 1          # expect: pro, then starter again
-
-# 3. a failed payment
-stripe trigger invoice.payment_failed
-python -m app.cli billing --tenant 1          # expect: past_due, access still full, grace shown
-
-# 4. cancel in the portal
-python -m app.cli billing --tenant 1          # expect: canceled, access read_only
-```
-
-Tell me what any step prints if it disagrees. Live keys go nowhere near it until this passes.
 
 ## 7. Two design calls
 

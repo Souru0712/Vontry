@@ -21,7 +21,7 @@ and the NFR rule that every acceptance criterion maps to a test or a documented 
 | Standalone end-to-end | All R1 workflows with no POS settings (AC-SAL-01) | CI job (T2.22) | Postgres CI | minutes |
 | Browser end-to-end | Playwright (ID-08): onboarding both paths, waste at 375 px, production, receiving review, counts, daily sales, reports; axe accessibility checks | `e2e/` *(proposed)* | CI against a built app | minutes |
 | Live integration runs | Square sandbox (T3.11), Stripe test mode (T4.04), real email delivery (T4.09), real invoices (T4.15) | recorded runs | staging | manual, logged |
-| Load | PERF-01..07 at design headroom (T4.14) | `load/` *(proposed)* | staging-like | manual, logged |
+| Load | PERF-01..07 at design headroom (T4.14, ADR-0097); the scripts' own check in `tests/test_load.py` | `load/`, results in `docs/LOAD_TEST.md` | staging-like | manual, logged |
 
 ## 2. Coverage priorities
 

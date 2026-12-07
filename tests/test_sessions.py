@@ -136,7 +136,6 @@ def test_revoking_a_member_blocks_their_next_request_and_ends_their_session(clie
     with SessionLocal() as db:
         tenant = db.scalars(select(Tenant)).one()
         user = User(
-            tenant_id=tenant.id,
             email="sam@corner.test",
             password_hash=hash_password("staff-password-1"),
         )
@@ -239,8 +238,8 @@ def test_signing_in_issues_a_new_form_token(client):
 
 
 def test_provider_webhooks_need_no_token_they_are_signed(client):
-    """Square and Stripe post without cookies; their signature is the check."""
-    for path in ("/webhooks/square", "/billing/webhook"):
+    """Square, Resend and Stripe post without cookies; their signature is the check."""
+    for path in ("/webhooks/square", "/webhooks/resend", "/billing/webhook"):
         response = client.post(path, content=b"{}", headers=NO_TOKEN)
         assert response.status_code != 403, path
 

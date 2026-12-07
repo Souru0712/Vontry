@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app">← Dashboard</a></p>
 <h1>Count your stock</h1>
 <p class="small muted">Walk the shelves and type what you find. Leave anything blank to skip it. Items you have not counted before start from this number; the rest are corrected to it.</p>

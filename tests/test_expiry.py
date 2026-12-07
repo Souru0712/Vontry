@@ -7,7 +7,7 @@ from app.access import OrgContext
 from app.transform.expiry import Batch, fefo_order, project_batches
 from app.units import to_base
 from tests.batch_helpers import dated
-from tests.ledger_helpers import consumed_on, counted_to
+from tests.ledger_helpers import consumed_on, counted_to, opened
 
 TODAY = date(2026, 9, 10)
 D0 = Decimal("0")
@@ -139,8 +139,8 @@ from app.ledger.posting import post_count  # noqa: E402
 from app.models import (  # noqa: E402
     EmailLog,
     ExceptionRecord,
+    ItemLocation,
     Location,
-    StockItem,
     TrackMode,
 )
 from app.orchestration.alerts import evaluate_and_store, send_alert_digest  # noqa: E402
@@ -153,7 +153,7 @@ NOW = datetime(2026, 9, 10, 8, 0, tzinfo=UTC)
 @pytest.fixture
 def red_bull(db, tenant, location):
     """A Square-tracked SKU with no recipe: the convenience-store case."""
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="red-bull",
@@ -185,7 +185,7 @@ def test_use_at_another_location_does_not_count(db, tenant, location, red_bull):
     )
     db.add(other)
     db.flush()
-    there = StockItem(
+    there = ItemLocation(
         tenant_id=tenant.id,
         location_id=other.id,
         slug="red-bull",
@@ -209,7 +209,7 @@ def test_the_projection_runs_end_to_end(db, tenant, red_bull):
 
 
 def test_an_item_with_no_sales_signal_is_not_projected(db, tenant, location):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="yoghurt",
@@ -269,7 +269,7 @@ def test_the_alert_resolves_once_the_stock_can_sell_in_time(db, tenant, red_bull
 
 
 def test_expired_stock_raises_its_own_alert(db, tenant, location):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="milk",
@@ -357,7 +357,7 @@ def test_a_partly_dated_item_counts_only_the_dated_part():
 
 
 def test_dismissed_items_leave_the_figure_entirely(db, tenant, location):
-    perishable = StockItem(
+    perishable = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="milk",
@@ -367,7 +367,7 @@ def test_dismissed_items_leave_the_figure_entirely(db, tenant, location):
         qty_base=Decimal("10"),
         cost_per_base_cents=Decimal("100"),
     )
-    cups = StockItem(
+    cups = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="cups",
@@ -380,6 +380,7 @@ def test_dismissed_items_leave_the_figure_entirely(db, tenant, location):
     )
     db.add_all([perishable, cups])
     db.commit()
+    opened(db, perishable, cups)  # what the screens read is the ledger's (DM-16 step 4)
 
     result = expiry_coverage(db, OrgContext.system(tenant.id))
     assert [row.item.name for row in result.rows] == ["Milk"]

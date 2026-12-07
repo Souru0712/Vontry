@@ -332,7 +332,8 @@ docker compose up --build -d        # http://localhost:8080
 The same suite runs against Postgres when pointed at an empty database:
 
 ```bash
-TEST_DATABASE_URL=postgresql+psycopg://stockpulse:stockpulse@localhost:5433/stockpulse_test pytest
+# 127.0.0.1: on Windows a connection to localhost first waits on ::1, where compose publishes nothing
+TEST_DATABASE_URL=postgresql+psycopg://stockpulse:stockpulse@127.0.0.1:5433/stockpulse_test pytest
 ```
 
 ## Promotions

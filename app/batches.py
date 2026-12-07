@@ -26,7 +26,7 @@ from app.ledger.posting import (
     post_batch_count,
     posted_count,
 )
-from app.models import InventoryItem, Location, StockBatch, StockItem
+from app.models import InventoryItem, ItemLocation, Location, StockBatch
 from app.transform.batches import BatchRuleError, status, undated
 from app.transform.business_days import business_date
 from app.transform.exceptions import Finding
@@ -40,7 +40,7 @@ class NotFound(LookupError):
     """A batch outside the business, or not there at all."""
 
 
-def undated_stock(db: Session, org: OrgContext, stock: StockItem) -> Decimal:
+def undated_stock(db: Session, org: OrgContext, stock: ItemLocation) -> Decimal:
     """What no batch of this item at this location holds (DR-13)."""
     if stock.inventory_item_id is None:
         return Decimal("0")
@@ -51,7 +51,7 @@ def undated_stock(db: Session, org: OrgContext, stock: StockItem) -> Decimal:
 def new_batch(
     db: Session,
     org: OrgContext,
-    stock: StockItem,
+    stock: ItemLocation,
     qty_base: Decimal,
     expires_on: date,
     *,
@@ -65,7 +65,7 @@ def new_batch(
     """A batch row for stock arriving now; the movement that fills it names it (BAT-FR-01)."""
     batch = StockBatch(
         tenant_id=org.tenant_id,
-        stock_item_id=stock.id,
+        item_location_id=stock.item_location_id,
         received_qty_base=places(qty_base),
         expires_on=expires_on,
         date_type=date_type,
@@ -83,7 +83,7 @@ def new_batch(
 def date_stock(
     db: Session,
     org: OrgContext,
-    stock: StockItem,
+    stock: ItemLocation,
     qty_base: Decimal,
     expires_on: date,
     *,
@@ -139,7 +139,7 @@ def undate_batch(
     batch = get_scoped(db, org, StockBatch, batch_id)
     if batch is None:
         raise NotFound(batch_id)
-    stock = get_scoped(db, org, StockItem, batch.stock_item_id)
+    stock = get_scoped(db, org, ItemLocation, batch.item_location_id)
     if stock is None or stock.inventory_item_id is None:
         raise NotFound(batch_id)
     held = batch_remaining(db, org, [batch.id]).get(batch.id, Decimal("0"))
@@ -167,7 +167,7 @@ class BatchView:
     """One batch as its page shows it: what it holds, its status, and every movement."""
 
     batch: StockBatch
-    stock: StockItem
+    stock: ItemLocation
     location: Location
     remaining: Decimal
     status: str
@@ -175,9 +175,11 @@ class BatchView:
     item_type: str = "raw"
 
 
-def _batch_and_stock(db: Session, org: OrgContext, batch_id: int) -> tuple[StockBatch, StockItem]:
+def _batch_and_stock(
+    db: Session, org: OrgContext, batch_id: int
+) -> tuple[StockBatch, ItemLocation]:
     batch = get_scoped(db, org, StockBatch, batch_id)
-    stock = get_scoped(db, org, StockItem, batch.stock_item_id) if batch is not None else None
+    stock = get_scoped(db, org, ItemLocation, batch.item_location_id) if batch is not None else None
     if batch is None or stock is None or stock.inventory_item_id is None:
         raise NotFound(batch_id)
     return batch, stock
@@ -255,7 +257,7 @@ def shortfalls(db: Session, org: OrgContext) -> list[Finding]:
     places_by_id = {place.id: place for place in db.scalars(select_scoped(org, Location))}
     found = []
     for stock in db.scalars(
-        select_scoped(org, StockItem).where(StockItem.inventory_item_id.in_(list(tracked)))
+        select_scoped(org, ItemLocation).where(ItemLocation.inventory_item_id.in_(list(tracked)))
     ):
         item = tracked[stock.inventory_item_id] if stock.inventory_item_id else None
         place = places_by_id.get(stock.location_id)

@@ -2,14 +2,18 @@
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from functools import partial
 
 import pytest
 from sqlalchemy import select
 
 from app.access import OrgContext
 from app.access.permissions import role_permissions
+from app.daily_sales import save_day
 from app.items import NewItem, create_item
-from app.models import StockItem
+from app.location_days import close_day
+from app.models import ItemLocation
+from app.products import NewVariation, create_product
 from app.reorder import plan
 from app.sales import add_source
 from app.suppliers import SupplierFields, add_supplier_item, create_supplier
@@ -158,7 +162,7 @@ def shop(db, tenant, location):
         pack_unit="g",
         preferred=True,
     )
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == flour.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == flour.id)).one()
     today = business_date(NOW, location.timezone, location.business_day_cutoff_hour)
     db.commit()
     return org, stock, today
@@ -192,6 +196,25 @@ def test_suggestions_come_from_recorded_use_while_sales_are_complete(db, shop, l
     assert line.purchase_unit == "sack"
 
 
+def test_a_day_marked_closed_keeps_hand_entered_sales_complete(db, shop, location):
+    """A holiday marked closed is accounted for (C-54), so recorded use still counts."""
+    org, stock, today = shop
+    loaf = create_product(db, org, name="Bread", variations=[NewVariation("Loaf")]).variations[0]
+    closed = today - timedelta(days=10)
+    for back in range(28, 0, -1):
+        day = today - timedelta(days=back)
+        if day != closed:
+            save_day(db, org, location_id=location.id, day=day, quantities={loaf.id: D(1)})
+    _history(db, stock, today, first_count=30000)
+    [line] = plan(db, org, now=NOW)[0].lines
+    assert line.usage.basis == "counts"  # an open day without its sales
+
+    close_day(db, org, location.id, closed, "Thanksgiving")
+    db.commit()
+    [line] = plan(db, org, now=NOW)[0].lines
+    assert line.usage.basis == "recorded" and line.usage.per_day == D(2000)
+
+
 def test_without_complete_sales_two_counts_give_the_use(db, shop, location):
     org, stock, today = shop
     _history(db, stock, today, first_count=30000)  # no sales source: sales are incomplete
@@ -210,13 +233,17 @@ def test_negative_or_never_counted_stock_is_count_first(db, shop, location):
     assert line.suggestion is None and "below zero" in line.count_first
 
 
-def test_the_page_explains_and_the_csv_is_grouped_by_supplier(db, shop, location):
+def test_the_page_explains_and_the_csv_is_grouped_by_supplier(db, shop, location, monkeypatch):
+    # AC-ROR-02, AC-ROR-04.
     from fastapi.testclient import TestClient
 
     from app.main import app
+    from app.web import health
 
     _org, stock, today = shop
     _history(db, stock, today)
+    # The history ends on NOW: the page and the CSV plan on that day, not the calendar's.
+    monkeypatch.setattr(health, "plan", partial(plan, now=NOW))
     with TestClient(app) as client:
         client.post("/login", data={"email": "owner@rosewood.test", "password": "a-good-password"})
         page = client.get("/app/reorder")
@@ -258,7 +285,7 @@ def test_without_a_supplier_item_the_receiving_pack_is_the_purchase_unit(db, ten
             pack_size="3000",
         ),
     )
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == oil.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == oil.id)).one()
     stock.last_counted_at = NOW - timedelta(hours=1)
     db.commit()
     [group] = plan(db, org, now=NOW)

@@ -17,10 +17,10 @@ from app.exceptions import record_exception
 from app.ledger.posting import post_transaction, reverse_transaction
 from app.main import app
 from app.models import (
+    ItemLocation,
     Membership,
     ProductVariation,
     SoldItem,
-    StockItem,
     TrackMode,
     User,
 )
@@ -44,7 +44,7 @@ MONEY = re.compile(r"\$\s?\d")
 
 
 def stock(db, location, name, qty="10", cost="100", reorder="0"):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=location.tenant_id,
         location_id=location.id,
         slug=name.lower().replace(" ", "-"),
@@ -64,16 +64,13 @@ def stock(db, location, name, qty="10", cost="100", reorder="0"):
         cost=D(cost),
         source_type="opening",
     )
-    item.qty_base = D(qty)
-    opened(db, item)
+    opened(db, item, qty=D(qty))
     db.commit()
     return item
 
 
 def member(db, tenant, role):
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password(PASSWORD))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))

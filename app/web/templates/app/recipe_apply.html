@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="{{ card }}">&larr; {{ name }}</a></p>
 <h1>Apply the recipe to past sales</h1>
 <p>Version {{ preview.version.version_no }} of {{ name }} starts {{ preview.version.effective_from.astimezone(zone).strftime("%d %b %Y %H:%M") }}, before it was saved on {{ preview.version.created_at.astimezone(zone).strftime("%d %b %Y") }}. Sales since then still took what the earlier recipe said. Nothing changes unless you apply it.</p>

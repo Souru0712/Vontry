@@ -167,8 +167,19 @@
   .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
   .btn.secondary:hover { background: var(--card); border-color: var(--ink); color: var(--ink); box-shadow: var(--shadow-sm); }
   .btn.small { padding: 6px 13px; font-size: 13px; }
+  /* A button keeps its own colours inside a notice or the header's nav, whose link rules would
+     otherwise outrank it: grey or ink on the accent fails contrast (axe, T4.13). */
+  .notice a.btn, header.site nav a.btn { color: #FFF6F2; }
+  header.site nav a.btn:hover { color: #FFF6F2; background: var(--accent-dark); }
+  .notice a.btn.secondary, header.site nav a.btn.secondary { color: var(--ink); }
+  header.site nav a.btn.secondary:hover { background: var(--card); }
   header.site .btn { padding: 7px 15px; font-size: 14px; }
   .btn[disabled], .btn.is-disabled { opacity: .5; pointer-events: none; }
+  /* UX-03: on a touch screen every control is at least 44px, gloves and wet hands included. */
+  @media (pointer: coarse) {
+    .btn, .btn.small, header.site .btn, input, select, textarea, button { min-height: 44px; }
+    input[type="checkbox"], input[type="radio"] { min-height: 0; width: 24px; height: 24px; }
+  }
 
   input, select, textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--line);
     border-radius: var(--r-sm); background: var(--card); color: var(--ink); width: 100%;
@@ -176,6 +187,10 @@
   input:hover, select:hover, textarea:hover { border-color: #CEC5B0; }
   input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(194,67,38,.12);
     outline: none; }
+  /* Keyboard focus on a field gets the same ring as every other control (T4.13): the faint glow
+     alone is too weak to follow from field to field. */
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
   input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--accent); }
   input[inputmode="decimal"], input[type="number"] { font-variant-numeric: tabular-nums; }
   label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--ink-2); }
@@ -185,6 +200,9 @@
 
   .notice { border-radius: var(--r); padding: 13px 16px; margin-bottom: 20px; font-size: 14px;
     border: 1px solid transparent; }
+  /* Read by a screen reader, not shown: context a sighted reader gets from the row. */
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .notice.error { background: var(--danger-wash); color: var(--danger); border-color: rgba(163,52,34,.18); }
   .notice.ok { background: var(--green-wash); color: var(--green); border-color: rgba(59,93,74,.18); }
   .notice.warn { background: var(--warn-wash); color: var(--warn); border-color: rgba(150,96,27,.2); }
@@ -285,6 +303,18 @@
     <a class="btn small" href="/app/settings/mfa" style="margin-left:6px;">Turn it on</a>
   </div>
 {% endif %}
+{% if request.state.support is defined and request.state.support %}
+  <div class="notice" style="margin-bottom:16px;">
+    Vontry support, read-only, until {{ request.state.support.expires_at|local("%H:%M %Z") }}.
+    <form method="post" action="/founder/support/end" style="display:inline;">{{ csrf_field(request) }}<button class="btn small" type="submit">Leave</button></form>
+  </div>
+{% endif %}
+{% if tenant is defined and tenant and tenant.deletion_due_at and not tenant.deleted_at %}
+  <div class="notice error" style="margin-bottom:16px;">
+    This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.
+    <a href="/app/settings/deletion" style="margin-left:6px;">Keep it</a>
+  </div>
+{% endif %}
 {% if tenant is defined and tenant %}
   {% set account = subscription(tenant) %}
   {% if account.message %}
@@ -302,7 +332,9 @@
     <a href="/pricing">Pricing</a>
     <a href="/terms">Terms</a>
     <a href="/privacy">Privacy</a>
-    <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
+    <a href="/subprocessors">Sub-processors</a>
+    <a href="/support">Support</a>
+    <a href="mailto:{{ public.support_email }}">{{ public.support_email }}</a>
   </div>
 </footer>
 <script nonce="{{ request.state.csp_nonce }}">

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/catalog/{{ item.id }}">&larr; {{ item.name }}</a></p>
 <h1>{{ item.name }}: history</h1>
 <p class="lede">Every movement at {{ place.location.name }}, newest first, with the balance after each.
@@ -50,7 +50,7 @@ Now {{ place.stock.qty_base|qty(item.display_unit) }} on hand.
   <tbody>
   {% for m in rows %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ m.business_day.strftime("%d %b %Y") }}<div class="muted">{{ m.occurred_at.strftime("%H:%M") }} UTC</div></td>
+      <td class="small" style="white-space:nowrap;">{{ m.business_day.strftime("%d %b %Y") }}<div class="muted">{{ m.occurred_at|local("%H:%M %Z") }}</div></td>
       <td>{{ kind_labels.get(m.kind, m.kind) }}
         {% if m.source_type == "document" %}<div class="small"><a href="/app/receiving/{{ m.source_id }}">Delivery {{ m.source_id }}</a></div>{% endif %}
       </td>

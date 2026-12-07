@@ -1,8 +1,8 @@
 """Nightly ledger verification (T1.21; DR-03, REL-08, AC-INV-11, OBS-06).
 
 Recomputes, for one organization, what every item's movements add up to at each location, and
-compares it with the recorded balance and with the stock row every screen reads (its projection,
-ADR-0042). It only reads: a drift opens a critical `balance_drift` exception and is reported for
+compares it with the recorded balance, which every screen reads (DM-16, ADR-0099), and with what
+its daily movement totals add up to (ADR-0100). It only reads: a drift opens a critical `balance_drift` exception and is reported for
 the founder, and neither figure is changed (DR-03: never auto-overwrite).
 """
 
@@ -15,7 +15,8 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, select_scoped
-from app.models import InventoryItem, InventoryMovement, Location, StockBalance, StockItem
+from app.ledger.daily import summed
+from app.models import InventoryItem, InventoryMovement, Location, StockBalance
 from app.transform.exceptions import Finding
 from app.transform.ledger import Drift, find_drift
 from app.units import format_qty
@@ -26,7 +27,7 @@ BATCH = 2000
 
 
 def drifts(db: Session, org: OrgContext) -> list[Drift]:
-    """Every item at every location whose balance, movements and stock row disagree."""
+    """Every item at every location whose balance, movements and daily totals disagree."""
     movements: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0"))
     rows = db.execute(
         select_scoped(org, InventoryMovement)
@@ -44,14 +45,8 @@ def drifts(db: Session, org: OrgContext) -> list[Drift]:
         (row.location_id, row.inventory_item_id): Decimal(row.qty_base)
         for row in db.scalars(select_scoped(org, StockBalance))
     }
-    shown = {
-        (row.location_id, row.inventory_item_id): Decimal(row.qty_base or 0)
-        for row in db.scalars(
-            select_scoped(org, StockItem).where(StockItem.inventory_item_id.is_not(None))
-        )
-        if row.inventory_item_id is not None
-    }
-    return find_drift(recorded, dict(movements), shown)
+    # No separate figure for the screens any more: they read the balance (ADR-0099).
+    return find_drift(recorded, dict(movements), {}, summed(db, org))
 
 
 def findings(db: Session, org: OrgContext, found: list[Drift]) -> list[Finding]:
@@ -72,6 +67,8 @@ def findings(db: Session, org: OrgContext, found: list[Drift]) -> list[Finding]:
         )
         if drift.shown is not None and drift.shown != drift.recorded:
             title += f", and the screens show {format_qty(drift.shown, unit)}"
+        if drift.days is not None and drift.days != drift.movements:
+            title += f", and its daily totals add up to {format_qty(drift.days, unit)}"
         result.append(
             Finding(
                 type="balance_drift",

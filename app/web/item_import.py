@@ -24,10 +24,11 @@ from app.item_import import (
 )
 from app.models import Location, Tenant
 from app.security import location_filter, require_permission, require_tenant, require_writable
+from app.throttle import client_ip, upload_wait, wait_words
 from app.transform.item_import import TEMPLATE_HEADER, ItemImportError, item_rows
 from app.units import UNITS
 from app.web.flash import flash, pop_flash
-from app.web.inputs import posted_form
+from app.web.inputs import posted_form, upload_bytes
 from app.web.templating import templates
 
 router = APIRouter()
@@ -103,8 +104,12 @@ def upload(
 ):
     if not any(p.id == location_id for p in _places(db, org)):
         raise HTTPException(status_code=404, detail="not found")
+    wait = upload_wait(db, org.tenant_id, client_ip(request))
+    if wait is not None:
+        flash(request, f"Not uploaded: {wait_words(wait)}.", "error")
+        return RedirectResponse(BASE, status_code=303)
     try:
-        digest = upload_items(db, org, file.file.read())
+        digest = upload_items(db, org, upload_bytes(file))
     except ItemImportError as exc:
         flash(request, str(exc), "error")
         return RedirectResponse(BASE, status_code=303)

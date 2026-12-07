@@ -14,10 +14,9 @@ from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import (
     HealthSnapshot,
+    ItemLocation,
     Location,
-    Plan,
     SoldItem,
-    StockItem,
     Tenant,
     TrackMode,
 )
@@ -26,13 +25,14 @@ from app.orchestration.views import expiry_positions
 from app.units import Dimension
 from app.web.dashboard import _expiry_summary
 from tests.batch_helpers import dated
+from tests.ledger_helpers import counted_to, opened
 from tests.sales_helpers import sold_on
 
 NOW = datetime(2026, 9, 14, 8, 0, tzinfo=UTC)
 TODAY = NOW.date()
 
 
-def stock(db, tenant, location, slug, **overrides) -> StockItem:
+def stock(db, tenant, location, slug, **overrides) -> ItemLocation:
     defaults = dict(
         tenant_id=tenant.id,
         location_id=location.id,
@@ -47,8 +47,9 @@ def stock(db, tenant, location, slug, **overrides) -> StockItem:
         cost_per_base_cents=Decimal("100"),
         lead_time_days=3,
     )
-    item = StockItem(**{**defaults, **overrides})
+    item = ItemLocation(**{**defaults, **overrides})
     db.add(item)
+    opened(db, item)  # the screens read the ledger (DM-16 step 4)
     db.flush()
     return item
 
@@ -134,7 +135,7 @@ def test_the_next_day_explains_why_the_score_moved(db, tenant, location):
 
     yesterday = NOW - timedelta(days=1)
     record_snapshot(db, OrgContext.system(tenant.id), now=yesterday)
-    coke.qty_base = Decimal("300")  # the delivery arrived overnight
+    counted_to(db, coke, Decimal("300"))  # the delivery arrived overnight
     db.commit()
 
     report = current(db, OrgContext.system(tenant.id), now=NOW).report
@@ -185,19 +186,27 @@ def test_a_damaged_snapshot_costs_the_comparison_not_the_page(db, tenant, locati
     assert trend.compared_with == TODAY - timedelta(days=1)
 
 
-def test_the_nightly_job_keeps_every_active_tenant_and_skips_cancelled_ones(db, tenant, location):
+def test_the_nightly_job_keeps_every_business_including_a_lapsed_one(db, tenant, location):
+    """A lapsed business is read-only and still evaluated (E-07); the legacy plan column that
+    once skipped some is no longer read (T4.01)."""
+    from app.models import SubscriptionStatus
     from app.orchestration import scheduler
 
     stock(db, tenant, location, "coke")
-    closed = Tenant(name="Closed Down", plan=Plan.CANCELED)
-    db.add(closed)
+    lapsed = Tenant(name="Closed Down", subscription_status=SubscriptionStatus.CANCELED)
+    db.add(lapsed)
+    db.flush()
+    old_shop = Location(tenant_id=lapsed.id, name="Old shop")
+    db.add(old_shop)
+    db.flush()
+    stock(db, lapsed, old_shop, "tea")
     db.commit()
 
     scheduler.record_health_snapshots()
 
     db.expire_all()
     assert db.query(HealthSnapshot).filter_by(tenant_id=tenant.id).count() == 1
-    assert db.query(HealthSnapshot).filter_by(tenant_id=closed.id).count() == 0
+    assert db.query(HealthSnapshot).filter_by(tenant_id=lapsed.id).count() == 1
 
 
 def test_the_cli_prints_the_score_and_keeps_a_snapshot(db, tenant, location, capsys):
@@ -233,9 +242,10 @@ def workspace(client, name="Rosewood", email="o@rosewood.test", items=()) -> int
         )
         db.add(location)
         db.flush()
+        made = []
         for spec in items:
-            db.add(
-                StockItem(
+            made.append(
+                ItemLocation(
                     tenant_id=tenant.id,
                     location_id=location.id,
                     dimension=Dimension.COUNT,
@@ -246,6 +256,9 @@ def workspace(client, name="Rosewood", email="o@rosewood.test", items=()) -> int
                     **spec,
                 )
             )
+        db.add_all(made)
+        db.commit()
+        opened(db, *made)  # the screens read the ledger (DM-16 step 4)
         db.commit()
         return tenant.id
 

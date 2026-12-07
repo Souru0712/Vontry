@@ -21,7 +21,7 @@ from app.config import get_settings
 from app.daily_sales import missing_days
 from app.entitlements import allows
 from app.exceptions import apply_findings, mark_notified
-from app.models import ExceptionRecord, InventoryCategory, Location, StockItem, Tenant
+from app.models import ExceptionRecord, InventoryCategory, ItemLocation, Location, Tenant
 from app.notify.email import render_pair, send_email, wants
 from app.orchestration.views import expiry_positions, stock_views, tenant_currency, velocity_map
 from app.transform.alerts import AlertProposal, evaluate_expiries, evaluate_stock
@@ -32,6 +32,7 @@ from app.transform.exceptions import (
     from_alert,
     visible_to,
 )
+from app.transform.inventory import StockView
 from app.transform.reports import money
 from app.units import format_approx, format_qty
 
@@ -52,7 +53,7 @@ def alert_windows(db: Session, org: OrgContext) -> dict[int, int]:
         c.id: c.expiry_alert_days for c in db.scalars(select_scoped(org, InventoryCategory))
     }
     windows = {}
-    for stock in db.scalars(select_scoped(org, StockItem)):
+    for stock in db.scalars(select_scoped(org, ItemLocation)):
         item = stock.inventory_item
         days = item.expiry_alert_days if item is not None else None
         if days is None and item is not None and item.category_id is not None:
@@ -77,7 +78,7 @@ def evaluate_and_store(db: Session, org: OrgContext, now: datetime | None = None
     """Open new stock and expiry exceptions, refresh current ones, and resolve, as the system,
     those whose condition has cleared (REC-FR-13, -14). Returns a small stats dict."""
     now = now or datetime.now(UTC)
-    stock = list(db.scalars(select_scoped(org, StockItem)))
+    stock = list(db.scalars(select_scoped(org, ItemLocation)))
     places = {item.id: item.location_id for item in stock}
     findings = [
         from_alert(proposal, places.get(proposal.stock_item_id))
@@ -152,7 +153,7 @@ def send_alert_digest(db: Session, org: OrgContext, now: datetime | None = None)
         log.warning("tenant %s has no active users to alert", org.tenant_id)
         return False
 
-    items = {item.id: item for item in db.scalars(select_scoped(org, StockItem))}
+    items = {item.id: item for item in db.scalars(select_scoped(org, ItemLocation))}
     # Money first: "$286 may expire" gets the owner to open the app; "7 alerts" does not.
     pending.sort(key=lambda e: (e.type not in EXPIRY_TYPES, -(e.money_impact_cents or 0)))
     currency = tenant_currency(db, org)
@@ -225,9 +226,19 @@ def send_alert_digest(db: Session, org: OrgContext, now: datetime | None = None)
     return sent
 
 
-def proposals_for(db: Session, org: OrgContext, now: datetime | None = None) -> list[AlertProposal]:
+def proposals_for(
+    db: Session,
+    org: OrgContext,
+    now: datetime | None = None,
+    velocity: dict[int, Decimal] | None = None,
+    views: list[StockView] | None = None,
+) -> list[AlertProposal]:
+    """Stock alerts as of now; a caller that already read velocity or every location's stock
+    views passes them (T4.14)."""
     now = now or datetime.now(UTC)
-    return evaluate_stock(stock_views(db, org), velocity_map(db, org, now.date()), now)
+    if velocity is None:
+        velocity = velocity_map(db, org, now.date())
+    return evaluate_stock(views if views is not None else stock_views(db, org), velocity, now)
 
 
 ZERO = Decimal("0")

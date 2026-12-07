@@ -18,12 +18,12 @@ from app.items import NewItem, add_conversion, create_item
 from app.models import (
     AuditEvent,
     InventoryMovement,
+    ItemLocation,
     ProductVariation,
     Recipe,
     RecipeLine,
     RecipeVersion,
     SoldItem,
-    StockItem,
 )
 from app.products import NewVariation, create_product, save_modifier
 from app.recipes import (
@@ -326,7 +326,7 @@ def test_the_demo_cafe_has_its_recipes_from_the_start_and_its_history_on_the_led
     with SessionLocal() as db:
         size_of = {v.source_sold_item_id: v.id for v in db.scalars(select(ProductVariation))}
         sold = {s.name: s.id for s in db.scalars(select(SoldItem))}
-        item_of = {s.name: s.inventory_item_id for s in db.scalars(select(StockItem))}
+        item_of = {s.name: s.inventory_item_id for s in db.scalars(select(ItemLocation))}
         expected = {
             (size_of[sold[name]], item_of[stock_name], to_base(qty, unit))
             for name, _category, _price, recipe, _daily in DEMO_MENU
@@ -346,5 +346,5 @@ def test_the_demo_cafe_has_its_recipes_from_the_start_and_its_history_on_the_led
             select(InventoryMovement).where(InventoryMovement.movement_type == "sale_consumption")
         ).first()
         shelf = {name: to_base(on_hand, unit) for name, _c, _d, unit, on_hand, *_ in DEMO_STOCK}
-        for stock_row in db.scalars(select(StockItem)):
+        for stock_row in db.scalars(select(ItemLocation)):
             assert D(stock_row.qty_base) == shelf[stock_row.name], stock_row.name

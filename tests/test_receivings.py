@@ -10,7 +10,7 @@ from app.access import OrgContext
 from app.access.permissions import role_permissions
 from app.items import NewItem, create_item
 from app.ledger.posting import balance
-from app.models import ExceptionRecord, InventoryMovement, StockBatch, StockItem
+from app.models import ExceptionRecord, InventoryMovement, ItemLocation, ReceivingLine, StockBatch
 from app.receivings import (
     AlreadyPosted,
     add_line,
@@ -19,7 +19,7 @@ from app.receivings import (
     start_receiving,
 )
 from app.suppliers import SupplierFields, add_supplier_item, create_supplier
-from app.transform.receivings import ReceivingRuleError
+from app.transform.receivings import Discrepancies, ReceivingRuleError
 
 D = Decimal
 
@@ -49,7 +49,7 @@ def _receipts(db, item_id):
 
 
 def _cost(db, location, item):
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == item.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == item.id)).one()
     return stock.cost_per_base_cents
 
 
@@ -218,6 +218,38 @@ def test_receiving_through_the_pages(db, dock, location):
     assert balance(db, org, location.id, cups.id) == D(24)
 
 
+def test_a_refused_line_comes_back_as_typed(db, dock, location):
+    """T4.13: a refused line kept nothing typed, so a keyboard or screen-reader user started over."""
+    _org, item = dock
+    cups = item("Cups")
+    db.commit()
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as client:
+        client.post("/login", data={"email": "owner@rosewood.test", "password": "a-good-password"})
+        started = client.post("/app/deliveries", data={"location_id": location.id})
+        delivery = started.url.path.rsplit("/", 1)[-1]
+        refused = client.post(
+            f"/app/deliveries/{delivery}/lines",
+            data={
+                "inventory_item_id": cups.id,
+                "invoiced": "24",
+                "arrived": "24",
+                "accepted": "20",
+                "lot_code": "L-7",
+            },
+        )
+        assert refused.status_code == 422
+        assert 'role="alert"' in refused.text
+        assert "Say why part of the delivery was not accepted." in refused.text
+        for typed in ('value="24"', 'value="20"', 'value="L-7"', f'value="{cups.id}" selected'):
+            assert typed in refused.text
+    db.expire_all()
+    assert db.scalars(select(ReceivingLine)).all() == []
+
+
 # --- T2.11-b: invoices become receivings; the reading cap ----------------------------------------
 
 
@@ -242,7 +274,7 @@ def _invoice(db, org, location, stock, supplier, qty_base, total_cents):
         parsed_name="Milk 6x1L",
         parsed_qty=D(1),
         line_total_cents=total_cents,
-        stock_item_id=stock.id,
+        item_location_id=stock.item_location_id,
         received_qty_base=qty_base,
         status=LineStatus.MATCHED,
     )
@@ -257,7 +289,7 @@ def test_an_applied_invoice_is_a_posted_receiving_with_its_price_checked(db, doc
 
     org, item = dock
     milk = item("Milk", "volume", "l")
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == milk.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == milk.id)).one()
     farm = create_supplier(db, org, SupplierFields(name="Valley Farms"))
     add_supplier_item(
         db,
@@ -286,10 +318,8 @@ def test_a_cost_changed_without_cost_rights_is_flagged(db, dock, tenant, locatio
 
     org, item = dock
     cups = item("Cups")
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == cups.id)).one()
-    user = User(
-        tenant_id=tenant.id, email="emp@rosewood.test", password_hash=hash_password("x" * 12)
-    )
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == cups.id)).one()
+    user = User(email="emp@rosewood.test", password_hash=hash_password("x" * 12))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="employee"))
@@ -308,12 +338,14 @@ def test_a_cost_changed_without_cost_rights_is_flagged(db, dock, tenant, locatio
 
 
 def test_reading_invoices_stops_at_the_daily_cap(db, dock, location, monkeypatch):
-    from app.config import get_settings
+    # AC-RCV-10.
     from app.models import Document, DocumentStatus
+    from app.plans import DEFAULT_PLAN, plan_by_code
     from app.web.receiving import read_later
 
     org, _item = dock
-    monkeypatch.setattr(get_settings(), "extraction_daily_cap", 1)
+    # The cap is the plan's usage limit (E-09), set here as configuration would set it.
+    plan_by_code(db, DEFAULT_PLAN).entitlement.limits = {"invoice_extractions_per_day": 1}
     first, second = (
         Document(
             tenant_id=org.tenant_id,
@@ -330,3 +362,11 @@ def test_reading_invoices_stops_at_the_daily_cap(db, dock, location, monkeypatch
     db.flush()
     assert read_later(db, org, second) is False
     assert second.status is DocumentStatus.NEEDS_REVIEW and "by hand" in second.error
+
+
+def test_a_round_discrepancy_reads_as_a_number_not_an_exponent():
+    """T4.18: 'short 1E+1 each' reached the exceptions list for ten missing pieces."""
+    assert Discrepancies(short=Decimal("10"), rejected=Decimal("2.5000")).describe("each") == [
+        "short 10 each",
+        "rejected 2.5 each",
+    ]

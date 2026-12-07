@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
 <p class="small"><a href="/app">← Inventory</a></p>
 <h1>{{ provider }} connection</h1>
@@ -19,8 +19,8 @@
   {% if connection %}
   <p class="small"><a href="/app/connection/history">Sync history</a></p>
   <ul class="small">
-    <li>Last successful sync: {% if health.last_success_at %}{{ health.last_success_at.strftime("%d %b %Y %H:%M") }} UTC{% else %}none yet{% endif %}</li>
-    {% if health.error %}<li>Last attempt failed{% if health.failed_at %} at {{ health.failed_at.strftime("%d %b %H:%M") }} UTC{% endif %}: {{ health.error }}</li>{% endif %}
+    <li>Last successful sync: {% if health.last_success_at %}{{ health.last_success_at|local("%d %b %Y %H:%M %Z") }}{% else %}none yet{% endif %}</li>
+    {% if health.error %}<li>Last attempt failed{% if health.failed_at %} at {{ health.failed_at|local("%d %b %H:%M %Z") }}{% endif %}: {{ health.error }}</li>{% endif %}
   </ul>
   {% endif %}
 
@@ -42,10 +42,10 @@
 <h2>Health</h2>
 <table class="small" data-health="{{ integration.state }}">
   <tbody>
-    <tr><th>Last successful read</th><td>{% if integration.reads.last_success %}{{ integration.reads.last_success.strftime("%d %b %H:%M") }} UTC{% if integration.stale %} <strong>(over two hours ago)</strong>{% endif %}{% else %}none yet{% endif %}</td></tr>
+    <tr><th>Last successful read</th><td>{% if integration.reads.last_success %}{{ integration.reads.last_success|local("%d %b %H:%M %Z") }}{% if integration.stale %} <strong>(over two hours ago)</strong>{% endif %}{% else %}none yet{% endif %}</td></tr>
     <tr><th>Reads failed in the last 24 hours</th><td>{{ integration.reads.failures_24h }} of {{ integration.reads.runs_24h }}{% if integration.failing %} &mdash; the last one failed{% endif %}</td></tr>
     <tr><th>Webhook events waiting</th><td>{{ integration.waiting_events }}{% if integration.waiting_events %} (received over 15 minutes ago, not yet acted on){% endif %}</td></tr>
-    <tr><th>Access token</th><td>{% if integration.status == "revoked" %}<strong>revoked by {{ provider }}</strong>{% elif integration.token_expires_at %}renewed automatically before {{ integration.token_expires_at.strftime("%d %b %Y") }}{% else %}held{% endif %}</td></tr>
+    <tr><th>Access token</th><td>{% if integration.status == "revoked" %}<strong>revoked by {{ provider }}</strong>{% elif integration.token_expires_at %}renewed automatically before {{ integration.token_expires_at|local("%d %b %Y") }}{% else %}held{% endif %}</td></tr>
     <tr><th>Products sold but not mapped</th><td>{{ integration.unmapped }}{% if integration.unmapped %} &mdash; <a href="/app/mappings">map them</a>{% endif %}</td></tr>
   </tbody>
 </table>
@@ -59,7 +59,7 @@
 {% if orders %}
 <h2>{{ provider }} sales</h2>
 {% if orders.lines_from %}
-<p class="small">Sales arrive order by order from {{ orders.lines_from.isoformat() }}: {{ orders.orders }} order{{ "" if orders.orders == 1 else "s" }} read, {{ orders.sales }} recorded as sales at tracked locations. Last read {{ orders.through.strftime("%d %b %H:%M") }} UTC. Days before then keep their daily totals.</p>
+<p class="small">Sales arrive order by order from {{ orders.lines_from.isoformat() }}: {{ orders.orders }} order{{ "" if orders.orders == 1 else "s" }} read, {{ orders.sales }} recorded as sales at tracked locations. Last read {{ orders.through|local("%d %b %H:%M %Z") }}. Days before then keep their daily totals.</p>
 {% else %}
 <p class="small muted">Orders are read every few minutes once a location tracks a {{ provider }} location.</p>
 {% endif %}

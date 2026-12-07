@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import logging
 import smtplib
+from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
+from jinja2.runtime import Context
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import EmailLog, EmailSuppression, User
+from app.transform.business_days import local_time
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +32,42 @@ _env = Environment(
 # Each category is a thing a person can turn off. Anything not listed here was asked for by the
 # person receiving it - a sign-in link, an order receipt - and is always sent.
 CATEGORIES = ("stock_alerts", "expiry_alerts", "weekly_report")
+
+
+# Who each kind of email comes from, so a reader tells account mail, alerts and reports apart at
+# a glance. A kind not listed here, or a sender left blank, comes from SMTP_FROM.
+SENDERS = {
+    "verify_email": "account",
+    "reset_password": "account",
+    "invitation": "account",
+    "data_export": "account",
+    "deletion_scheduled": "account",
+    "deletion_done": "account",
+    "founder_alert": "alerts",
+    "alert_digest": "alerts",
+    "connection_revoked": "alerts",
+    "weekly_report": "reports",
+}
+
+
+def sender_for(kind: str) -> str:
+    """The From address for an email of this kind."""
+    settings = get_settings()
+    own = {
+        "account": settings.smtp_from_account,
+        "alerts": settings.smtp_from_alerts,
+        "reports": settings.smtp_from_reports,
+    }.get(SENDERS.get(kind, ""), "")
+    return own or settings.smtp_from
+
+
+@pass_context
+def _local(context: Context, value: datetime | None, fmt: str = "%d %b %Y %H:%M %Z") -> str:
+    """An instant in the business's zone, passed as `tz` (C-57)."""
+    return "" if value is None else local_time(value, context.get("tz") or "UTC", fmt)
+
+
+_env.filters["local"] = _local
 
 
 def render(template: str, **context: object) -> str:
@@ -81,6 +120,32 @@ def unsuppress(db: Session, email: str) -> bool:
     return True
 
 
+def send_platform_email(to_email: str, subject: str, html: str, kind: str, text: str) -> bool:
+    """An email from the platform to its founders (T4.10): no business, so no email log row;
+    the attempt is logged by kind only."""
+    settings = get_settings()
+    if not settings.smtp_host:
+        log.info("SMTP not configured; would send a %s email", kind)
+        return False
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = sender_for(kind)
+    message["To"] = to_email
+    message.set_content(text)
+    message.add_alternative(html, subtype="html")
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as server:
+            server.starttls()
+            if settings.smtp_user:
+                server.login(settings.smtp_user, settings.smtp_password)
+            server.send_message(message)
+    except Exception:
+        log.exception("could not send a %s email", kind)
+        return False
+    log.info("sent a %s email", kind)
+    return True
+
+
 def send_email(
     db: Session,
     tenant_id: int,
@@ -117,7 +182,7 @@ def send_email(
 
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = settings.smtp_from
+    message["From"] = sender_for(kind)
     message["To"] = to_email
     message["Reply-To"] = settings.support_email
     message.set_content(text)

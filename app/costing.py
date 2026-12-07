@@ -9,7 +9,7 @@ which recipes it touches and how their margins move.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -22,16 +22,16 @@ from app.models import (
     ExternalProduct,
     InventoryItem,
     ItemCostHistory,
+    ItemLocation,
     Location,
     Product,
     ProductVariation,
     Recipe,
     RecipeVersion,
     SoldItem,
-    StockItem,
     TrackMode,
 )
-from app.recipes import Owner, effective_version
+from app.recipes import Owner, effective_version, effective_versions, sizes_with_recipe
 from app.sales import daily_sales
 from app.transform.business_days import business_date
 from app.transform.costing import Margin, RecipeCost, cost_recipe, margin_of, per_base_cost
@@ -78,8 +78,8 @@ def unit_costs(
     known = dict(overrides or {})
     result: dict[int, Decimal | None] = {i: known.get(i) for i in wanted}
     rows = db.scalars(
-        select_scoped(org, StockItem).where(
-            StockItem.location_id == location_id, StockItem.inventory_item_id.in_(wanted)
+        select_scoped(org, ItemLocation).where(
+            ItemLocation.location_id == location_id, ItemLocation.inventory_item_id.in_(wanted)
         )
     )
     for row in rows:
@@ -88,16 +88,19 @@ def unit_costs(
         cost = Decimal(row.cost_per_base_cents or 0)
         result[row.inventory_item_id] = cost if cost > 0 else None
     if depth < DEPTH:
-        for recipe in db.scalars(
-            select_scoped(org, Recipe).where(Recipe.inventory_item_id.in_(wanted))
-        ):
-            item_id = recipe.inventory_item_id
-            if item_id is None or result.get(item_id) is not None:
-                continue
-            version = effective_version(db, org, recipe)
-            if version is not None:
+        prepared = [
+            recipe
+            for recipe in db.scalars(
+                select_scoped(org, Recipe).where(Recipe.inventory_item_id.in_(wanted))
+            )
+            if recipe.inventory_item_id is not None and result.get(recipe.inventory_item_id) is None
+        ]
+        current = effective_versions(db, org, prepared)
+        for recipe in prepared:
+            version = current.get(recipe.id)
+            if version is not None and recipe.inventory_item_id is not None:
                 made = version_cost(db, org, version, location_id, overrides, depth + 1)
-                result[item_id] = per_base_cost(made)
+                result[recipe.inventory_item_id] = per_base_cost(made)
     return result
 
 
@@ -125,19 +128,37 @@ class SizeCost:
 
 def size_costs(db: Session, org: OrgContext, product: Product, location_id: int) -> list[SizeCost]:
     """Each size's recipe cost and estimated margin (RCP-FR-10, -11)."""
+    return costs_of_sizes(db, org, product.variations, location_id)
+
+
+def costs_of_sizes(
+    db: Session, org: OrgContext, variations: Sequence[ProductVariation], location_id: int
+) -> list[SizeCost]:
+    """Every size's recipe cost and estimated margin in a few reads (T4.14): the versions in
+    effect at once, and one cost lookup over every item they use, since an item's unit cost
+    does not depend on what else is asked for and a recipe reads only its own lines' costs."""
     recipes = {
         r.product_variation_id: r
         for r in db.scalars(
             select_scoped(org, Recipe).where(
-                Recipe.product_variation_id.in_([v.id for v in product.variations])
+                Recipe.product_variation_id.in_([v.id for v in variations])
             )
         )
     }
+    current = effective_versions(db, org, recipes.values())
+    lines = {recipe_id: _lines(version) for recipe_id, version in current.items()}
+    costs = unit_costs(
+        db, org, location_id, {ln.inventory_item_id for found in lines.values() for ln in found}
+    )
     result = []
-    for variation in product.variations:
+    for variation in variations:
         recipe = recipes.get(variation.id)
-        version = effective_version(db, org, recipe) if recipe else None
-        cost = version_cost(db, org, version, location_id) if version else None
+        version = current.get(recipe.id) if recipe else None
+        cost = (
+            cost_recipe(lines[version.recipe_id], costs, Decimal(version.yield_base))
+            if version
+            else None
+        )
         margin = margin_of(variation.price_cents, cost) if cost else None
         result.append(SizeCost(variation, cost, margin))
     return result
@@ -156,11 +177,13 @@ def _owner_of(recipe: Recipe) -> Owner:
 
 def recipes_using(db: Session, org: OrgContext, inventory_item_id: int) -> list[Recipe]:
     """Recipes whose version in effect uses the item, directly or through prepared items."""
-    current = {}
-    for recipe in db.scalars(select_scoped(org, Recipe)):
-        version = effective_version(db, org, recipe)
-        if version is not None:
-            current[recipe.id] = (recipe, {ln.inventory_item_id for ln in version.lines})
+    recipes = list(db.scalars(select_scoped(org, Recipe)))
+    versions = effective_versions(db, org, recipes)
+    current = {
+        recipe.id: (recipe, {ln.inventory_item_id for ln in versions[recipe.id].lines})
+        for recipe in recipes
+        if recipe.id in versions
+    }
     touched = {inventory_item_id}
     found: dict[int, Recipe] = {}
     grew = True
@@ -296,11 +319,7 @@ def sold_without_recipe(
         for v in db.scalars(select_scoped(org, ProductVariation))
         if v.source_sold_item_id is not None
     }
-    with_recipe = {
-        r.product_variation_id
-        for r in db.scalars(select_scoped(org, Recipe))
-        if r.product_variation_id is not None and effective_version(db, org, r) is not None
-    }
+    with_recipe = sizes_with_recipe(db, org)
     sold = list(db.scalars(select_scoped(org, SoldItem)))
     names = {s.id: s.name for s in sold}
     provider_ids = {s.id: s.provider_item_id for s in sold}
@@ -308,9 +327,9 @@ def sold_without_recipe(
     counted_by_pos = {
         (item.location_id, item.provider_variation_id)
         for item in db.scalars(
-            select_scoped(org, StockItem).where(
-                StockItem.track_mode == TrackMode.PROVIDER,
-                StockItem.provider_variation_id.is_not(None),
+            select_scoped(org, ItemLocation).where(
+                ItemLocation.track_mode == TrackMode.PROVIDER,
+                ItemLocation.provider_variation_id.is_not(None),
             )
         )
     }

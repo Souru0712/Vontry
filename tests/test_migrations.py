@@ -135,9 +135,9 @@ def test_dm3_a_location_needs_no_pos_and_the_downgrade_gives_it_ids(fresh_url):
         with engine.begin() as connection:
             connection.execute(
                 text(
-                    "INSERT INTO tenants (name, plan, subscription_status, report_day, report_hour,"
+                    "INSERT INTO tenants (name, subscription_status, report_day, report_hour,"
                     " timezone, created_at, expiry_alert_days, auto_dispose_prepared,"
-                    " employees_enter_sales) VALUES ('Corner', 'PRO', 'TRIALING', 0, 7, 'UTC',"
+                    " employees_enter_sales) VALUES ('Corner', 'TRIALING', 0, 7, 'UTC',"
                     " '2026-11-06 12:00:00', 2, false, false)"
                 )
             )
@@ -206,6 +206,9 @@ def test_dm4_every_existing_user_becomes_the_owner_of_its_business(fresh_url):
 
 
 BEFORE_DM5 = "d8a2b6e4f1c3"
+# The last revision with stock_items (DM-16 step 5 drops it): where the older tests of
+# what became of stock rows look.
+BEFORE_DM16_STEP5 = "b5d9f3a7c2e4"
 
 
 def test_dm5_every_stock_item_maps_to_exactly_one_item_and_location(fresh_url):
@@ -260,7 +263,7 @@ def test_dm5_every_stock_item_maps_to_exactly_one_item_and_location(fresh_url):
                     },
                 )
 
-        command.upgrade(config, "head")
+        command.upgrade(config, BEFORE_DM16_STEP5)
         with engine.connect() as connection:
             items = connection.execute(
                 text(
@@ -409,7 +412,7 @@ def test_dm6_the_ledger_opens_at_every_quantity_and_the_downgrade_clears_it(fres
                     text(stock), {"location": location, "slug": slug, "qty": qty, "cost": cost}
                 )
 
-        command.upgrade(config, "head")
+        command.upgrade(config, BEFORE_DM16_STEP5)
         with engine.connect() as connection:
             totals = connection.execute(
                 text(
@@ -511,7 +514,7 @@ def test_the_catch_up_posts_drift_since_the_opening_and_the_downgrade_removes_it
         def tidy(value):
             return None if value is None else str(value).rstrip("0").rstrip(".") or "0"
 
-        command.upgrade(config, "head")
+        command.upgrade(config, BEFORE_DM16_STEP5)
         assert [(s, tidy(q), tidy(b), n) for s, q, b, n in state()] == [
             ("bars", "30.5", "30.5", 2),  # its opening, then the adjustment
             ("cups", "12", "12", 1),  # opened now
@@ -884,7 +887,7 @@ def test_cost_history_starts_from_each_current_cost_and_the_downgrade_keeps_them
             )
             for slug, cost in (("bars", "80.0000"), ("cups", "0.0000")):
                 connection.execute(text(stock), {"slug": slug, "cost": cost})
-        command.upgrade(config, "head")
+        command.upgrade(config, BEFORE_DM16_STEP5)
         with engine.connect() as connection:
             rows = connection.execute(
                 text(
@@ -1026,7 +1029,7 @@ def test_dm11_free_text_suppliers_become_suppliers_with_items(fresh_url):
                 connection.execute(
                     text(stock), {"slug": slug, "supplier": supplier, "pack": pack, "cost": cost}
                 )
-        command.upgrade(config, "head")
+        command.upgrade(config, BEFORE_DM16_STEP5)
         with engine.connect() as connection:
             suppliers = connection.execute(text("SELECT name, lead_time_days FROM suppliers")).all()
             items = connection.execute(
@@ -1190,7 +1193,7 @@ def test_dm2_keeps_every_instant_and_row_through_upgrade_and_downgrade(fresh_url
             for statement in ROWS_BEFORE_DM2:
                 connection.execute(text(statement))
 
-        command.upgrade(config, "head")
+        command.upgrade(config, BEFORE_DM16_STEP5)
         assert counts() == dict.fromkeys(tables, 1)
         with Session(engine) as db:
             tenant = db.scalars(select(Tenant)).one()
@@ -1214,7 +1217,7 @@ def test_quantity_columns_survive_the_round_trip(migrated):
 
     from sqlalchemy.orm import Session
 
-    from app.models import Location, StockItem, Tenant
+    from app.models import ItemLocation, Location, Tenant
     from app.units import Dimension
 
     with Session(migrated) as db:
@@ -1227,20 +1230,20 @@ def test_quantity_columns_survive_the_round_trip(migrated):
         db.add(location)
         db.flush()
         db.add(
-            StockItem(
+            ItemLocation(
                 tenant_id=tenant.id,
                 location_id=location.id,
                 slug="whole-milk",
                 name="Whole milk",
                 dimension=Dimension.VOLUME,
                 stock_unit="l",
-                qty_base=Decimal("34567.8901"),
+                par_level_base=Decimal("34567.8901"),
                 cost_per_base_cents=Decimal("0.0950"),
             )
         )
         db.commit()
-        stored = db.query(StockItem).one()
-        assert stored.qty_base == Decimal("34567.8901")
+        stored = db.query(ItemLocation).one()
+        assert stored.par_level_base == Decimal("34567.8901")
         assert stored.cost_per_base_cents == Decimal("0.0950")
 
 
@@ -1486,5 +1489,223 @@ def test_dm13_each_carried_over_pos_product_maps_to_the_size_its_sold_item_becam
         command.downgrade(config, "b7d2f4c8e1a6")
         with engine.connect() as connection:
             assert "product_mappings" not in inspect(connection).get_table_names()
+    finally:
+        engine.dispose()
+
+
+BEFORE_DM15 = "a3c9e5f1b7d4"
+
+
+def test_dm15_every_business_gets_a_plan_and_the_downgrade_removes_the_catalogue(fresh_url):
+    """T4.01, DM-15: the catalogue is seeded with Complete and Standalone, and every existing
+    business, whatever its legacy plan, gets Complete with an entitlement set."""
+    config = alembic_config(fresh_url)
+    command.upgrade(config, BEFORE_DM15)
+    engine = create_engine(fresh_url, poolclass=NullPool)
+    tenant = (
+        "INSERT INTO tenants (name, plan, subscription_status, report_day, report_hour, timezone,"
+        " created_at, expiry_alert_days, auto_dispose_prepared, employees_enter_sales)"
+        " VALUES (:name, :plan, 'ACTIVE', 0, 7, 'UTC', '2026-11-26 12:00:00', 2, false, false)"
+    )
+    try:
+        with engine.begin() as connection:
+            for name, plan in (("Corner", "STARTER"), ("Harbour", "PRO")):
+                connection.execute(text(tenant), {"name": name, "plan": plan})
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            plans = connection.execute(
+                text(
+                    "SELECT p.code, p.billing_basis, p.provider_price_ref, e.max_locations"
+                    " FROM plans p JOIN entitlements e ON e.plan_id = p.id ORDER BY p.code"
+                )
+            ).all()
+            on = connection.execute(
+                text(
+                    "SELECT t.name, p.code FROM tenants t JOIN plans p ON p.id = t.plan_id"
+                    " ORDER BY t.name"
+                )
+            ).all()
+        assert [tuple(row) for row in plans] == [
+            ("complete", "per_location", None, None),
+            ("standalone", "per_business", None, 1),
+        ]
+        assert [tuple(row) for row in on] == [("Corner", "complete"), ("Harbour", "complete")]
+        command.downgrade(config, BEFORE_DM15)
+        with engine.connect() as connection:
+            tables = inspect(connection).get_table_names()
+            assert "plans" not in tables and "entitlements" not in tables
+            assert connection.execute(text("SELECT COUNT(*) FROM tenants")).scalar_one() == 2
+    finally:
+        engine.dispose()
+
+
+DM16_STEP2 = "f2b6d8a4c1e9"
+BEFORE_DM16_STEP2 = "e7a2c9d4b1f8"
+
+
+def test_dm16_step2_location_settings_take_what_only_stock_items_held(fresh_url):
+    """T4.16 step 2 (ADR-0099): track mode, current cost, retail price, the POS SKU and lead time
+    reach item_locations from each row's stock item; the downgrade takes them back off."""
+    config = alembic_config(fresh_url)
+    command.upgrade(config, BEFORE_DM5)
+    engine = create_engine(fresh_url, poolclass=NullPool)
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO tenants (name, plan, subscription_status, report_day,"
+                    " report_hour, timezone, created_at) VALUES ('Corner', 'PRO', 'TRIALING',"
+                    " 0, 7, 'UTC', '2026-11-12 12:00:00')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO locations (tenant_id, name, timezone, currency, is_active)"
+                    " VALUES (1, 'Main', 'UTC', 'USD', true)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO stock_items (tenant_id, location_id, slug, name, category,"
+                    " dimension, stock_unit, track_mode, qty_base, reorder_point_base,"
+                    " par_level_base, cost_per_base_cents, retail_per_base_cents,"
+                    " provider_variation_id, lead_time_days, receive_unit, tracks_expiry,"
+                    " is_active) VALUES (1, 1, 'bars', 'Protein bar', NULL, 'COUNT', 'each',"
+                    " 'PROVIDER', '3.0000', '0.0000', NULL, '125.5000', '249.0000', 'SQ-VAR-1',"
+                    " 5, 'each', NULL, true)"
+                )
+            )
+        command.upgrade(config, DM16_STEP2)
+        with engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT track_mode, cost_per_base_cents, retail_per_base_cents,"
+                    " provider_variation_id, lead_time_days FROM item_locations"
+                )
+            ).one()
+        assert row[0] == "PROVIDER"
+        assert Decimal(str(row[1])) == Decimal("125.5")
+        assert Decimal(str(row[2])) == Decimal("249")
+        assert (row[3], row[4]) == ("SQ-VAR-1", 5)
+        command.downgrade(config, BEFORE_DM16_STEP2)
+        with engine.connect() as connection:
+            columns = {c["name"] for c in inspect(connection).get_columns("item_locations")}
+        assert "track_mode" not in columns and "lead_time_days" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_dm16_step2b_settings_take_supplier_packs_and_last_count(fresh_url):
+    """T4.16 step 2b (ADR-0099): the supplier as typed, receive unit, pack size and last count
+    reach item_locations from each row's stock item; the downgrade takes them back off."""
+    config = alembic_config(fresh_url)
+    command.upgrade(config, BEFORE_DM5)
+    engine = create_engine(fresh_url, poolclass=NullPool)
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO tenants (name, plan, subscription_status, report_day,"
+                    " report_hour, timezone, created_at) VALUES ('Corner', 'PRO', 'TRIALING',"
+                    " 0, 7, 'UTC', '2026-11-12 12:00:00')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO locations (tenant_id, name, timezone, currency, is_active)"
+                    " VALUES (1, 'Main', 'UTC', 'USD', true)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO stock_items (tenant_id, location_id, slug, name, category,"
+                    " dimension, stock_unit, track_mode, qty_base, reorder_point_base,"
+                    " par_level_base, cost_per_base_cents, retail_per_base_cents, supplier,"
+                    " lead_time_days, receive_unit, pack_size_base, last_counted_at,"
+                    " tracks_expiry, is_active) VALUES (1, 1, 'milk', 'Milk', NULL, 'VOLUME',"
+                    " 'l', 'MANUAL', '6000.0000', '0.0000', NULL, '0.0000', NULL,"
+                    " 'Northside Supply', 2, 'case', '6000.0000', '2026-11-10 08:00:00', NULL,"
+                    " true)"
+                )
+            )
+        command.upgrade(config, "b5d9f3a7c2e4")
+        with engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT supplier, receive_unit, pack_size_base, last_counted_at"
+                    " FROM item_locations"
+                )
+            ).one()
+        assert (row[0], row[1]) == ("Northside Supply", "case")
+        assert Decimal(str(row[2])) == Decimal("6000")
+        assert str(row[3]).startswith("2026-11-10 08:00:00")
+        command.downgrade(config, "a3c7e1f5b9d2")
+        with engine.connect() as connection:
+            columns = {c["name"] for c in inspect(connection).get_columns("item_locations")}
+        assert "supplier" not in columns and "pack_size_base" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_dm16_step5_stock_items_go_and_exceptions_name_the_setting(fresh_url):
+    """T4.16 step 5 (ADR-0099, C-65): the table is dropped; an exception about a stock row names
+    its setting; the downgrade rebuilds the rows from the settings, items and balances."""
+    config = alembic_config(fresh_url)
+    command.upgrade(config, BEFORE_DM5)
+    engine = create_engine(fresh_url, poolclass=NullPool)
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO tenants (name, plan, subscription_status, report_day,"
+                    " report_hour, timezone, created_at) VALUES ('Corner', 'PRO', 'TRIALING',"
+                    " 0, 7, 'UTC', '2026-11-12 12:00:00')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO locations (tenant_id, name, timezone, currency, is_active)"
+                    " VALUES (1, 'Main', 'UTC', 'USD', true)"
+                )
+            )
+            # Id 7, so its setting (the first, id 1) differs and the rename can be seen.
+            connection.execute(
+                text(
+                    "INSERT INTO stock_items (id, tenant_id, location_id, slug, name, category,"
+                    " dimension, stock_unit, track_mode, qty_base, reorder_point_base,"
+                    " par_level_base, cost_per_base_cents, retail_per_base_cents,"
+                    " lead_time_days, receive_unit, tracks_expiry, is_active) VALUES (7, 1, 1,"
+                    " 'milk', 'Milk', NULL, 'VOLUME', 'l', 'MANUAL', '3000.0000', '0.0000',"
+                    " NULL, '1.5000', NULL, 2, 'l', NULL, true)"
+                )
+            )
+        command.upgrade(config, "b5d9f3a7c2e4")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO exceptions (tenant_id, type, severity, subject_type, subject_id,"
+                    " title, occurrences, status, detected_at, last_seen_at) VALUES (1,"
+                    " 'low_stock', 'warning', 'stock_item', '7', 'Milk is low', 1, 'open',"
+                    " '2026-12-01 08:00:00', '2026-12-01 08:00:00')"
+                )
+            )
+        command.upgrade(config, "c8e2a4f6d1b3")
+        with engine.connect() as connection:
+            assert "stock_items" not in inspect(connection).get_table_names()
+            setting = connection.execute(text("SELECT id FROM item_locations")).scalar_one()
+            subject = connection.execute(text("SELECT subject_id FROM exceptions")).scalar_one()
+        assert (setting, subject) == (1, "1")
+
+        command.downgrade(config, "b5d9f3a7c2e4")
+        with engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT id, slug, name, dimension, qty_base, cost_per_base_cents,"
+                    " item_location_id FROM stock_items"
+                )
+            ).one()
+        assert (row[0], row[1], row[2], row[3], row[6]) == (1, "milk", "Milk", "VOLUME", 1)
+        assert Decimal(str(row[4])) == Decimal("3000")  # the ledger's opening balance
+        assert Decimal(str(row[5])) == Decimal("1.5")
     finally:
         engine.dispose()

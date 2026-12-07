@@ -24,11 +24,11 @@ from app.models import (
     ExceptionRecord,
     InventoryAdjustment,
     InventoryItem,
+    ItemLocation,
     Location,
     Modifier,
     ProductVariation,
     StockCountLine,
-    StockItem,
 )
 from app.transform.exceptions import (
     EXPIRY_TYPES,
@@ -373,7 +373,7 @@ def _subjects(
     stock = {
         s.id: s
         for s in db.scalars(
-            select_scoped(org, StockItem).where(StockItem.id.in_(ids("stock_item")))
+            select_scoped(org, ItemLocation).where(ItemLocation.id.in_(ids("stock_item")))
         )
     }
     adjusted = {

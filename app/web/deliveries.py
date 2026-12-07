@@ -102,6 +102,19 @@ def delivery_page(
     tenant: Tenant = Depends(require_tenant),
     org: OrgContext = Depends(require_permission("receiving.record")),
 ):
+    return _delivery_page(request, db, org, tenant, receiving_id)
+
+
+def _delivery_page(
+    request: Request,
+    db: Session,
+    org: OrgContext,
+    tenant: Tenant,
+    receiving_id: int,
+    entered: dict[str, str] | None = None,
+    error: str | None = None,
+) -> HTMLResponse:
+    """`entered` and `error` only when a line was refused: the form keeps what was typed."""
     try:
         receiving = get_receiving(db, org, receiving_id)
     except NotFound as exc:
@@ -122,7 +135,8 @@ def delivery_page(
         {
             "title": f"Delivery {receiving.id}",
             "tenant": tenant,
-            "message": pop_flash(request),
+            "message": {"kind": "error", "message": error} if error else pop_flash(request),
+            "entered": entered or {},
             "receiving": receiving,
             "supplier": supplier,
             "items": items,
@@ -132,6 +146,7 @@ def delivery_page(
                 line.id: discrepancies(line).describe(line.unit) for line in receiving.lines
             },
         },
+        status_code=422 if error else 200,
     )
 
 
@@ -153,16 +168,25 @@ def new_line(
     tenant: Tenant = Depends(require_writable),
     org: OrgContext = Depends(require_permission("receiving.record")),
 ):
-    back = f"{BASE}/{receiving_id}"
+    entered = {
+        "inventory_item_id": str(inventory_item_id),
+        "unit": unit,
+        "invoiced": invoiced,
+        "arrived": arrived,
+        "accepted": accepted,
+        "unit_price": unit_price,
+        "expires_on": expires_on,
+        "lot_code": lot_code,
+        "reject_reason": reject_reason,
+    }
     try:
         expiry = date.fromisoformat(expires_on) if expires_on else None
     except ValueError:
-        flash(request, "Enter a valid date.", "error")
-        return RedirectResponse(back, status_code=303)
-    return _act(
-        request,
-        db,
-        lambda: add_line(
+        return _delivery_page(
+            request, db, org, tenant, receiving_id, entered, "Enter a valid date."
+        )
+    try:
+        add_line(
             db,
             org,
             receiving_id,
@@ -176,10 +200,16 @@ def new_line(
             expires_on=expiry,
             lot_code=lot_code,
             reject_reason=reject_reason,
-        ),
-        "Line added.",
-        back,
-    )
+        )
+    except NotFound as exc:
+        raise HTTPException(status_code=404, detail="not found") from exc
+    except (ReceivingRuleError, BelowZero) as exc:
+        # The line comes back as typed, with the reason, rather than an empty form (T4.13).
+        db.rollback()
+        return _delivery_page(request, db, org, tenant, receiving_id, entered, str(exc))
+    db.commit()
+    flash(request, "Line added.")
+    return RedirectResponse(f"{BASE}/{receiving_id}", status_code=303)
 
 
 @router.post(BASE + "/{receiving_id}/post")

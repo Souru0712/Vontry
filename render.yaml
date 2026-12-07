@@ -15,8 +15,7 @@ services:
     dockerfilePath: ./Dockerfile
     # Closest to the owner (New York) and to Square's and Stripe's US endpoints.
     region: virginia
-    # One instance until invoice photos move into Postgres (C-48, ADR-0024): a photo on one
-    # instance's disk is invisible to another and is lost at every deploy.
+    # Kept files live in Postgres (ADR-0024), so a second instance would see them too.
     numInstances: 1
     # /readyz answers 200 only when the database is reachable.
     healthCheckPath: /readyz
@@ -41,9 +40,10 @@ services:
       # Scheduled jobs run only in the scheduler service below.
       - key: RUN_SCHEDULER_IN_WEB
         value: "false"
-      # Until C-48's database storage lands; then this becomes "database".
+      # Photos, imports and exports in Postgres (ADR-0024): a Render disk belongs to one service,
+      # so the scheduler could not read what the web service stored, and a deploy empties it.
       - key: STORAGE_BACKEND
-        value: local
+        value: database
 
   - type: worker
     name: inventoryos-staging-scheduler
@@ -70,7 +70,7 @@ services:
           name: inventoryos-staging-db
           property: connectionString
       - key: STORAGE_BACKEND
-        value: local
+        value: database
 
 databases:
   - name: inventoryos-staging-db

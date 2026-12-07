@@ -12,7 +12,7 @@ from app.extract.invoice import ExtractionError, StubExtractor
 from app.main import app
 from app.models import Document, DocumentStatus, Location, Tenant
 from app.orchestration.receiving import parse_document, save_upload
-from app.storage import LocalStorage, S3Storage, StorageError, get_storage
+from app.storage import DatabaseStorage, LocalStorage, S3Storage, StorageError, get_storage
 from tests.accounts import confirm_email
 from tests.sample_files import jpeg
 
@@ -53,6 +53,23 @@ class FakeS3:
         if not self.reachable:
             raise ConnectionError("unreachable")
 
+    def list_objects_v2(self, Bucket, Prefix, ContinuationToken=None):
+        # Two keys a page, so deleting a folder has to follow the listing. Like S3, a page
+        # resumes after the last key returned, so deleting what was listed shifts nothing.
+        keys = sorted(k for b, k in self.objects if b == Bucket and k.startswith(Prefix))
+        after = [k for k in keys if ContinuationToken is None or k > ContinuationToken]
+        page, more = after[:2], len(after) > 2
+        return {
+            "Contents": [{"Key": k} for k in page],
+            "IsTruncated": more,
+            **({"NextContinuationToken": page[-1]} if more else {}),
+        }
+
+    def delete_objects(self, Bucket, Delete):
+        for item in Delete["Objects"]:
+            self.objects.pop((Bucket, item["Key"]), None)
+        return {}
+
 
 def test_s3_storage_writes_under_its_prefix_with_the_content_type():
     client = FakeS3()
@@ -60,6 +77,54 @@ def test_s3_storage_writes_under_its_prefix_with_the_content_type():
     storage.put("1/a.jpg", b"photo", "image/jpeg")
     assert client.objects[("stockpulse-uploads", "uploads/1/a.jpg")] == (b"photo", "image/jpeg")
     assert storage.get("1/a.jpg") == b"photo"
+
+
+# --- a business's folder, erased with it (T4.06) -------------------------------------------------
+
+FOLDER = ("3/a.jpg", "3/imports/items-x.csv")
+KEPT = ("30/b.jpg", "exports/3/1.zip")
+
+
+def test_deleting_a_folder_removes_only_that_folder_on_disk(tmp_path):
+    storage = LocalStorage(tmp_path)
+    for key in FOLDER + KEPT:
+        storage.put(key, b"x", "text/plain")
+
+    assert storage.delete_prefix("3/") == 2
+    assert storage.delete_prefix("3/") == 0, "again is nothing"
+    for key in KEPT:
+        assert storage.get(key) == b"x", key
+    with pytest.raises(StorageError):
+        storage.get("3/a.jpg")
+
+
+@pytest.mark.parametrize("prefix", ["", "/", "3", "/3/", "../", "3//", "3/../"])
+def test_a_prefix_that_is_not_one_folder_is_refused(tmp_path, prefix):
+    with pytest.raises(StorageError, match="not one folder"):
+        LocalStorage(tmp_path).delete_prefix(prefix)
+
+
+def test_deleting_a_folder_in_a_bucket_follows_every_listing_page():
+    client = FakeS3()
+    storage = S3Storage("uploads", prefix="uploads", client=client)
+    for n in range(5):
+        storage.put(f"3/{n}.jpg", b"x", "image/jpeg")
+    for key in KEPT:
+        storage.put(key, b"x", "text/plain")
+
+    assert storage.delete_prefix("3/") == 5
+    assert sorted(k for _b, k in client.objects) == ["uploads/30/b.jpg", "uploads/exports/3/1.zip"]
+
+
+def test_deleting_a_folder_in_the_database_matches_the_folder_literally(db):
+    storage = DatabaseStorage()
+    for key in FOLDER + KEPT + ("a_b/k", "axb/k"):
+        storage.put(key, b"x", "text/plain")
+
+    assert storage.delete_prefix("3/") == 2
+    assert storage.delete_prefix("a_b/") == 1, "an underscore is a character, not a wildcard"
+    for key in KEPT + ("axb/k",):
+        assert storage.get(key) == b"x", key
 
 
 def test_s3_failures_surface_as_storage_errors():

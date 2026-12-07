@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from app.access.system import last_beat
 from app.config import get_settings
-from app.db import ping, schema_revisions
+from app.db import ping, schema_revisions, session_scope
 from app.storage import get_storage
+from app.transform.integrity import SCHEDULER, heartbeat_breach
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -29,10 +32,24 @@ def readyz():
     """
     checks = {"database": _database(), "schema": _schema(), "storage": _storage()}
     ready = all(result in ("ok", "skipped") for result in checks.values())
+    # The scheduler's heartbeat is shown, not required: a stopped scheduler must not take the
+    # web down, but the uptime monitor should alert on it (OBS-03, OBS-04).
     return JSONResponse(
-        {"status": "ready" if ready else "not ready", "checks": checks},
+        {"status": "ready" if ready else "not ready", "checks": checks, "scheduler": _scheduler()},
         status_code=200 if ready else 503,
     )
+
+
+def _scheduler() -> str:
+    try:
+        with session_scope() as db:
+            problem = heartbeat_breach(last_beat(db, SCHEDULER), datetime.now(UTC))
+    except Exception:
+        log.exception("readiness: could not read the scheduler heartbeat")
+        return "unknown"
+    if problem is None:
+        return "ok"
+    return "never" if "never" in problem else "stale"
 
 
 def _database() -> str:

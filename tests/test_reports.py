@@ -12,7 +12,7 @@ from app.costs import override_cost
 from app.items import NewItem, create_item
 from app.ledger.history import movement_totals
 from app.ledger.posting import post_count, post_transaction, reverse_transaction
-from app.models import Location, StockItem
+from app.models import ItemLocation, Location
 from app.reports import consumption_report, expiry_report, variance_report
 from app.transform.business_days import business_day_end, business_day_start
 from app.transform.dashboard import DateRange
@@ -195,7 +195,7 @@ def test_expiry_losses_and_stock_past_its_date(db, kitchen, location):
         inventory_item_id=flour.id,
         now=at,
     )
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == flour.id)).one()
+    stock = db.scalars(select(ItemLocation).where(ItemLocation.inventory_item_id == flour.id)).one()
     dated(db, stock, 10, TODAY - timedelta(days=2), cost=3)
     dated(db, stock, 10, TODAY + timedelta(days=5), cost=3)
     db.commit()

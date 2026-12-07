@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Today</h1>
 
 {% if shared %}
@@ -17,7 +17,7 @@
 
 {% if alerts %}
 <div class="card">
-  <p style="margin:0 0 6px;"><strong>Needs attention</strong>{% if alerts_total > alerts|length %} <span class="small muted">({{ alerts_total }})</span>{% endif %}</p>
+  <h2 style="margin:0 0 6px; font-size:inherit;">Needs attention{% if alerts_total > alerts|length %} <span class="small muted">({{ alerts_total }})</span>{% endif %}</h2>
   <ul class="small" style="margin:0; padding-left:18px;">{% for a in alerts %}<li style="margin:4px 0;">{{ a.title }}</li>{% endfor %}</ul>
 </div>
 {% endif %}

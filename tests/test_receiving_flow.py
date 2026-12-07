@@ -11,10 +11,10 @@ from app.models import (
     Document,
     DocumentStatus,
     InventoryTransaction,
+    ItemLocation,
     LineStatus,
     SalesTransaction,
     StockAlias,
-    StockItem,
     TrackMode,
 )
 from app.orchestration.receiving import LineDecision, apply_document, parse_document, save_upload
@@ -72,7 +72,7 @@ INVOICE = {
 @pytest.fixture
 def stock(db, tenant, location):
     items = [
-        StockItem(
+        ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="whole-milk",
@@ -85,7 +85,7 @@ def stock(db, tenant, location):
             receive_unit="l",
             pack_size_base=to_base(6, "l"),
         ),
-        StockItem(
+        ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="pastry-flour",
@@ -98,7 +98,7 @@ def stock(db, tenant, location):
             receive_unit="kg",
             pack_size_base=to_base(25, "kg"),
         ),
-        StockItem(
+        ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="cups",
@@ -132,6 +132,7 @@ def upload(db, tenant, location) -> Document:
 
 
 def test_upload_is_deduplicated_by_content(db, tenant, location):
+    # AC-RCV-03.
     first = upload(db, tenant, location)
     second = upload(db, tenant, location)
     assert first.id == second.id
@@ -139,6 +140,7 @@ def test_upload_is_deduplicated_by_content(db, tenant, location):
 
 
 def test_parse_matches_what_it_recognises_and_flags_the_rest(db, tenant, location, stock):
+    # AC-RCV-04: lines proposed for review.
     document = upload(db, tenant, location)
     parse_document(db, OrgContext.system(document.tenant_id), document.id, StubExtractor(INVOICE))
     db.commit()
@@ -154,8 +156,8 @@ def test_parse_matches_what_it_recognises_and_flags_the_rest(db, tenant, locatio
     # Count: "3 boxes" becomes 1500 cups.
     assert by_name["Takeaway cups 12oz"].received_qty_base == Decimal("1500.0000")
     # The supplier calls milk something else, so a human confirms it once.
-    assert by_name["Northside Full Cream Milk"].stock_item_id is None
-    assert by_name["Dishwasher tablets"].stock_item_id is None
+    assert by_name["Northside Full Cream Milk"].item_location_id is None
+    assert by_name["Dishwasher tablets"].item_location_id is None
     assert by_name["Dishwasher tablets"].status is LineStatus.UNMATCHED
 
 
@@ -185,8 +187,8 @@ def test_applying_a_delivery_raises_stock_and_files_the_record(db, tenant, locat
 
     decisions = []
     for line in document.lines:
-        if line.stock_item_id:
-            decisions.append(LineDecision(line.id, line.stock_item_id, line.received_qty_base))
+        if line.item_location_id:
+            decisions.append(LineDecision(line.id, None, line.received_qty_base))
         elif "Milk" in line.parsed_name:
             # What the reviewer does in the UI: pick the item, confirm the quantity.
             decisions.append(LineDecision(line.id, stock["whole-milk"].id, to_base(24, "l")))
@@ -216,6 +218,7 @@ def test_applying_a_delivery_raises_stock_and_files_the_record(db, tenant, locat
 
 
 def test_supplier_wording_is_learned_so_the_next_invoice_is_automatic(db, tenant, location, stock):
+    # AC-RCV-09.
     first = upload(db, tenant, location)
     parse_document(db, OrgContext.system(first.tenant_id), first.id, StubExtractor(INVOICE))
     db.commit()
@@ -230,7 +233,7 @@ def test_supplier_wording_is_learned_so_the_next_invoice_is_automatic(db, tenant
 
     alias = db.query(StockAlias).one()
     assert alias.alias == "northside full cream milk"
-    assert alias.stock_item_id == stock["whole-milk"].id
+    assert alias.item_location_id == stock["whole-milk"].item_location_id
     assert alias.supplier == "Northside Supply"
 
     second = save_upload(
@@ -241,7 +244,7 @@ def test_supplier_wording_is_learned_so_the_next_invoice_is_automatic(db, tenant
     db.commit()
 
     milk_again = next(line for line in second.lines if "Milk" in line.parsed_name)
-    assert milk_again.stock_item_id == stock["whole-milk"].id
+    assert milk_again.item_location_id == stock["whole-milk"].item_location_id
     assert milk_again.received_qty_base == to_base(24, "l")
     assert milk_again.status is LineStatus.MATCHED
 
@@ -268,6 +271,7 @@ def test_an_applied_delivery_is_never_re_read_over_its_record(db, tenant, locati
 
 
 def test_unchecked_lines_are_skipped_not_applied(db, tenant, location, stock):
+    # AC-RCV-04: each line reviewed.
     document = upload(db, tenant, location)
     parse_document(db, OrgContext.system(document.tenant_id), document.id, StubExtractor(INVOICE))
     db.commit()
@@ -286,6 +290,7 @@ def test_unchecked_lines_are_skipped_not_applied(db, tenant, location, stock):
 
 
 def test_an_unreadable_photo_leaves_the_document_for_a_human(db, tenant, location, stock):
+    # AC-RCV-04: extraction failing.
     document = upload(db, tenant, location)
     parse_document(
         db, OrgContext.system(document.tenant_id), document.id, StubExtractor({"lines": []})
@@ -324,7 +329,7 @@ DATED = {
 
 @pytest.fixture
 def oat_milk(db, tenant, location):
-    item = StockItem(
+    item = ItemLocation(
         tenant_id=tenant.id,
         location_id=location.id,
         slug="oat-milk",
@@ -344,7 +349,7 @@ def oat_milk(db, tenant, location):
 
 def receive(db, document, decisions=None):
     decisions = decisions or [
-        LineDecision(line.id, line.stock_item_id, line.received_qty_base) for line in document.lines
+        LineDecision(line.id, None, line.received_qty_base) for line in document.lines
     ]
     result = apply_document(
         db,
@@ -373,7 +378,7 @@ def test_a_dated_line_becomes_one_batch_for_the_whole_quantity(db, tenant, locat
 
     batch = db.query(StockBatch).one()
     assert result["batches"] == 1
-    assert batch.stock_item_id == oat_milk.id
+    assert batch.item_location_id == oat_milk.item_location_id
     assert batch.received_qty_base == to_base(24, "l")
     assert batch.expires_on == date(2026, 9, 20)
     assert batch.source == "receipt"
@@ -413,9 +418,9 @@ def test_an_undated_delivery_creates_no_batch(db, tenant, location, stock):
         db,
         document,
         [
-            LineDecision(line.id, line.stock_item_id, line.received_qty_base)
+            LineDecision(line.id, None, line.received_qty_base)
             for line in document.lines
-            if line.stock_item_id
+            if line.item_location_id
         ],
     )
     assert result["batches"] == 0

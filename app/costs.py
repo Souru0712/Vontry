@@ -19,7 +19,7 @@ from app.access import OrgContext, select_scoped
 from app.audit import record_audit
 from app.ledger.history import snapshot_cost_at
 from app.ledger.posting import balance_at
-from app.models import ItemCostHistory, Location, StockItem
+from app.models import ItemCostHistory, ItemLocation, Location
 from app.transform.business_days import business_day_end
 from app.transform.costs import (
     CostRuleError,
@@ -37,10 +37,10 @@ class NotFound(LookupError):
     """No such item stocked at that location that org may see."""
 
 
-def _stock(db: Session, org: OrgContext, location_id: int, item_id: int) -> StockItem:
+def _stock(db: Session, org: OrgContext, location_id: int, item_id: int) -> ItemLocation:
     row = db.scalars(
-        select_scoped(org, StockItem).where(
-            StockItem.location_id == location_id, StockItem.inventory_item_id == item_id
+        select_scoped(org, ItemLocation).where(
+            ItemLocation.location_id == location_id, ItemLocation.inventory_item_id == item_id
         )
     ).first()
     if row is None:
@@ -157,9 +157,9 @@ def value_stock(
     """Inventory value now (recorded × current cost), or at the end of a business day at each
     location (what was held then × the cost in effect then), item by item, with the items held
     without a cost (ANL-FR-02)."""
-    query = select_scoped(org, StockItem).where(StockItem.inventory_item_id.is_not(None))
+    query = select_scoped(org, ItemLocation).where(ItemLocation.inventory_item_id.is_not(None))
     if location_id is not None:
-        query = query.where(StockItem.location_id == location_id)
+        query = query.where(ItemLocation.location_id == location_id)
     ends = {}
     if as_of_day is not None:
         ends = {

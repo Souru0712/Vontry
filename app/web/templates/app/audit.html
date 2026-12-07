@@ -27,11 +27,11 @@
 {% else %}
 <div class="table-wrap">
 <table>
-  <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Where</th></tr></thead>
+  <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th></tr></thead>
   <tbody>
   {% for event, email in rows %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ event.at.strftime("%b %d, %Y %H:%M") }}</td>
+      <td class="small" style="white-space:nowrap;">{{ event.at|local("%b %d, %Y %H:%M %Z") }}</td>
       <td class="small">{% if event.actor_kind == "system" %}<span class="muted">Vontry</span>{% elif event.actor_kind == "support" %}Support{% if email %} ({{ email }}){% endif %}{% else %}{{ email or "A former member" }}{% endif %}</td>
       <td style="min-width:260px;">
         {{ event.summary }}

@@ -16,8 +16,10 @@ from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
 from app.audit import changes, record_audit
+from app.billing import queue as queue_billing
 from app.db import get_db
 from app.entitlements import location_allowance
+from app.ledger.daily import rebuild as rebuild_days
 from app.models import Location, Tenant
 from app.security import require_permission, require_tenant, require_writable
 from app.throttle import client_ip
@@ -224,6 +226,7 @@ def create_location(
         after=_values(location),
         ip=client_ip(request),
     )
+    queue_billing(db, org)  # the billed locations may change (T4.02)
     db.commit()
     log.info("location %s added", location.id)
     return RedirectResponse("/app/locations?saved=1", status_code=303)
@@ -276,6 +279,10 @@ def save_location(
     for key, value in values.items():
         setattr(location, key, value)
     before, after = changes(was, _values(location))
+    if {"timezone", "business_day_cutoff_hour"} & set(after):
+        # Its business days moved: the daily movement totals follow them (ADR-0100).
+        db.flush()
+        rebuild_days(db, org, [location.id])
     if after:
         record_audit(
             db,
@@ -316,6 +323,7 @@ def archive_location(
             location_id=location.id,
             ip=client_ip(request),
         )
+        queue_billing(db, org)  # the billed locations may change (T4.02)
         db.commit()
         log.info("location %s archived", location.id)
     return RedirectResponse("/app/locations?archived=1", status_code=303)
@@ -346,6 +354,7 @@ def restore_location(
         location_id=location.id,
         ip=client_ip(request),
     )
+    queue_billing(db, org)  # the billed locations may change (T4.02)
     db.commit()
     log.info("location %s restored", location.id)
     return RedirectResponse("/app/locations?restored=1", status_code=303)

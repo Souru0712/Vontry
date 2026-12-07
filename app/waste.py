@@ -40,7 +40,6 @@ from app.models import (
     SalesTransaction,
     SalesTransactionLine,
     StockBatch,
-    StockItem,
     Tenant,
     WasteEvent,
     WasteLine,
@@ -171,7 +170,7 @@ def _stocked(db: Session, org: OrgContext, location_id: int, item_ids: set[int])
 def _batch_of(db: Session, org: OrgContext, batch_id: int, location_id: int, item_id: int) -> int:
     """A chosen batch, if it is this item's at this location (WST-FR-04)."""
     batch = get_scoped(db, org, StockBatch, batch_id)
-    stock = get_scoped(db, org, StockItem, batch.stock_item_id) if batch is not None else None
+    stock = get_scoped(db, org, ItemLocation, batch.item_location_id) if batch is not None else None
     if (
         batch is None
         or stock is None
@@ -564,7 +563,7 @@ def dispose_batch(
     """Write off everything a batch still holds as waste, reason past its date, from that
     batch (BAT-FR-10's dispose action, BAT-FR-11)."""
     batch = get_scoped(db, org, StockBatch, batch_id)
-    stock = get_scoped(db, org, StockItem, batch.stock_item_id) if batch is not None else None
+    stock = get_scoped(db, org, ItemLocation, batch.item_location_id) if batch is not None else None
     if batch is None or stock is None or stock.inventory_item_id is None:
         raise NotFound(batch_id)
     item = get_scoped(db, org, InventoryItem, stock.inventory_item_id)
@@ -621,11 +620,11 @@ def dispose_expired(db: Session, org: OrgContext, now: datetime | None = None) -
             continue
         today = business_date(now, place.timezone, place.business_day_cutoff_hour)
         stocks = {
-            s.id
+            s.item_location_id
             for s in db.scalars(
-                select_scoped(org, StockItem).where(
-                    StockItem.location_id == place.id,
-                    StockItem.inventory_item_id.in_(prepared),
+                select_scoped(org, ItemLocation).where(
+                    ItemLocation.location_id == place.id,
+                    ItemLocation.inventory_item_id.in_(prepared),
                 )
             )
         }
@@ -634,7 +633,7 @@ def dispose_expired(db: Session, org: OrgContext, now: datetime | None = None) -
         expired = list(
             db.scalars(
                 select_scoped(org, StockBatch).where(
-                    StockBatch.stock_item_id.in_(stocks), StockBatch.expires_on < today
+                    StockBatch.item_location_id.in_(stocks), StockBatch.expires_on < today
                 )
             )
         )

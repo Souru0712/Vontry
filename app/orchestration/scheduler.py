@@ -21,14 +21,24 @@ from apscheduler.schedulers.base import BaseScheduler
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 from app.access import OrgContext
-from app.access.system import connected_tenant_ids, subscribed_tenants
+from app.access.system import (
+    beat,
+    connected_tenant_ids,
+    expired_exports,
+    subscribed_tenants,
+)
 from app.config import get_settings
 from app.db import SCHEDULER_LOCK, LeaderLock, session_scope
+from app.deletion import sweep_retention
+from app.exports import expire
+from app.founder_alerts import alert_founders
 from app.jobs import drain, enqueue
 from app.observability import log_context, new_request_id
 from app.orchestration.health import record_snapshot
+from app.orchestration.receiving import expire_photos
 from app.orchestration.subscriptions import expire_due_trials
 from app.throttle import prune
+from app.transform.integrity import SCHEDULER
 
 log = logging.getLogger(__name__)
 _scheduler: BackgroundScheduler | None = None
@@ -187,6 +197,57 @@ def record_health_snapshots() -> None:
                 log.exception("health snapshot failed for tenant %s", tenant_id)
 
 
+def heartbeat() -> None:
+    """The scheduler says it is alive; /readyz shows it to the uptime monitor (OBS-03)."""
+    try:
+        with session_scope() as db:
+            beat(db, SCHEDULER, datetime.now(UTC))
+    except Exception:
+        log.exception("could not record the scheduler heartbeat")
+
+
+def send_founder_alerts() -> None:
+    """Founders hear about businesses crossing a threshold (T4.10, OBS-06)."""
+    try:
+        with session_scope() as db:
+            alert_founders(db)
+    except Exception:
+        log.exception("could not send the founder alert")
+
+
+def sweep_retention_deletions() -> None:
+    """A business read-only past its retention is scheduled for deletion (T4.06, PD-07)."""
+    try:
+        with session_scope() as db:
+            scheduled = sweep_retention(db)
+        if scheduled:
+            log.info("retention over: deletion scheduled for tenants %s", scheduled)
+    except Exception:
+        log.exception("could not sweep retention")
+
+
+def expire_exports() -> None:
+    """A data export's file is deleted when its download time is over (T4.05)."""
+    try:
+        with session_scope() as db:
+            expired = expire(db, expired_exports(db, datetime.now(UTC)))
+        if expired:
+            log.info("expired %s data exports", expired)
+    except Exception:
+        log.exception("could not expire data exports")
+
+
+def expire_invoice_photos() -> None:
+    """An invoice photo is deleted a week after its delivery is received (C-48, ADR-0024)."""
+    try:
+        with session_scope() as db:
+            deleted = expire_photos(db, datetime.now(UTC))
+        if deleted:
+            log.info("deleted %s invoice photos", deleted)
+    except Exception:
+        log.exception("could not delete expired invoice photos")
+
+
 def prune_throttles() -> None:
     """Throttle counters whose windows and locks are long over are only history."""
     try:
@@ -261,6 +322,42 @@ def _add_jobs(scheduler: BaseScheduler) -> None:
         hour=1,
         minute=5,
         id="close_finished_trials",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _job(heartbeat), "interval", minutes=1, id="heartbeat", max_instances=1, coalesce=True
+    )
+    scheduler.add_job(
+        _job(send_founder_alerts),
+        "cron",
+        minute=15,
+        id="send_founder_alerts",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _job(sweep_retention_deletions),
+        "cron",
+        hour=1,
+        minute=35,
+        id="sweep_retention_deletions",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _job(expire_exports),
+        "cron",
+        minute=40,
+        id="expire_exports",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _job(expire_invoice_photos),
+        "cron",
+        minute=45,
+        id="expire_invoice_photos",
         max_instances=1,
         coalesce=True,
     )

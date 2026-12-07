@@ -39,6 +39,45 @@ class Moved:
     expired: bool = False  # waste logged for stock past its date
 
 
+@dataclass(frozen=True)
+class Total:
+    """Movements of one kind of one item at one location, summed: what the ledger's daily
+    totals hold (ADR-0100). Each movement's value was rounded to whole cents on its own, and
+    split by its sign, so a report reads the same figures from totals as from movements."""
+
+    location_id: int
+    item_id: int
+    movement_type: str  # a reversal counts under the type it undid
+    expired: bool
+    qty_base: Decimal
+    short_cents: int  # the movements worth less than zero (zero or negative)
+    over_cents: int  # the rest (zero or positive)
+    uncosted: bool  # some movement was posted without a cost
+
+    @property
+    def cents(self) -> int:
+        return self.short_cents + self.over_cents
+
+
+def total_of(move: Moved) -> Total:
+    """One movement as a total of one."""
+    cents = movement_value_cents(move.qty_base, move.unit_cost)
+    return Total(
+        move.location_id,
+        move.item_id,
+        move.movement_type,
+        move.expired,
+        move.qty_base,
+        min(cents, 0),
+        max(cents, 0),
+        move.unit_cost == ZERO,
+    )
+
+
+def _totals(rows: Iterable[Moved | Total]) -> Iterable[Total]:
+    return (row if isinstance(row, Total) else total_of(row) for row in rows)
+
+
 @dataclass
 class Split:
     """What one item at one location used over the period, by part: positive base units and
@@ -68,22 +107,22 @@ class ConsumptionReport:
         return sum(self.totals_cents.values())
 
 
-def consumption(moves: Iterable[Moved]) -> ConsumptionReport:
+def consumption(moves: Iterable[Moved | Total]) -> ConsumptionReport:
     """Ingredient use by item, split into sales, production, waste and manual usage
     (ANL-FR-03). An item whose movements all netted out is left out."""
     rows: dict[tuple[int, int], Split] = {}
     totals = dict.fromkeys(PARTS, 0)
     uncosted = False
-    for m in moves:
+    for m in _totals(moves):
         part = CONSUMPTION.get(m.movement_type)
         if part is None:
             continue
         row = rows.setdefault((m.location_id, m.item_id), Split())
-        cents = -movement_value_cents(m.qty_base, m.unit_cost)
+        cents = -m.cents
         row.qty[part] -= m.qty_base
         row.cents[part] += cents
         totals[part] += cents
-        if m.unit_cost == ZERO:
+        if m.uncosted:
             row.uncosted = uncosted = True
     kept = {key: row for key, row in rows.items() if any(row.qty.values())}
     return ConsumptionReport(kept, totals, uncosted)
@@ -113,21 +152,19 @@ class VarianceReport:
         return self.short_cents + self.over_cents
 
 
-def count_variance(moves: Iterable[Moved]) -> VarianceReport:
-    """Count variances by item, quantity and value; short and over kept apart."""
+def count_variance(moves: Iterable[Moved | Total]) -> VarianceReport:
+    """Count variances by item, quantity and value; short and over kept apart, each
+    movement by its own sign."""
     rows: dict[tuple[int, int], Variance] = {}
-    for m in moves:
+    for m in _totals(moves):
         if m.movement_type != "count_variance":
             continue
         row = rows.setdefault((m.location_id, m.item_id), Variance())
-        cents = movement_value_cents(m.qty_base, m.unit_cost)
         row.qty += m.qty_base
-        row.cents += cents
-        if cents < 0:
-            row.short_cents += cents
-        else:
-            row.over_cents += cents
-        if m.unit_cost == ZERO:
+        row.cents += m.cents
+        row.short_cents += m.short_cents
+        row.over_cents += m.over_cents
+        if m.uncosted:
             row.uncosted = True
     kept = {key: row for key, row in rows.items() if row.qty or row.cents}
     return VarianceReport(
@@ -162,20 +199,17 @@ class ExpiryReport:
         return sum(r.cents or 0 for r in self.at_risk)
 
 
-def expiry_losses(moves: Iterable[Moved], at_risk: Iterable[AtRisk]) -> ExpiryReport:
+def expiry_losses(moves: Iterable[Moved | Total], at_risk: Iterable[AtRisk]) -> ExpiryReport:
     """Waste logged as past its date, valued at its snapshots, and expired stock not yet dealt
     with (ANL-FR-05)."""
     lost: dict[tuple[int, int], tuple[Decimal, int]] = {}
     uncosted = False
-    for m in moves:
+    for m in _totals(moves):
         if m.movement_type != "waste" or not m.expired:
             continue
         qty, cents = lost.get((m.location_id, m.item_id), (ZERO, 0))
-        lost[(m.location_id, m.item_id)] = (
-            qty - m.qty_base,
-            cents - movement_value_cents(m.qty_base, m.unit_cost),
-        )
-        uncosted = uncosted or m.unit_cost == ZERO
+        lost[(m.location_id, m.item_id)] = (qty - m.qty_base, cents - m.cents)
+        uncosted = uncosted or m.uncosted
     kept = {key: value for key, value in lost.items() if value[0]}
     risky = tuple(sorted(at_risk, key=lambda r: (r.expires_on, r.batch_id)))
     return ExpiryReport(

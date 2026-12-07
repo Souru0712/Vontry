@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped
 from app.db import get_db
-from app.models import Promotion, StockItem, Tenant, User
+from app.models import ItemLocation, Promotion, Tenant, User
 from app.orchestration.promotions import (
     accept,
     dismiss,
@@ -78,7 +78,7 @@ def accept_promotion(
     org: OrgContext = Depends(require_permission("product.edit")),
 ):
     """Start the markdown. An empty price means the suggested one was good enough."""
-    item = get_scoped(db, org, StockItem, stock_item_id)
+    item = get_scoped(db, org, ItemLocation, stock_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="stock item not found")
     suggestion = _suggestion_or_404(db, org, stock_item_id)

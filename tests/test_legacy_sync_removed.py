@@ -18,10 +18,10 @@ from app.costing import Unrecipied, sold_without_recipe
 from app.jobs import drain
 from app.models import (
     ExternalProduct,
+    ItemLocation,
     Job,
     ProductIdentifier,
     SoldItem,
-    StockItem,
     SyncRun,
 )
 from app.orchestration import scheduler, sync
@@ -45,12 +45,12 @@ def test_a_sync_reads_only_the_external_catalog_and_never_square_counts(
     _connection, fake = square
     # Even with write-back on, nothing reads Square's counts: the fake has no such call.
     monkeypatch.setattr(get_settings(), "square_write_back", True, raising=False)
-    stock_before = count(db, StockItem)
+    stock_before = count(db, ItemLocation)
     stats = sync.run_sync(db, org_of(tenant))
     assert stats["products_created"] == 3 and count(db, ExternalProduct) == 3
     assert "MEASUREMENT_UNIT" in fake.types
     assert count(db, SoldItem) == 0, "no legacy sale items"
-    assert count(db, StockItem) == stock_before, "no stock item made from the POS"
+    assert count(db, ItemLocation) == stock_before, "no stock item made from the POS"
     assert count(db, ProductIdentifier) == 0
     assert [(r.kind, r.status.value) for r in db.scalars(select(SyncRun))] == [
         ("catalog", "success")

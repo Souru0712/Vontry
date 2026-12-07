@@ -89,7 +89,7 @@ from decimal import Decimal  # noqa: E402
 from app.access import OrgContext  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.ledger.posting import batch_remaining  # noqa: E402
-from app.models import Location, StockBatch, StockItem, Tenant, TrackMode  # noqa: E402
+from app.models import ItemLocation, Location, StockBatch, Tenant, TrackMode  # noqa: E402
 from app.units import Dimension  # noqa: E402
 from tests.ledger_helpers import opened  # noqa: E402
 
@@ -106,7 +106,7 @@ def signed_up_with_stock(client, name="Rosewood Coffee", email="owner@rosewood.t
         )
         db.add(location)
         db.flush()
-        item = StockItem(
+        item = ItemLocation(
             tenant_id=tenant.id,
             location_id=location.id,
             slug="yoghurt",
@@ -144,7 +144,7 @@ def test_dating_shelf_stock_adds_a_lot_without_changing_the_count(client):
     assert "$11.00" in response.text
     with SessionLocal() as db:
         assert db.query(StockBatch).one().source == "label"
-        assert db.get(StockItem, item_id).qty_base == Decimal("10")
+        assert db.get(ItemLocation, item_id).qty_base == Decimal("10")
 
 
 def test_a_bad_quantity_is_refused_with_a_reason(client):
@@ -171,9 +171,9 @@ def test_a_wrongly_entered_date_can_be_removed(client):
     with SessionLocal() as db:
         # The date comes off; the batch stays with its history (DR-24, probe R6 retired).
         assert db.query(StockBatch).count() == 1
-        org = OrgContext.system(db.get(StockItem, item_id).tenant_id)
+        org = OrgContext.system(db.get(ItemLocation, item_id).tenant_id)
         assert batch_remaining(db, org, [batch_id]) == {batch_id: Decimal("0")}
-        assert db.get(StockItem, item_id).qty_base == Decimal("10")
+        assert db.get(ItemLocation, item_id).qty_base == Decimal("10")
 
 
 def test_a_date_with_a_markdown_decided_on_it_can_still_be_removed(client):
@@ -190,7 +190,7 @@ def test_a_date_with_a_markdown_decided_on_it_can_still_be_removed(client):
         db.add(
             Promotion(
                 tenant_id=batch.tenant_id,
-                stock_item_id=item_id,
+                item_location_id=db.get(ItemLocation, item_id).item_location_id,
                 stock_batch_id=batch.id,
                 status=PromotionStatus.ACTIVE,
                 ends_on=date(2030, 1, 1),

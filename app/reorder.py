@@ -14,11 +14,12 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, select_scoped
-from app.counts import counted_lines
-from app.ledger.history import balances_before, item_moves
+from app.counts import counted_period
+from app.ledger.daily import totals
+from app.location_days import marks
 from app.models import (
+    ItemLocation,
     Location,
-    StockItem,
     Supplier,
     SupplierItem,
 )
@@ -29,6 +30,7 @@ from app.transform.reorder import (
     DEFAULT_COVER_DAYS,
     DEFAULT_SAFETY_PERCENT,
     DEFAULT_WINDOW,
+    USAGE_TYPES,
     Group,
     Inputs,
     Line,
@@ -42,7 +44,6 @@ from app.transform.reorder import (
     needs_order,
     observations,
     order_by,
-    recorded_use,
     suggest,
 )
 from app.units import Dimension
@@ -52,11 +53,13 @@ HAND_RECORDED = frozenset({"manual", "file_import"})
 
 
 def _complete(db: Session, org: OrgContext, place: Location, first: date, last: date) -> bool:
-    """Every open day from first to last has its sales: from a POS, or recorded for the day."""
+    """Every open day from first to last has its sales: from a POS, recorded for the day, or the
+    day confirmed without sales or marked closed (C-54)."""
     recorded = {sale.day for sale in daily_sales(db, org, first, last, place.id)}
+    accounted = marks(db, org, place.id, first, last)
     day = first
     while day <= last:
-        if place.open_days >> day.weekday() & 1:
+        if place.open_days >> day.weekday() & 1 and day not in accounted:
             source = source_of_record(db, org, place.id, day)
             if source is None or (source.kind in HAND_RECORDED and day not in recorded):
                 return False
@@ -106,10 +109,17 @@ def plan(
         for p in places.values()
         if location_id is None or p.id == location_id
     }
+    spans = {pid: (today[pid] - timedelta(days=window - 1), today[pid]) for pid in windows}
+    # What sales, production and usage records took, from the daily totals (ADR-0100).
+    recorded: dict[tuple[int, int], Decimal] = defaultdict(Decimal)
+    for total in totals(db, org, spans):
+        if total.movement_type in USAGE_TYPES:
+            recorded[(total.location_id, total.item_id)] -= total.qty_base
+    period = counted_period(db, org, windows, {pid: first for pid, (first, _) in spans.items()})
     moves: dict[tuple[int, int], list[Move]] = defaultdict(list)
-    for m in item_moves(db, org, windows):
-        place = places[m.location_id]
-        moves[(m.location_id, m.inventory_item_id)].append(
+    for key, found_moves in period.moves.items():
+        place = places[key[0]]
+        moves[key] = [
             Move(
                 m.occurred_at,
                 business_date(m.occurred_at, place.timezone, place.business_day_cutoff_hour),
@@ -119,8 +129,9 @@ def plan(
                 m.movement_type,
                 m.qty_base,
             )
-        )
-    opening = balances_before(db, org, windows)
+            for m in found_moves
+        ]
+    opening = period.opening
     counted = {
         key: [
             Observation(
@@ -130,7 +141,7 @@ def plan(
             )
             for at, qty in lines
         ]
-        for key, lines in counted_lines(db, org, windows).items()
+        for key, lines in period.sessions.items()
     }
     complete = {
         pid: _complete(
@@ -138,7 +149,7 @@ def plan(
         )
         for pid in windows
     }
-    rows = {row.id: row for row in db.scalars(select_scoped(org, StockItem))}
+    rows = {row.id: row for row in db.scalars(select_scoped(org, ItemLocation))}
     suppliers = _suppliers(db, org)
 
     lines = []
@@ -151,7 +162,10 @@ def plan(
         found = moves.get(key, [])
         counts = observations(opening.get(key, Decimal(0)), found, counted.get(key, []))
         usage = daily_use(
-            recorded_use(found), window, complete[view.location_id], count_based_use(found, counts)
+            recorded.get(key, Decimal(0)),
+            window,
+            complete[view.location_id],
+            count_based_use(found, counts),
         )
         supplier, offer = suppliers.get(item_id, (None, None))
         # Without a supplier item, the stock row's own receiving pack is the purchase unit.

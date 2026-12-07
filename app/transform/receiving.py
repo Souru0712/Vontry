@@ -101,6 +101,8 @@ UNIT_SYNONYMS = {
     "pounds": "lb",
     "#": "lb",
     "oz": "oz",
+    # JFC writes ounces as Z when the description runs long: "12/3.30 Z", "6/3.1Z" (T4.15).
+    "z": "oz",
     "ounce": "oz",
     "ounces": "oz",
     "l": "l",
@@ -232,13 +234,44 @@ def parse_pack(text: str) -> tuple[Decimal, Decimal, str] | None:
     '3.9OZ x 14 x 2 #' (28 pieces of 3.9 oz) all read. A date such as 3/31/2027 has no measure
     and is skipped.
     """
-    for chain in _PACK_CHAIN.finditer(text or ""):
+    levels = pack_levels(text)
+    if levels is None:
+        return None
+    counts, size, unit = levels
+    return _product(counts), size, unit
+
+
+def _product(counts: tuple[Decimal, ...]) -> Decimal:
+    pieces = Decimal("1")
+    for count in counts:
+        pieces *= count
+    return pieces
+
+
+def pack_levels(text: str) -> tuple[tuple[Decimal, ...], Decimal, str] | None:
+    """A pack notation's counts as printed, with one piece's size: '10/5PK/2.70 FZ' is
+    ((10, 5), 2.70, 'floz')."""
+    # Hadson brackets the inner pack: "(0.63oz X 5)x12 #" is 12 boxes of 5 bags (T4.15).
+    for chain in _PACK_CHAIN.finditer(re.sub(r"[()]", " ", text or "")):
         if pack := _read_chain(chain.group(0)):
             return pack
     return None
 
 
-def _read_chain(chain: str) -> tuple[Decimal, Decimal, str] | None:
+def case_readings(counts: tuple[Decimal, ...]) -> frozenset[Decimal]:
+    """What one case can be counted as: every run of levels from either end of the notation.
+    '10/5PK' is 10 packs or 50 pieces (and 5 from its inner end); '(0.63oz X 5)x12' is 5, 12 or
+    60, since a bracketed pack prints inside first."""
+    readings: set[Decimal] = set()
+    for ordered in (counts, counts[::-1]):
+        running = Decimal("1")
+        for count in ordered:
+            running *= count
+            readings.add(running)
+    return frozenset(readings)
+
+
+def _read_chain(chain: str) -> tuple[tuple[Decimal, ...], Decimal, str] | None:
     terms = [
         (Decimal(m.group("number")), (m.group("unit") or "").lower())
         for m in _TERM_PARTS.finditer(chain)
@@ -252,14 +285,14 @@ def _read_chain(chain: str) -> tuple[Decimal, Decimal, str] | None:
         return None
 
     size, size_word = terms[measured[0]]
-    count = Decimal("1")
+    counts: list[Decimal] = []
     for i, (number, unit) in enumerate(terms):
         if i == measured[0]:
             continue
         if unit and unit != "#" and unit not in PIECE_WORDS:
             return None
-        count *= number
-    return count, size, "lb" if size_word == "#" else UNIT_SYNONYMS[size_word]
+        counts.append(number)
+    return tuple(counts), size, "lb" if size_word == "#" else UNIT_SYNONYMS[size_word]
 
 
 def _is_measure(word: str) -> bool:
@@ -308,14 +341,21 @@ def resolve_received_base(line: ParsedLine, item: Candidate) -> tuple[Decimal | 
     is_pack_word = pack_word(line.unit) is not None
 
     # 1. Explicit pack notation anywhere on the line: "2 cases of 6 x 1L".
-    pack = parse_pack(line.raw_text) or parse_pack(line.name)
-    if pack and (is_pack_word or unit is None or unit == "each"):
-        count, size, pack_unit = pack
+    levels = pack_levels(line.raw_text) or pack_levels(line.name)
+    if levels and (is_pack_word or unit is None or unit == "each"):
+        counts, size, pack_unit = levels
+        count = _product(counts)
         # A quantity in pieces ("30 each" of a '3/30/1.93 OZ' case) counts pieces: the notation
         # describes the case, and one piece is `size`.
         pieces = line.qty if unit == "each" else line.qty * count
         if item.dimension is Dimension.COUNT:
-            # A counted item is received as its pieces; the size only describes one piece.
+            # A counted item is received as single pieces, every level of the case multiplied,
+            # unless the business counts it by a group the notation prints: its own case is
+            # one of the case's readings ('10/5PK' as 10 packs). An own case the notation
+            # does not print is another supplier's case and does not apply (C-73, PD-68).
+            own = item.pack_size_base
+            if unit != "each" and own and own in case_readings(counts):
+                pieces = line.qty * own
             return to_base(pieces, "each"), None
         if dimension_of(pack_unit) is not item.dimension:
             return None, (
@@ -334,6 +374,10 @@ def resolve_received_base(line: ParsedLine, item: Candidate) -> tuple[Decimal | 
                 f"invoice is in {dimension_of(unit).value} ({line.unit}) but {item.name} is "
                 f"tracked by {item.dimension.value}"
             )
+        # A count of pieces stays a count: the pack size read beside "2 each" of '6/22.92 Z' is
+        # one piece's weight, not pieces per unit (T4.15: 2 boxes were received as 45.84).
+        if dimension_of(unit) is Dimension.COUNT:
+            return to_base(line.qty, unit), None
         quantity = line.qty * (line.pack_size or Decimal("1"))
         return to_base(quantity, unit), None
 
@@ -352,6 +396,45 @@ def resolve_received_base(line: ParsedLine, item: Candidate) -> tuple[Decimal | 
         )
 
     return None, f"could not interpret unit {line.unit!r}"
+
+
+@dataclass(frozen=True)
+class ItemProposal:
+    """A new item read from an invoice line nothing in the catalog matched (RCV-FR-04, T4.18)."""
+
+    name: str
+    unit: str  # the stock unit: "each" for anything counted, else the measure on the line
+    pack_size: Decimal | None  # in `unit`: pieces in the case the line names, when it names one
+    qty_base: Decimal | None  # the line's quantity in that unit's base, None if unreadable
+
+
+def propose_item(line: ParsedLine, case: Decimal | None = None) -> ItemProposal:
+    """What the line's own wording says the item is: sold by weight or volume when the line
+    measures it, otherwise counted in single pieces, with the case its notation prints. `case`
+    is the reviewer's own pieces per case, read as a later invoice would read it (C-73)."""
+    unit = canonical_unit(line.unit)
+    measured = (
+        unit is not None
+        and pack_word(line.unit) is None
+        and dimension_of(unit) is not Dimension.COUNT
+    )
+    if measured and unit is not None:
+        shape = Candidate(0, line.name, dimension_of(unit), unit, receive_unit=unit)
+        qty, _ = resolve_received_base(line, shape)
+        return ItemProposal(_item_name(line.name), unit, None, qty)
+    pack = parse_pack(line.raw_text) or parse_pack(line.name)
+    pieces = case or (pack[0] if pack and pack[0] > 1 else None)
+    counted = Candidate(0, line.name, Dimension.COUNT, "each", pack_size_base=pieces)
+    qty, _ = resolve_received_base(line, counted)
+    return ItemProposal(_item_name(line.name), "each", pieces, qty)
+
+
+def _item_name(printed: str) -> str:
+    """The product as the invoice names it, less its pack notation ('KORIYAMA MUSHIPAN COCOA
+    24/2.82 Z' is 'KORIYAMA MUSHIPAN COCOA'): the case lives on the item, not in its name."""
+    name = _PACK_CHAIN.sub(" ", re.sub(r"[()]", " ", printed or ""))
+    name = re.sub(r"\s+", " ", name).strip(" -,#")
+    return name[:200] or (printed or "").strip()[:200]
 
 
 def line_cost_per_base(

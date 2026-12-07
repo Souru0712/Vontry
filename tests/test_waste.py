@@ -16,8 +16,8 @@ from app.models import (
     AuditEvent,
     ExceptionRecord,
     InventoryMovement,
+    ItemLocation,
     Membership,
-    StockItem,
     User,
     WasteEvent,
 )
@@ -44,9 +44,7 @@ TODAY = T0.date()
 
 
 def _person(db, tenant, role):
-    user = User(
-        tenant_id=tenant.id, email=f"{role}@rosewood.test", password_hash=hash_password("x" * 12)
-    )
+    user = User(email=f"{role}@rosewood.test", password_hash=hash_password("x" * 12))
     db.add(user)
     db.flush()
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role=role))
@@ -222,7 +220,9 @@ def test_ac_wst_05_the_logger_voids_for_30_minutes_then_a_manager_with_a_reason(
 
 def test_waste_takes_the_chosen_batch_or_the_soonest_to_expire(db, kitchen, location):
     _owner, staff, _manager, carrots, why = kitchen
-    stock = db.scalars(select(StockItem).where(StockItem.inventory_item_id == carrots.id)).one()
+    stock = db.scalars(
+        select(ItemLocation).where(ItemLocation.inventory_item_id == carrots.id)
+    ).one()
     later = date_stock(db, staff, stock, to_base("4", "lb"), TODAY + timedelta(days=9))
     sooner = date_stock(db, staff, stock, to_base("4", "lb"), TODAY + timedelta(days=2))
     chosen = _waste(db, staff, location, why, carrots, "1", batch_id=later.id)
@@ -373,6 +373,9 @@ def test_logging_through_the_pages(db, kitchen, location):
             },
         )
         assert "Waste logged" in done.text
+        # T4.13: the keyboard reaches the recent waste without tabbing past every item.
+        picker = client.get("/app/waste")
+        assert 'href="#recent"' in picker.text and 'id="recent"' in picker.text
         log = client.get("/app/waste/log")
         assert (
             log.status_code == 200 and "Carrots" in log.text and "Found short at counts" in log.text

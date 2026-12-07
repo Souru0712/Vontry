@@ -8,8 +8,10 @@ that needs `await`; these dependencies do it before the route starts.
 
 from __future__ import annotations
 
-from fastapi import Request
+from fastapi import Request, UploadFile
 from starlette.datastructures import FormData
+
+from app.config import get_settings
 
 
 async def posted_form(request: Request) -> FormData:
@@ -20,3 +22,9 @@ async def posted_form(request: Request) -> FormData:
 async def raw_body(request: Request) -> bytes:
     """The exact bytes sent, for webhooks that verify a signature over them."""
     return await request.body()
+
+
+def upload_bytes(upload: UploadFile) -> bytes:
+    """An uploaded file's bytes, read at most one byte past the upload limit, so its size check
+    refuses a larger file without it being read whole into memory (C-76)."""
+    return upload.file.read(get_settings().max_upload_mb * 1024 * 1024 + 1)

@@ -11,11 +11,12 @@ history.
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.access import OrgContext, get_scoped, select_scoped
 from app.audit import record_audit
@@ -131,13 +132,48 @@ def effective_version(
     return next((v for v in rows if v.version_no == number), None)
 
 
+def effective_versions(
+    db: Session, org: OrgContext, recipes: Iterable[Recipe], at: datetime | None = None
+) -> dict[int, RecipeVersion]:
+    """The version in effect at an instant for each recipe that has one, by recipe id, read
+    with its lines in two queries (T4.14): `effective_version()` in a loop read each recipe's
+    versions and lines apart, hundreds of reads on a dashboard."""
+    ids = [recipe.id for recipe in recipes]
+    if not ids:
+        return {}
+    by_recipe: dict[int, list[RecipeVersion]] = {}
+    for version in db.scalars(
+        select_scoped(org, RecipeVersion)
+        .where(RecipeVersion.recipe_id.in_(ids))
+        .options(selectinload(RecipeVersion.lines))
+    ):
+        by_recipe.setdefault(version.recipe_id, []).append(version)
+    moment = at or datetime.now(UTC)
+    found = {}
+    for recipe_id, rows in by_recipe.items():
+        number = version_at(((v.version_no, v.effective_from) for v in rows), moment)
+        chosen = next((v for v in rows if v.version_no == number), None)
+        if chosen is not None:
+            found[recipe_id] = chosen
+    return found
+
+
+def sizes_with_recipe(db: Session, org: OrgContext, at: datetime | None = None) -> set[int]:
+    """Product sizes whose recipe has a version in effect."""
+    recipes = list(
+        db.scalars(select_scoped(org, Recipe).where(Recipe.product_variation_id.is_not(None)))
+    )
+    current = effective_versions(db, org, recipes, at)
+    return {r.product_variation_id for r in recipes if r.id in current and r.product_variation_id}
+
+
 def ingredients_in_effect(db: Session, org: OrgContext, at: datetime | None = None) -> set[int]:
     """Items some recipe in effect uses: their use shows up in the ledger, so no use recorded
     means none, not unknown."""
+    recipes = list(db.scalars(select_scoped(org, Recipe)))
     return {
         line.inventory_item_id
-        for recipe in db.scalars(select_scoped(org, Recipe))
-        if (version := effective_version(db, org, recipe, at)) is not None
+        for version in effective_versions(db, org, recipes, at).values()
         for line in version.lines
     }
 

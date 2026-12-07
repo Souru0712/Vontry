@@ -17,8 +17,10 @@ from app.models import (
     Alert,
     AuditEvent,
     BusinessSettings,
+    DataExport,
     Document,
     DocumentLine,
+    DocumentPage,
     EmailLog,
     EmailSuppression,
     ExternalLocation,
@@ -38,6 +40,7 @@ from app.models import (
     InventoryTransaction,
     Invitation,
     ItemCostHistory,
+    ItemLocation,
     ItemPackage,
     ItemUnitConversion,
     Job,
@@ -68,9 +71,9 @@ from app.models import (
     StockBatch,
     StockCount,
     StockCountLine,
-    StockItem,
     Supplier,
     SupplierItem,
+    SupportSession,
     SyncRun,
     Tenant,
     User,
@@ -135,13 +138,15 @@ ORGANIZATION_MODELS: frozenset[type[Base]] = frozenset(
         ImportMapping,
         ImportName,
         ModifierScale,
+        DataExport,  # a full export is of the whole business (PD-58)
+        SupportSession,  # support enters the whole business (T4.07)
     }
 )
 
 # Rows whose location is their parent's: (the column naming the parent, the parent model).
 LOCATION_PATHS: dict[type[Base], tuple[str, type[Base]]] = {
     **{
-        model: ("stock_item_id", StockItem)
+        model: ("item_location_id", ItemLocation)
         for model in (
             Alert,
             InventoryCount,
@@ -153,6 +158,7 @@ LOCATION_PATHS: dict[type[Base], tuple[str, type[Base]]] = {
         )
     },
     DocumentLine: ("document_id", Document),
+    DocumentPage: ("document_id", Document),
     ExternalOrderLine: ("order_id", ExternalOrder),
     SalesTransactionLine: ("sales_transaction_id", SalesTransaction),
     SalesLineModifier: ("sales_transaction_id", SalesTransaction),
@@ -239,6 +245,15 @@ def team(db: Session, org: OrgContext) -> list[tuple[Membership, User]]:
         .order_by(Membership.id)
     )
     return [(membership, user) for membership, user in rows]
+
+
+FORMER_MEMBER = "A former member"
+
+
+def member_names(db: Session, org: OrgContext) -> dict[int, str]:
+    """Everyone who was ever a member of org, by id: their email, or "A former member" once
+    their account is erased (C-78), for the history that names who did what."""
+    return {user.id: user.email if user.is_active else FORMER_MEMBER for _, user in team(db, org)}
 
 
 def update_scoped(org: OrgContext, model: type[Base]) -> Update:

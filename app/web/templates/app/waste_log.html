@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/waste">← Log waste</a></p>
 <h1>Waste log</h1>
 {% if can(request, "data.export") %}<p class="small"><a href="/app/reports.csv?table=waste&range=custom&from={{ filters.since.isoformat() }}&to={{ filters.until.isoformat() }}{% if filters.location %}&location={{ filters.location }}{% endif %}">Waste by reason, item, product and person as CSV</a></p>{% endif %}
@@ -37,7 +37,7 @@
   {% for entry in entries %}
     {% set e = entry.event %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ e.occurred_at.strftime("%d %b %H:%M") }} UTC</td>
+      <td class="small" style="white-space:nowrap;">{{ e.occurred_at|local("%d %b %H:%M %Z") }}</td>
       <td>
         {% if entry.losses[0].product %}<strong>{{ entry.losses[0].product }}</strong> × {{ e.quantity|num }}<br>{% endif %}
         {% for loss in entry.losses %}<span class="small">{{ loss.qty_base|qty(loss.unit) }} {{ loss.item }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}
@@ -50,7 +50,7 @@
         <form method="post" action="/app/waste/{{ e.id }}/void" class="inline-form">{{ csrf_field(request) }}
           <input type="hidden" name="back" value="/app/waste/log">
           {% if can(request, "waste.void") %}<input name="reason" placeholder="Why void it" aria-label="Why void it" maxlength="300">{% endif %}
-          <button class="btn small secondary" type="submit">Void</button>
+          <button class="btn small secondary" type="submit" aria-label="Void {{ entry.losses[0].product or entry.losses[0].item }} logged {{ e.occurred_at|local('%d %b %H:%M') }}">Void</button>
         </form>
         {% endif %}
       </td>

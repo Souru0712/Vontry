@@ -1,10 +1,9 @@
 """Inventory items defined once per business, with per-location settings (T1.13, C-38, ID-10).
 
-A stock item is the compatibility row for one item at one location until DM-16: its definition
-fields read from the inventory item and its settings from the item location (SplitField in
-app/models.py, T1.13-b). Whenever a session flushes a new stock item, this module links it to its
-item (found by slug and dimension, or created) and a new item location. Queries that filter or
-sort on those fields go through the split tables, using the helpers at the bottom.
+Stock is held on an item location (DM-16, ADR-0099): one item at one location, its quantity the
+ledger's balance. A setting may be made with its item's fields; whenever a session flushes one
+without an item, this module links it to its item (found by slug and dimension, or created).
+Queries that filter or sort on item fields go through the item, using the helpers at the bottom.
 """
 
 from __future__ import annotations
@@ -17,7 +16,7 @@ from sqlalchemy.orm import Session
 # The module, not its names: app.access imports the models, which import this module last, so
 # a process that starts from app.access (the command line does) finds it half-loaded here.
 import app.access as access
-from app.models import InventoryCategory, InventoryItem, ItemLocation, StockItem
+from app.models import InventoryCategory, InventoryItem, ItemLocation
 
 if TYPE_CHECKING:
     from app.access import OrgContext
@@ -61,7 +60,7 @@ def category_named(
     return category
 
 
-def _item_values(stock: StockItem) -> dict:
+def _item_values(stock: ItemLocation) -> dict:
     return {
         "name": stock.name,
         "dimension": stock.dimension,
@@ -70,14 +69,6 @@ def _item_values(stock: StockItem) -> dict:
         "tracks_expiry": stock.tracks_expiry,
         # Perishable stock is what is kept in dated batches until T2.06 says more.
         "tracks_batches": bool(stock.tracks_expiry),
-    }
-
-
-def _location_values(stock: StockItem) -> dict:
-    return {
-        "reorder_point_base": stock.reorder_point_base,
-        "par_level_base": stock.par_level_base,
-        "is_active": stock.is_active,
     }
 
 
@@ -96,9 +87,9 @@ def _lookup(
 
 
 def _find_item(
-    session: Session, stock: StockItem, pending: dict[tuple[int, str], InventoryItem]
+    session: Session, stock: ItemLocation, pending: dict[tuple[int, str], InventoryItem]
 ) -> InventoryItem:
-    """The business's item for this stock item, created if it has none (DM-5 rules)."""
+    """The business's item for this setting, created if it has none (DM-5 rules)."""
     existing = _lookup(session, stock.tenant_id, stock.slug, pending)
     slug = item_slug(stock.slug, stock.dimension, existing.dimension if existing else None)
     found = existing if slug == stock.slug else _lookup(session, stock.tenant_id, slug, pending)
@@ -117,22 +108,13 @@ def _find_item(
 
 
 def mirror(session: Session, flush_context: object, instances: object) -> None:
-    """Before a flush: link each new stock item to its item and a new item location."""
+    """Before a flush: link each new setting made with its item's fields to that item."""
     pending: dict[tuple[int, str], InventoryItem] = {}
     with session.no_autoflush:
-        for stock in [obj for obj in session.new if isinstance(obj, StockItem)]:
-            if stock.item_location is not None:
+        for setting in [obj for obj in session.new if isinstance(obj, ItemLocation)]:
+            if setting.inventory_item is not None or setting.inventory_item_id is not None:
                 continue
-            item = _find_item(session, stock, pending)
-            setting = ItemLocation(
-                tenant_id=stock.tenant_id,
-                location_id=stock.location_id,
-                inventory_item=item,
-                **_location_values(stock),
-            )
-            session.add(setting)
-            stock.inventory_item = item
-            stock.item_location = setting
+            setting.inventory_item = _find_item(session, setting, pending)
 
 
 event.listen(Session, "before_flush", mirror)
@@ -157,16 +139,16 @@ def item_locations(db: Session, org: OrgContext, inventory_item_id: int) -> list
     )
 
 
-def active_stock(org: OrgContext) -> Select[StockItem]:
-    """Stock items whose item, and whose settings at their location, are active, within org."""
+def active_stock(org: OrgContext) -> Select[ItemLocation]:
+    """Location settings whose item and whose setting are active, within org (DM-16 step 4:
+    the setting is the row stock is held on)."""
     return (
-        access.select_scoped(org, StockItem)
-        .join(ItemLocation, ItemLocation.id == StockItem.item_location_id)
-        .join(InventoryItem, InventoryItem.id == StockItem.inventory_item_id)
+        access.select_scoped(org, ItemLocation)
+        .join(InventoryItem, InventoryItem.id == ItemLocation.inventory_item_id)
         .where(ItemLocation.is_active.is_(True), InventoryItem.is_active.is_(True))
     )
 
 
-def by_item_name(query: Select[StockItem]) -> Select[StockItem]:
+def by_item_name(query: Select[ItemLocation]) -> Select[ItemLocation]:
     """An active_stock() query in item-name order."""
     return query.order_by(InventoryItem.name)

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Suppliers</h1>
 <p class="small">{% if show == "all" %}<a href="/app/suppliers">Active only</a>{% else %}<a href="/app/suppliers?show=all">Show deactivated too</a>{% endif %}</p>
 {% if not suppliers %}

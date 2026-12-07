@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -65,3 +65,10 @@ def open_day_names(mask: int) -> tuple[str, ...]:
     if not 0 <= mask <= EVERY_DAY:
         raise ValueError(f"{mask} is not a set of weekdays")
     return tuple(day for index, day in enumerate(WEEKDAYS) if mask >> index & 1)
+
+
+def local_time(value: datetime, zone: str, fmt: str) -> str:
+    """An instant as read in a zone (C-57); a naive one is taken as UTC."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(ZoneInfo(zone)).strftime(fmt)

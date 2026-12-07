@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Exceptions</h1>
 <p class="lede">What needs a person, most urgent first. Each one closes when its cause is fixed, or
 when someone dismisses it with a reason. Nothing here changes a quantity.</p>
@@ -35,7 +35,7 @@ when someone dismisses it with a reason. Nothing here changes a quantity.</p>
       </td>
       <td class="small">{{ row.location_name or "Business-wide" }}</td>
       {% if costs %}<td class="small">{% if row.money_impact_cents %}{{ row.money_impact_cents|money(currency) }}{% else %}<span class="muted">&ndash;</span>{% endif %}</td>{% endif %}
-      <td class="small" style="white-space:nowrap;">{{ (row.resolved_at if closed else row.last_seen_at).strftime("%b %d, %H:%M") }} UTC</td>
+      <td class="small" style="white-space:nowrap;">{{ (row.resolved_at if closed else row.last_seen_at)|local("%b %d, %H:%M %Z") }}</td>
       <td class="small" style="min-width:220px;">
         {% if not closed %}
           {% set link = fix_links.get(row.type) %}
@@ -47,7 +47,7 @@ when someone dismisses it with a reason. Nothing here changes a quantity.</p>
             </form>
             {% endif %}
             <form method="post" action="/app/exceptions/{{ row.id }}/dismiss" style="display:flex; gap:6px; margin-top:6px;">{{ csrf_field(request) }}
-              <input name="reason" type="text" placeholder="Why dismiss it?" required style="min-width:140px;">
+              <input name="reason" type="text" placeholder="Why dismiss it?" aria-label="Why dismiss it" required style="min-width:140px;">
               <button class="btn small secondary" type="submit">Dismiss</button>
             </form>
           {% endif %}

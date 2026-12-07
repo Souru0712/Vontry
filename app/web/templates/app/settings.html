@@ -102,10 +102,25 @@
 </div>
 {% endif %}
 
+{% if can(request, "data.export") %}
+<h2>Your data</h2>
+<div class="card" style="max-width:620px;">
+  <p style="margin:0 0 10px;">Download every record of the business, with its invoice photos, at any time.</p>
+  <a class="btn secondary" href="/app/exports">Export your data</a>
+</div>
+{% endif %}
+
+{% if can(request, "account.delete") %}
+<div class="card" style="max-width:620px; margin-top:12px;">
+  <p style="margin:0 0 10px;">{% if tenant.deletion_due_at %}<strong>This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.</strong>{% else %}Delete the business and everything in it.{% endif %}</p>
+  <a class="btn secondary" href="/app/settings/deletion">{{ "Keep the business" if tenant.deletion_due_at else "Delete the business" }}</a>
+</div>
+{% endif %}
+
 <h2>Billing</h2>
 <div class="card" style="max-width:620px;">
   <p style="margin:0 0 4px;">
-    <strong>{{ account.plan|capitalize }}</strong>
+    <strong>{{ account.plan_name }}</strong>{% if can(request, "subscription.view") %} <a class="small" href="/app/subscription" style="margin-left:6px;">What it includes</a>{% endif %}
     <span class="pill {{ 'ok' if not account.read_only else 'expired' }}" style="margin-left:6px;">
       {{ account.status.replace("_", " ") }}
     </span>
@@ -114,9 +129,13 @@
     <p class="small muted" style="margin:0 0 12px;">
       {{ account.trial_days_left }} day{{ "s" if account.trial_days_left != 1 else "" }} left of your trial.
     </p>
-  {% elif tenant.current_period_end %}
+  {% elif tenant.subscription_ends_at %}
     <p class="small muted" style="margin:0 0 12px;">
-      Renews {{ tenant.current_period_end.strftime("%d %b %Y") }}.
+      Cancelled: ends {{ tenant.subscription_ends_at|local("%d %b %Y") }}, with nothing more to pay.
+    </p>
+  {% elif tenant.current_period_end and account.status == "active" %}
+    <p class="small muted" style="margin:0 0 12px;">
+      Renews {{ tenant.current_period_end|local("%d %b %Y") }}.
     </p>
   {% else %}
     <p class="small muted" style="margin:0 0 12px;">{{ account.message or "" }}</p>

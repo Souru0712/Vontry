@@ -29,11 +29,11 @@ class HeldExtractor:
         self.release = threading.Event()
         self.finished = threading.Event()
 
-    def extract(self, content, filename):
+    def extract_pages(self, pages):
         self.started.set()
         self.release.wait(timeout=5)
         self.finished.set()
-        return StubExtractor({"lines": []}).extract(content, filename)
+        return StubExtractor({"lines": []}).extract_pages(pages)
 
 
 def api_routes(routes):

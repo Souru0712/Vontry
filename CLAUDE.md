@@ -31,16 +31,16 @@ implementation sessions; the detail lives in `docs/`.
 - Only the ledger posting service writes stock movements and balances (DR-01..07):
   `post_transaction()` / `reverse_transaction()` in `app/ledger/posting.py` (ADR-0040); nothing
   else names the ledger models (a test enforces it). A nightly job (`app/ledger/verify.py`,
-  ADR-0045) checks balance = Σ movements = stock row and raises `balance_drift`; it never
-  corrects either figure. A manual movement (an adjustment, waste) posts with
+  ADR-0045) checks balance = Σ movements = Σ daily totals (ADR-0100) and
+  raises `balance_drift`; it never corrects either figure. A manual movement (an adjustment, waste) posts with
   `refuse_below_zero=True`: below zero only with `adjustment.override_negative` and a reason
   (DR-08). Adjustments go through `app/adjustments.py` (ADR-0046); history is read through
   `app/ledger/history.py`. A count session (`app/counts.py`, ADR-0047) compares each line
   with `balance_at()` its own `counted_at` and posts through `post_count_lines()` under the
-  lock. It is also the only writer of
-  `stock_items.qty_base`, the balance's projection that screens read (ADR-0042): a count posts
-  through `post_count()`, a new item's quantity through `post_opening()`, a receipt as a
-  `receipt`; a test fails on any other assignment. Square's counts never change stock (C-34).
+  lock. Screens read the balance itself (`ItemLocation.qty_base`, DM-16, ADR-0099): a count
+  posts through `post_count()`, a new item's quantity through `post_opening()`, a receipt as a
+  `receipt`; nothing assigns a quantity outside the posting service (a test enforces it).
+  Square's counts never change stock (C-34).
   `inventory_counts` and `inventory_events` are frozen history (DM-7): nothing creates them.
 - A movement names its batch, and a batch holds the sum of its movements (DR-15, ADR-0056):
   `batch_remaining()`; nothing stores a remaining quantity, and a batch is never deleted. A
@@ -71,9 +71,14 @@ implementation sessions; the detail lives in `docs/`.
 - Deliveries are received through `app/receivings.py` (ADR-0062): a draft receiving posts
   exactly once (conditional status change, `AlreadyPosted`), each accepted line its own
   `receipt` keyed `receiving_line:<id>`; discrepancies open `receiving_discrepancy`; a posted
-  line is corrected by reversal and a new line, never edited.
+  line is corrected by reversal and a new line, never edited. An invoice photo is a draft to
+  verify (C-71, ADR-0101): its pages after the first are `document_pages` (read every page:
+  `page_keys()`), a line may make its item through `create_item()` (`item.edit`), and invoiced,
+  arrived and kept are checked before anything is written, discrepancies by `record_invoice()`.
+  A counted item is received in single pieces unless its own case is a group the notation
+  prints (`case_readings()`, C-73).
 - An item's current cost changes only through `app/costs.py` (ADR-0048): `set_cost()` appends
-  to `item_cost_history` (append-only) and mirrors `stock_items.cost_per_base_cents`; a hand
+  to `item_cost_history` (append-only) and mirrors `item_locations.cost_per_base_cents`; a hand
   change is `override_cost()` (audited). A test fails on any other assignment. Past figures
   read the movement's snapshot, never today's cost (AC-ANL-01); stock value comes from
   `value_stock()` (Σ max(held, 0) × cost, its basis stated, items without a cost listed).
@@ -91,8 +96,8 @@ implementation sessions; the detail lives in `docs/`.
   request's actor (`floor_person()` in `require_org()`, ADR-0073); the account keeps its own
   permissions. Never let another role pick, or pick someone without an active membership.
 - A person reaches a business only through an active membership (ADR-0028): the request's
-  business is the session's membership, never `users.tenant_id`. Users are global; a business
-  reaches its people through `members(db, org)`.
+  business is the session's membership; users have no business column (DM-16). Users are
+  global; a business reaches its people through `members(db, org)`.
 - Team changes go through `app/team.py` (rules in `app/transform/team.py`, ADR-0033): a
   business always keeps one active Owner (DR-27), only `owner.manage` touches an Owner, and
   removing a member revokes the membership and its sessions.
@@ -170,10 +175,11 @@ implementation sessions; the detail lives in `docs/`.
   cited under "Decisions for the owner" in the task's execution-log entry.
 - Pure business rules in `app/transform/` (no ORM, no I/O).
 - Items are defined once per business (`inventory_items`) with per-location settings
-  (`item_locations`) (C-38, ADR-0036, ADR-0037). A stock item's name, category, dimension, unit,
-  expiry tracking, reorder point, par and active flag read from those rows and write to both;
-  queries on them go through `app/catalog.py` (`active_stock`, `by_item_name`), never
-  `StockItem`'s legacy columns (a test enforces it).
+  (`item_locations`) (C-38, ADR-0036, ADR-0037). Stock is held on the setting (DM-16,
+  ADR-0099; `stock_items` is gone): its item's name, category, dimension, unit and expiry read
+  and write through it to the item, and its quantity is the ledger's balance. A setting made
+  with item fields finds or makes its item at flush (`app/catalog.py`); queries on item fields
+  join the item, through `active_stock` and `by_item_name`.
   Item and category changes go through `app/items.py` (screens at `/app/catalog`, ADR-0038):
   items are deactivated and categories archived or merged, never deleted (DR-24).
 - A quantity someone enters in a unit or package goes through the resolver
@@ -184,7 +190,43 @@ implementation sessions; the detail lives in `docs/`.
 - Schema (ADR-0025): instants are `UTCDateTime` (aware UTC; naive values refused); every foreign
   key is `ref()` (RESTRICT) or `owned_by()` (CASCADE, parts of a parent only), or `earlier()`
   for a self-reference in an append-only table (ADR-0040); CHECKs are named.
+- Plans and entitlements are data (`app/plans.py`, ADR-0089): a business's plan names its
+  provider price and an entitlement set (modes, max locations, capability flags, limits);
+  every check goes through `allows()`, `location_allowance()` or `usage_limit()` in
+  `app/entitlements.py`. The core is never gated by plan (C-41, E-05); nothing reads the
+  legacy `tenants.plan` column. The subscription follows the business (`app/billing.py`,
+  ADR-0090): a confirmed cutover or a location change queues `sync_subscription`, which
+  moves the plan (narrowest that fits, at a cutover) and the per-location quantity, at
+  Stripe once subscribed. Plans' prices are set with `app.cli plans`, never typed in.
+- A route that writes depends on `require_writable` (a read-only business is refused,
+  AC-SAAS-07), or is listed with its reason in `OPEN_WHEN_READ_ONLY` in
+  `tests/test_lifecycle.py` (a test fails otherwise). Trial and grace lengths are the
+  `TRIAL_DAYS` and `GRACE_DAYS` settings (ADR-0091).
+- A full data export is `app/exports.py` (ADR-0092): a job writes one CSV per table in
+  `TABLES` plus every invoice file; a new table of business records joins `TABLES`.
+  Secret columns never leave; money columns only for someone who sees costs; only the
+  asker downloads, for three days, then the file is deleted.
+- A business is deleted only by `app/deletion.py` (ADR-0093): an Owner's request or the end
+  of retention, after a cancellable window; the job erases every file under its folders
+  (`file_prefixes()`: a new kind of file goes under `<tenant>/` or `exports/<tenant>/`) and
+  every row with its `tenant_id` through `erase_business()`, and keeps an emptied tombstone row. It is the one sanctioned
+  removal of ledger and audit rows.
+- The founder console (`/founder`, ADR-0094) answers 404 to anyone but a `FOUNDER_EMAILS`
+  account with two-step sign-in and a fresh code on the session. Support access is the only
+  way into another business: `app/support.py`, read-only, time-boxed, recorded in its history
+  as `actor_kind="support"`; `require_org()` resolves it before any membership.
+- Business-integrity figures are `integrity()` (ADR-0095), thresholds in
+  `app/transform/integrity.py`; founders are emailed hourly by `app/founder_alerts.py`;
+  the scheduler writes a heartbeat that `/readyz` reports without failing readiness.
 - No prices in domain code (DR-36); no per-customer or per-segment code (C-30).
+- Instants in pages and emails go through the `local` filter (C-57): the business's zone
+  (`app/zones.py`, set per request in `require_org()`; emails pass `tz`); never print UTC.
+- Secrets at rest use the `ENCRYPTION_KEY` ring (`app/crypto.py`, C-75, ADR-0102): a new kind
+  of encrypted secret joins `rotate_stored_secrets()`. A request larger than any upload is refused
+  before it is read (`app/web/body_limit.py`); an upload route reads files with `upload_bytes()`
+  and calls `upload_wait()` first (C-76, ADR-0103). A person's own account is erased only by
+  `forget_person()` (`app/forget.py`, C-78, ADR-0104): an inactive account is an erased one, named
+  "A former member" (`member_names()`); a new place that stores a person's address joins it.
 - Every response carries CSP and the other security headers (`app/web/headers.py`). Inline
   `<script>` tags need `nonce="{{ request.state.csp_nonce }}"`; no inline event handlers or
   `javascript:` URLs (a test enforces both). Templates see only `PublicSettings`, never secrets.
@@ -239,7 +281,12 @@ implementation sessions; the detail lives in `docs/`.
   never touch sales or the ledger. Coverage is covered ÷ expected days (`day_status()`).
 - Reports read the ledger over each location's business days (ADR-0067): `app/reports.py`
   builds the windows, `app/transform/analytics.py` works out the figures per movement at its
-  snapshot cost; never sum events, lines or today's costs for a past figure. Every report table
+  snapshot cost; never sum events, lines or today's costs for a past figure. A period's figures
+  come from the daily movement totals (`movement_days`, ADR-0100, C-67), kept only by
+  `app/ledger/daily.py` inside `post_transaction()` and checked nightly; a page reads them once
+  (`period_ledger()`, passed as `ledger=`). Count-based usage reads movements only on count days
+  (`around_counts()`), an opening balance is the projection less what moved since
+  (`balances_before_days()`); never read a whole period's movements for a figure. Every report table
   exports through `/app/reports.csv` (ADR-0068) from the same report objects as its page.
   Where sales came from and Standalone coverage ("N of M open days", AC-SAL-08) are
   `sales_coverage_report()`; a figure from sales names its origins.
@@ -278,16 +325,34 @@ implementation sessions; the detail lives in `docs/`.
 - Tests: `uv run pytest -q` from the repository root (or `.venv/Scripts/python.exe -m pytest -q`). The suite is hermetic: under
   `APP_ENV=test` settings ignore `.env`, and `tests/conftest.py` clears inherited settings variables.
 - Postgres run: set `TEST_DATABASE_URL` to an empty Postgres 16 database.
+- Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
+  `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
 - Lint and format: `uv run ruff check .` and `uv run ruff format .` (line length 100, bandit
   security rules on). Types: `uv run mypy`, strict for `app/transform/`, `app/access/` and
   the coming `app/ledger/`, gradual elsewhere. Settings in `pyproject.toml`. Keep formatting-only changes in their own
   commit and list it in `.git-blame-ignore-revs`.
 - CI: `.github/workflows/ci.yml` runs the docs checker and the suite on SQLite, and the suite on
   PostgreSQL 16 (no skips allowed), plus lint and types (ruff, mypy), a dependency audit
-  (pip-audit on the lock) and a Docker build whose installed versions must match `uv.lock`, on
+  (pip-audit on the lock), axe in Chromium on every page (`-m browser`) and a Docker build whose
+  installed versions must match `uv.lock`, on
   every push to `main` and every PR.
   Dependabot proposes dependency, action and image updates weekly.
 - Audit probes in `docs/audit/probes/` assert known defects; never add them to CI.
+- Launch gate (T4.17): `python scripts/trace_criteria.py` traces every R1 acceptance criterion to
+  a test or a recorded manual check (`--all` lists each one's evidence; `--tests`, run by
+  `tests/test_criteria_trace.py`, fails when an automated criterion has no test naming it: name
+  the criterion in the test, `test_ac_xxx_nn_...` or a comment). The founder's procedures are in
+  `docs/RUNBOOKS.md`.
+- Customer demo: `uv run python scripts/demo.py` builds Rosewood Coffee (Complete, Main Street on
+  Square) and Juniper Café (Standalone) (`app/demo_business.py`) into `var/demo.db` through the
+  real services, with a simulated Square (`app/providers/simulated.py`, ADR-0096) registered in
+  the real one's place, and serves them with email, Stripe and Sentry off (`docs/DEMO.md`). A
+  test builds three weeks of it.
+
+- Load test (T4.14, ADR-0097): `uv run python -m load.seed` builds A-03-size businesses into
+  `DATABASE_URL` through the services (never production; email and Stripe off), and
+  `uv run python -m load.run --base-url ...` drives the screens and scores PERF-01..07 against
+  PD-65's profile (`docs/LOAD_TEST.md`). `tests/test_load.py` keeps the scripts working.
 
 ## Documentation contract
 - The master roadmap, task breakdown and data migration roadmap must agree. Before committing any

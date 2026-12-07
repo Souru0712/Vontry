@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.access import OrgContext, team
+from app.access import OrgContext, member_names
 from app.access.permissions import VIEW_COSTS
 from app.adjustments import NotFound as NotStocked
 from app.adjustments import adjust
@@ -89,7 +89,7 @@ def history_page(
     place = _place(row, location)
     if type and type not in MOVEMENT_TYPES:
         raise HTTPException(status_code=400, detail="unknown movement type")
-    people = {user.id: user.email for _membership, user in team(db, org)}
+    people = member_names(db, org)
     rows = history(
         db,
         org,

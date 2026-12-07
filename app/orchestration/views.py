@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.access import OrgContext, select_scoped
 from app.catalog import active_stock, by_item_name
+from app.ledger.daily import day_sums, today_spans
 from app.ledger.history import item_moves
 from app.ledger.posting import batch_remaining
-from app.models import Location, StockBatch, StockItem
+from app.models import ItemLocation, Location, StockBatch
 from app.recipes import ingredients_in_effect
-from app.transform.business_days import business_date, business_day_start
+from app.transform.business_days import business_date
 from app.transform.expiry import (
     Batch,
     Coverage,
@@ -32,7 +33,7 @@ def stock_views(db: Session, org: OrgContext, location_id: int | None = None) ->
     location_names = {loc.id: loc.name for loc in db.scalars(select_scoped(org, Location))}
     query = active_stock(org)
     if location_id is not None:
-        query = query.where(StockItem.location_id == location_id)
+        query = query.where(ItemLocation.location_id == location_id)
 
     return [
         StockView(
@@ -77,7 +78,7 @@ def stock_ids(db: Session, org: OrgContext) -> dict[tuple[int, int], int]:
     """Each stock row by its location and catalog item."""
     return {
         (row.location_id, row.inventory_item_id): row.id
-        for row in db.scalars(select_scoped(org, StockItem))
+        for row in db.scalars(select_scoped(org, ItemLocation))
         if row.inventory_item_id is not None
     }
 
@@ -86,21 +87,18 @@ def consumption(
     db: Session, org: OrgContext, since: date | None = None
 ) -> dict[int, dict[date, Decimal]]:
     """Base units used per stock item per business day: what sales, production and usage
-    records took from the ledger, net of their reversals (ROR-FR-01, T2.15)."""
+    records took from the ledger, net of their reversals (ROR-FR-01, T2.15). Closed days come
+    from the daily movement totals (ADR-0100), today so far from the movements."""
     first = since or date(2000, 1, 1)
     places = {place.id: place for place in db.scalars(select_scoped(org, Location))}
-    windows = {
-        place.id: (
-            business_day_start(first, place.timezone, place.business_day_cutoff_hour),
-            datetime.now(UTC),
-        )
-        for place in places.values()
-    }
+    closed, today = today_spans(places.values(), first, datetime.now(UTC))
     stock = stock_ids(db, org)
     daily: dict[int, dict[date, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
-    for move in item_moves(db, org, windows):
-        if move.movement_type not in USAGE_TYPES:
-            continue
+    for location_id, item, day, _kind, qty in day_sums(db, org, closed, USAGE_TYPES):
+        item_id = stock.get((location_id, item))
+        if item_id is not None:
+            daily[item_id][day] -= qty
+    for move in item_moves(db, org, today, USAGE_TYPES):
         item_id = stock.get((move.location_id, move.inventory_item_id))
         if item_id is None:
             continue
@@ -128,7 +126,7 @@ def batches_by_item(db: Session, org: OrgContext) -> dict[int, list[tuple[Batch,
         remaining = held.get(row.id, ZERO)
         if remaining <= ZERO:
             continue
-        result[row.stock_item_id].append(
+        result[row.item_location_id].append(
             (
                 Batch(
                     id=row.id,

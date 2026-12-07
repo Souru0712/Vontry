@@ -14,11 +14,11 @@ from app.access.system import connection_for_merchant, user_by_email
 from app.models import (
     EmailSuppression,
     InventoryCount,
+    ItemLocation,
     Location,
     Membership,
     ProviderConnection,
     SoldItem,
-    StockItem,
     Tenant,
     User,
 )
@@ -71,11 +71,11 @@ from sqlalchemy import select, update
 from sqlalchemy.sql import text
 
 def page(db, item_id, tenant):
-    item = db.get(StockItem, item_id)
-    rows = db.scalars(select(StockItem).where(StockItem.tenant_id == tenant.id))
+    item = db.get(ItemLocation, item_id)
+    rows = db.scalars(select(ItemLocation).where(ItemLocation.tenant_id == tenant.id))
     db.execute(update(Promotion).values(stock_batch_id=None))
     db.execute(text("SELECT 1"))
-    return session.get(Location, 1), db.query(StockItem).all()
+    return session.get(Location, 1), db.query(ItemLocation).all()
 """
     found = unscoped_queries(before)
     assert len(found) == 6, found
@@ -99,7 +99,7 @@ def _org_with_items(db, name: str, locations: int = 1) -> tuple[Tenant, list[Loc
         db.add(place)
         db.flush()
         db.add(
-            StockItem(
+            ItemLocation(
                 tenant_id=tenant.id,
                 location_id=place.id,
                 slug=f"milk-{number}",
@@ -118,7 +118,7 @@ def test_a_scoped_select_sees_only_its_organization(db):
     theirs, _ = _org_with_items(db, "Theirs")
     org = OrgContext.system(mine.id)
 
-    names = sorted(item.name for item in db.scalars(select_scoped(org, StockItem)))
+    names = sorted(item.name for item in db.scalars(select_scoped(org, ItemLocation)))
     assert names == ["Milk 0", "Milk 1"]
     assert [t.id for t in db.scalars(select_scoped(org, Tenant))] == [mine.id]
     assert theirs.id not in {loc.tenant_id for loc in db.scalars(select_scoped(org, Location))}
@@ -128,23 +128,25 @@ def test_a_scoped_get_does_not_find_another_organizations_row(db):
     mine, _ = _org_with_items(db, "Mine")
     theirs, _ = _org_with_items(db, "Theirs")
     org = OrgContext.system(mine.id)
-    their_item = db.scalars(select_scoped(OrgContext.system(theirs.id), StockItem)).one()
+    their_item = db.scalars(select_scoped(OrgContext.system(theirs.id), ItemLocation)).one()
 
-    assert get_scoped(db, org, StockItem, their_item.id) is None
+    assert get_scoped(db, org, ItemLocation, their_item.id) is None
     assert get_scoped(db, org, Tenant, theirs.id) is None
     assert get_scoped(db, org, Tenant, mine.id) is mine
-    assert get_scoped(db, org, StockItem, 999_999) is None
+    assert get_scoped(db, org, ItemLocation, 999_999) is None
 
 
 def test_a_scoped_update_changes_only_its_organization(db):
     mine, _ = _org_with_items(db, "Mine")
     theirs, _ = _org_with_items(db, "Theirs")
-    db.execute(update_scoped(OrgContext.system(mine.id), StockItem).values(qty_base=Decimal("7")))
+    db.execute(
+        update_scoped(OrgContext.system(mine.id), ItemLocation).values(par_level_base=Decimal("7"))
+    )
     db.flush()
     db.expire_all()
     # The test itself looks across organizations, to see both.
-    quantities = {item.tenant_id: item.qty_base for item in db.scalars(select(StockItem))}
-    assert quantities == {mine.id: Decimal("7"), theirs.id: Decimal("0")}
+    pars = {item.tenant_id: item.par_level_base for item in db.scalars(select(ItemLocation))}
+    assert pars == {mine.id: Decimal("7"), theirs.id: None}
 
 
 def test_a_location_limited_context_narrows_location_rows_only(db):
@@ -153,17 +155,23 @@ def test_a_location_limited_context_narrows_location_rows_only(db):
     db.flush()
     org = OrgContext(tenant_id=mine.id, location_ids=frozenset({second.id}))
 
-    assert [item.location_id for item in db.scalars(select_scoped(org, StockItem))] == [second.id]
+    assert [item.location_id for item in db.scalars(select_scoped(org, ItemLocation))] == [
+        second.id
+    ]
     assert [loc.id for loc in db.scalars(select_scoped(org, Location))] == [second.id]
     assert get_scoped(db, org, Location, first.id) is None
     # An organization-wide row is not narrowed by location.
     assert db.scalar(select(func.count()).select_from(select_scoped(org, SoldItem).subquery())) == 1
     # A row whose location is known only through its item follows the item (T1.06).
-    for item in db.scalars(select(StockItem).where(StockItem.tenant_id == mine.id)):
-        db.add(InventoryCount(tenant_id=mine.id, stock_item_id=item.id, qty_base=Decimal("1")))
+    for item in db.scalars(select(ItemLocation).where(ItemLocation.tenant_id == mine.id)):
+        db.add(
+            InventoryCount(
+                tenant_id=mine.id, item_location_id=item.item_location_id, qty_base=Decimal("1")
+            )
+        )
     db.flush()
     counted = [
-        db.get(StockItem, count.stock_item_id).location_id
+        db.get(ItemLocation, count.item_location_id).location_id
         for count in db.scalars(select_scoped(org, InventoryCount))
     ]
     assert counted == [second.id]
@@ -214,7 +222,7 @@ def test_a_context_is_built_from_a_membership_and_cannot_be_changed(db, tenant):
 
 
 def test_sign_in_finds_the_account_by_email_whatever_its_case(db, tenant):
-    assert user_by_email(db, "  Owner@Rosewood.TEST ").tenant_id == tenant.id
+    assert user_by_email(db, "  Owner@Rosewood.TEST ").email == "owner@rosewood.test"
     assert user_by_email(db, "nobody@rosewood.test") is None
 
 

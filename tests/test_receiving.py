@@ -7,6 +7,7 @@ from app.transform.receiving import (
     ParsedLine,
     build_alias_index,
     canonical_unit,
+    case_readings,
     match_line,
     normalize_name,
     pack_word,
@@ -110,6 +111,7 @@ def test_zero_quantity_is_rejected():
 
 
 def test_matching_prefers_a_learned_alias():
+    # AC-RCV-09.
     aliases = build_alias_index([("NORTHSIDE FULL CREAM MLK", 1)])
     result = match_line(
         line(
@@ -221,6 +223,10 @@ YAKULT = Candidate(13, "Yakult", Dimension.VOLUME, "floz")
     ("text", "expected"),
     [
         ("KORIYAMA CHEESE MUSHIPAN 24/2.82 OZ", ("24", "2.82", "oz")),
+        # JFC shortens OZ to Z on long descriptions, with or without a space (T4.15).
+        ("KORIYAMA CHEESE MUSHIPAN COCOA 24/2.82 Z", ("24", "2.82", "oz")),
+        ("NSS CUP RAMEN BISTRO SICHUAN CHKN 6/3.1Z", ("6", "3.1", "oz")),
+        ("BINGGRAE VANILLA FLAVORED MILK4/6PK/6.8Z", ("24", "6.8", "oz")),
         # Packs within cases: 10 packs of 5 bottles.
         ("YAKULT BEVERAGE 10/5PK/2.70 FZ", ("50", "2.70", "floz")),
         ("SANGARIA RAMUNE ORANGE 3/6/6.76 FZ", ("18", "6.76", "floz")),
@@ -230,6 +236,8 @@ YAKULT = Candidate(13, "Yakult", Dimension.VOLUME, "floz")
         ("MEIJI BAKED WHEAT BISCUIT 2.4 oz x 10 #", ("10", "2.4", "oz")),
         ("NESTLE KITKAT - MILO 3.9OZ x 14 x 2 #", ("28", "3.9", "oz")),
         ("IKEDAYA RICE CRACKER-SHRIMP 2.8oz X 20 #", ("20", "2.8", "oz")),
+        # Hadson brackets the inner pack; the outer count still counts (T4.15).
+        ("L.H.CADINA 95C CHIPS-TRUFFLE FLAVOR-BOX 5P (0.63oz X 5)x12 #", ("60", "0.63", "oz")),
         # An expiry date on the line is not a pack.
         ("NESTLE KITKAT 3/31/2027 3.9OZ x 14 x 2 #", ("28", "3.9", "oz")),
     ],
@@ -277,6 +285,31 @@ def test_half_a_bundle_of_kitkat_is_fourteen_bags_not_pounds():
     assert received == to_base(14, "each")
 
 
+def test_a_case_with_ounces_written_z_counts_its_pieces():
+    """T4.15, JFC: 1 case of '12/3.30 Z' was received as 1 piece instead of 12."""
+    received, problem = resolve_received_base(
+        line(raw_text="CALBEE SHRIMP CHIPS HOT GARLIC 12/3.30 Z", qty=Decimal("1"), unit="case"),
+        RAMUNE,
+    )
+    assert problem is None
+    assert received == to_base(12, "each")
+
+
+def test_pieces_stay_pieces_beside_a_pack_size():
+    """T4.15, JFC: '2 each' with one piece's weight (22.92 oz) read as the pack size was 45.84."""
+    received, problem = resolve_received_base(
+        line(
+            raw_text="SIFCO SSCRAB TEMPURA WHOLE 10P",
+            qty=Decimal("2"),
+            unit="each",
+            pack_size=Decimal("22.92"),
+        ),
+        RAMUNE,
+    )
+    assert problem is None
+    assert received == to_base(2, "each")
+
+
 def test_counted_items_received_by_the_case_count_their_pieces():
     received, problem = resolve_received_base(
         line(raw_text="SANGARIA RAMUNE ORANGE 3/6/6.76 FZ", qty=Decimal("2"), unit="cs"), RAMUNE
@@ -308,6 +341,57 @@ def test_an_abbreviated_case_uses_the_items_pack_size():
     )
     assert problem is None
     assert received == Decimal("1000.0000")
+
+
+def test_a_case_reads_as_every_run_of_its_levels():
+    assert case_readings((Decimal("10"), Decimal("5"))) == {
+        Decimal("10"),
+        Decimal("5"),
+        Decimal("50"),
+    }
+    assert case_readings((Decimal("24"),)) == {Decimal("24")}
+
+
+def bottles(own_case: str | None) -> Candidate:
+    own = Decimal(own_case) if own_case else None
+    return Candidate(16, "Yakult", Dimension.COUNT, "each", pack_size_base=own)
+
+
+@pytest.mark.parametrize(
+    ("own_case", "expected"),
+    [
+        (None, 50),  # single pieces: every level multiplied (C-73)
+        ("50", 50),
+        ("10", 10),  # the business sells the five-pack: the case is 10 of them
+        ("24", 50),  # another supplier's case: this one's notation still counts
+    ],
+)
+def test_a_counted_items_own_case_wins_when_the_notation_prints_it(own_case, expected):
+    received, problem = resolve_received_base(
+        line(raw_text="YAKULT BEVERAGE 10/5PK/2.70 FZ", qty=Decimal("1"), unit="CS"),
+        bottles(own_case),
+    )
+    assert problem is None
+    assert received == to_base(expected, "each")
+
+
+def test_a_bracketed_inner_pack_can_be_the_items_case():
+    """Hadson: '(0.63oz X 5)x12' is 12 boxes of 5 bags; a business that sells the box says 12."""
+    chips = Candidate(17, "Truffle chips", Dimension.COUNT, "each", pack_size_base=Decimal("12"))
+    received, problem = resolve_received_base(
+        line(raw_text="TRUFFLE CHIPS (0.63oz X 5)x12 #", qty=Decimal("2"), unit="CS"), chips
+    )
+    assert problem is None
+    assert received == to_base(24, "each")
+
+
+def test_pieces_on_the_invoice_are_not_read_through_the_items_case():
+    received, problem = resolve_received_base(
+        line(raw_text="YAKULT BEVERAGE 10/5PK/2.70 FZ", qty=Decimal("30"), unit="each"),
+        bottles("10"),
+    )
+    assert problem is None
+    assert received == to_base(30, "each")
 
 
 ROLL_CAKE = Candidate(14, "Shoeido coffee roll cake", Dimension.COUNT, "each")

@@ -34,7 +34,6 @@ from app.models import (
     Location,
     ProductIdentifier,
     StockBatch,
-    StockItem,
     TrackMode,
 )
 from app.orchestration.scanning import CodeInUse, link_code
@@ -77,7 +76,7 @@ class Stocked:
     """An item at one location: its settings, its stock row and the place."""
 
     setting: ItemLocation
-    stock: StockItem
+    stock: ItemLocation
     location: Location
 
     @property
@@ -104,9 +103,9 @@ class ItemRow:
 def _stocked(db: Session, org: OrgContext, location_id: int | None = None) -> list[Stocked]:
     """Every stock row org may see, with its settings and location."""
     locations = {loc.id: loc for loc in db.scalars(select_scoped(org, Location))}
-    query = select_scoped(org, StockItem)
+    query = select_scoped(org, ItemLocation)
     if location_id is not None:
-        query = query.where(StockItem.location_id == location_id)
+        query = query.where(ItemLocation.location_id == location_id)
     return [
         Stocked(stock.item_location, stock, locations[stock.location_id])
         for stock in db.scalars(query)
@@ -119,20 +118,22 @@ def _expiring_stock_ids(db: Session, org: OrgContext, places: list[Stocked]) -> 
     location's today."""
     if not places:
         return set()
-    by_id = {place.stock.id: place for place in places}
+    by_id = {place.stock.item_location_id: place for place in places}
     now = datetime.now(UTC)
     found = set()
     batches = list(
-        db.scalars(select_scoped(org, StockBatch).where(StockBatch.stock_item_id.in_(list(by_id))))
+        db.scalars(
+            select_scoped(org, StockBatch).where(StockBatch.item_location_id.in_(list(by_id)))
+        )
     )
     held = batch_remaining(db, org, [batch.id for batch in batches])
     for batch in batches:
         if held.get(batch.id, 0) <= 0:
             continue
-        location = by_id[batch.stock_item_id].location
+        location = by_id[batch.item_location_id].location
         today = business_date(now, location.timezone, location.business_day_cutoff_hour)
         if batch.expires_on <= today + timedelta(days=EXPIRING_DAYS):
-            found.add(batch.stock_item_id)
+            found.add(by_id[batch.item_location_id].stock.id)
     return found
 
 
@@ -196,29 +197,29 @@ def item_row(db: Session, org: OrgContext, inventory_item_id: int) -> ItemRow:
 def has_history(db: Session, org: OrgContext, row: ItemRow) -> bool:
     """Whether stock of this item has moved anywhere org can see: a quantity, a posting, a
     dated lot, or a count or stock event from before the ledger (kept read-only, DM-7)."""
-    ids = [place.stock.id for place in row.places]
+    ids = [place.stock.item_location_id for place in row.places]
     if any((place.stock.qty_base or 0) != 0 for place in row.places):
         return True
     if any(has_moved(db, org, place.location.id, row.item.id) for place in row.places):
         return True
     counted = db.scalars(
-        select_scoped(org, InventoryCount).where(InventoryCount.stock_item_id.in_(ids))
+        select_scoped(org, InventoryCount).where(InventoryCount.item_location_id.in_(ids))
     )
     if any((count.qty_base or 0) != 0 for count in counted):
         return True
     for model in (InventoryEvent, StockBatch):
-        query = select_scoped(org, model).where(model.stock_item_id.in_(ids))
+        query = select_scoped(org, model).where(model.item_location_id.in_(ids))
         if db.scalar(select(func.count()).select_from(query.subquery())):
             return True
     return False
 
 
 def codes(db: Session, org: OrgContext, row: ItemRow) -> list[ProductIdentifier]:
-    ids = [place.stock.id for place in row.places]
+    ids = [place.stock.item_location_id for place in row.places]
     return list(
         db.scalars(
             select_scoped(org, ProductIdentifier)
-            .where(ProductIdentifier.stock_item_id.in_(ids))
+            .where(ProductIdentifier.item_location_id.in_(ids))
             .order_by(ProductIdentifier.value)
         )
     )
@@ -333,7 +334,7 @@ def create_item(db: Session, org: OrgContext, new: NewItem, ip: str | None = Non
     now = datetime.now(UTC)
     stock_rows = []
     for place in places:
-        stock = StockItem(
+        stock = ItemLocation(
             tenant_id=org.tenant_id,
             location_id=place.id,
             slug=slug,
@@ -397,7 +398,7 @@ def create_item(db: Session, org: OrgContext, new: NewItem, ip: str | None = Non
     for raw in (code for code in new.codes if code.strip()):
         # A code points at one stock row; the first location's, as the old form did.
         try:
-            link_code(db, org, stock_rows[0].id, raw, source="manual")
+            link_code(db, org, stock_rows[0].item_location_id, raw, source="manual")
         except CodeInUse:
             log.info("code already identifies another item for tenant %s", org.tenant_id)
     db.flush()
@@ -583,7 +584,7 @@ def set_active(
 
 def stock_at(
     db: Session, org: OrgContext, inventory_item_id: int, location_id: int, ip: str | None = None
-) -> StockItem:
+) -> ItemLocation:
     """Start keeping an item at another location (none on hand), or again where it stopped."""
     row = item_row(db, org, inventory_item_id)
     location = get_scoped(db, org, Location, location_id)
@@ -606,7 +607,7 @@ def stock_at(
         return existing.stock
     item = row.item
     template = row.places[0].stock
-    stock = StockItem(
+    stock = ItemLocation(
         tenant_id=org.tenant_id,
         location_id=location.id,
         slug=item.slug,
@@ -640,7 +641,9 @@ def stock_at(
         location_id=location.id,
         ip=ip,
     )
-    return stock
+    if stock.item_location is None:  # the flush links it (app/catalog.py)
+        raise RuntimeError(f"stock row {stock.id} has no location setting")
+    return stock.item_location
 
 
 # --- categories ---------------------------------------------------------------------------------
@@ -797,7 +800,7 @@ def _sync_pack(db: Session, org: OrgContext, item: InventoryItem) -> None:
     size = package_bases(item).get(purchase.id) if purchase is not None else None
     every_location = OrgContext.system(org.tenant_id)
     for stock in db.scalars(
-        select_scoped(every_location, StockItem).where(StockItem.inventory_item_id == item.id)
+        select_scoped(every_location, ItemLocation).where(ItemLocation.inventory_item_id == item.id)
     ):
         stock.pack_size_base = size
 

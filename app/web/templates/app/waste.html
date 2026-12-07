@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}">{{ message.message }}</div>{% endif %}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <h1>Waste</h1>
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/waste?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
@@ -53,32 +53,36 @@
   </form>
 {% else %}
   <p class="muted">Choose what was thrown away.</p>
+  {% if sizes or recent %}
+  {# A keyboard reaches the items or the recent waste without tabbing past every link above. #}
+  <p class="small">Jump to {% if sizes %}<a href="#items">Items</a>{% endif %}{% if sizes and recent %} · {% endif %}{% if recent %}<a href="#recent">Your recent waste</a>{% endif %}</p>
+  {% endif %}
   {% if sizes %}
   <h2>Products</h2>
   <ul class="pick-list">{% for v in sizes %}<li><a href="/app/waste?product={{ v.id }}&location={{ place.id }}">{{ v.product.name }} {{ v.name }}</a></li>{% endfor %}</ul>
   {% endif %}
-  <h2>Items</h2>
+  <h2 id="items" tabindex="-1">Items</h2>
   {% if items %}
   <ul class="pick-list">{% for i in items %}<li><a href="/app/waste?item={{ i.id }}&location={{ place.id }}">{{ i.name }}</a></li>{% endfor %}</ul>
   {% else %}<p class="muted">Nothing is stocked here yet.</p>{% endif %}
 {% endif %}
 
 {% if recent %}
-<h2>Your recent waste</h2>
+<h2 id="recent" tabindex="-1">Your recent waste</h2>
 <div class="table-wrap">
 <table>
   <thead><tr><th>When</th><th>What</th><th>How much</th><th>Why</th><th></th></tr></thead>
   <tbody>
   {% for e in recent %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ e.occurred_at.strftime("%H:%M") }} UTC</td>
+      <td class="small" style="white-space:nowrap;">{{ e.occurred_at|local("%H:%M %Z") }}</td>
       <td>{{ labels.get(e.id, "") }}</td>
       <td style="white-space:nowrap;">{{ e.quantity|num }} {{ e.unit|unit if e.unit else "" }}</td>
       <td class="small">{{ e.reason_label }}{% if e.note %}: {{ e.note }}{% endif %}</td>
       <td>
         {% if e.status == "voided" %}<span class="small muted">Voided</span>
         {% elif e.recorded_at >= void_until %}
-          <form method="post" action="/app/waste/{{ e.id }}/void">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Void</button></form>
+          <form method="post" action="/app/waste/{{ e.id }}/void">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Void {{ e.quantity|num }} {{ e.unit|unit if e.unit else '' }} {{ labels.get(e.id, '') }} logged at {{ e.occurred_at|local('%H:%M') }}">Void</button></form>
         {% endif %}
       </td>
     </tr>
