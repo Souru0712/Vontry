@@ -10,6 +10,7 @@ so past figures never change when today's cost does (PD-08, AC-ANL-01). Valuatio
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -137,14 +138,38 @@ def cost_on(
 ) -> Decimal | None:
     """The cost in effect at an instant: from the history, or, before the item had one, from
     the last movement posted by then."""
-    entries = [
-        (row.effective_at, Decimal(row.cost_per_base_cents))
-        for row in history(db, org, location_id, item_id)
-    ]
-    found = cost_at(entries, at)
-    if found is not None:
-        return found
-    return snapshot_cost_at(db, org, location_id, item_id, at)
+    return costs_on(db, org, location_id, [item_id], at)[item_id]
+
+
+def costs_on(
+    db: Session, org: OrgContext, location_id: int, item_ids: Iterable[int], at: datetime
+) -> dict[int, Decimal | None]:
+    """cost_on() for several items at one location, with one read of their histories."""
+    wanted = set(item_ids)
+    entries: dict[int, list[tuple[datetime, Decimal]]] = {item: [] for item in wanted}
+    if wanted:
+        rows = db.execute(
+            select_scoped(org, ItemCostHistory)
+            .with_only_columns(
+                ItemCostHistory.inventory_item_id,
+                ItemCostHistory.effective_at,
+                ItemCostHistory.cost_per_base_cents,
+            )
+            .where(
+                ItemCostHistory.location_id == location_id,
+                ItemCostHistory.inventory_item_id.in_(wanted),
+            )
+            .order_by(ItemCostHistory.effective_at.desc(), ItemCostHistory.id.desc())
+        )
+        for item, effective_at, cents in rows:
+            entries[item].append((effective_at, Decimal(cents)))
+    found: dict[int, Decimal | None] = {}
+    for item, history_of in entries.items():
+        known = cost_at(history_of, at)
+        found[item] = (
+            known if known is not None else snapshot_cost_at(db, org, location_id, item, at)
+        )
+    return found
 
 
 def value_stock(

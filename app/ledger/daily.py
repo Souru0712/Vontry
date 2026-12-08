@@ -129,8 +129,19 @@ def record(
         sums[(m.location_id, m.inventory_item_id, day, kind, expired)].add(
             m.qty_base, m.unit_cost_snapshot
         )
+    # One read for every day this posting adds to, not one a key.
+    existing = {
+        (r.location_id, r.inventory_item_id, r.business_date, r.movement_type, r.expired): r
+        for r in db.scalars(
+            select_scoped(org, MovementDay).where(
+                MovementDay.location_id.in_({key[0] for key in sums}),
+                MovementDay.inventory_item_id.in_({key[1] for key in sums}),
+                MovementDay.business_date.in_({key[2] for key in sums}),
+            )
+        )
+    }
     for key, found in sums.items():
-        row = db.get(MovementDay, key)
+        row = existing.get(key)
         if row is None:
             location_id, item_id, day, kind, is_expired = key
             db.add(

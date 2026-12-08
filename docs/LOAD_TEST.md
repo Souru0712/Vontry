@@ -34,8 +34,9 @@ How each target is judged:
 - p95 of its requests on the full businesses, timed after the ramp, with 1 % errors or fewer.
 - **PERF-04** (an order is in stock within 5 minutes) is judged by whether one job runner
   consumes sales faster than they arrive at the headroom peak (500 × 1,500 lines ÷ 1.6 lines
-  an order × 15 % in an hour ≈ 19.5 sales a second). The seed measures that rate, for the
-  first and the last week of history.
+  an order × 15 % in an hour ≈ 19.5 sales a second). `load.consume` measures that rate beside
+  the database and the run takes it as `--capacity`. The seed also reports a rate, but its clock
+  counts the hours the computer slept and the round trips from the host to the container.
 - **PERF-06** (an invoice is read within 60 s) is judged by the invoice trial (T4.15).
 
 The request profile is PD-65's proposal, decided as proposed (C-69, 2026-12-02).
@@ -54,21 +55,26 @@ Run these from the repository root in PowerShell, with Docker Desktop running.
    pass `-e DATABASE_URL=postgresql+psycopg://stockpulse:stockpulse@db:5432/<name>` to the web
    and scheduler containers in step 3.
 2. Seed from the host into the replica's database. Use the same `ENCRYPTION_KEY`, with email
-   and Stripe off. This takes about an hour per full business, and about two seconds per light
-   one:
+   and Stripe off. The 2026-12-08 seed took about 7 hours per full business while the computer
+   stayed awake (before the consumption fixes below, which shorten it) and about 4 s per light
+   one; a sleeping computer pauses it, so keep it awake:
    `$env:DATABASE_URL = "postgresql+psycopg://stockpulse:stockpulse@127.0.0.1:5433/stockpulse"`
    (`127.0.0.1`, not `localhost`: compose publishes the ports on IPv4 only, and on Windows each
    new connection to `localhost` first waits about 30 s on `::1`, which the run would measure.)
    `$env:SMTP_HOST = ""; $env:STRIPE_SECRET_KEY = ""; $env:LOAD_PASSWORD = "<any>"`
    `uv run python -m load.seed --full 2 --light 498`
-3. Serve it with the webhook key and the worker count the host will have, plus the scheduler:
+3. Serve it with the webhook key and the worker count the host will have, plus the scheduler
+   (add `-e DATABASE_URL=...` to both when the seed went into another database):
    `docker compose -p vontry-load run -d --service-ports -e SQUARE_WEBHOOK_SIGNATURE_KEY=load-key -e WEB_CONCURRENCY=2 web`
-   `docker compose -p vontry-load up -d scheduler`
-4. Drive it, ideally from a second computer, since 1,000 threads compete with the server for
-   the CPU:
+   `docker compose -p vontry-load run -d scheduler`
+4. Measure consumption beside the database (the image carries `app/` only, so mount `load/`):
+   `docker compose -p vontry-load run --rm -v ${PWD}/load:/app/load scheduler python -m load.consume --tenant <a full business's id>`
+5. Drive it, ideally from a second computer, since 1,000 threads compete with the server for
+   the CPU. The notification URL is the server's `APP_BASE_URL` (the compose file's) plus the
+   path, which the webhooks are signed over:
    `$env:LOAD_SQUARE_WEBHOOK_KEY = "load-key"`
-   `uv run python -m load.run --base-url http://127.0.0.1:8080 --ramp 120 --duration 600`
-5. Copy the printed Markdown into Results below, with the machine, the worker count and the
+   `uv run python -m load.run --base-url http://127.0.0.1:8080 --notification-url http://localhost:8080/webhooks/square --ramp 120 --duration 600 --capacity <sales/s from step 4>`
+6. Copy the printed Markdown into Results below, with the machine, the worker count and the
    CPU seen.
 
 A quick run on this computer instead uses SQLite: point `DATABASE_URL` at a scratch file, seed
@@ -178,8 +184,83 @@ On this one computer, consumption runs at about 24 sales/s: 84 ms per repost cov
 and a consumption, so a consumption alone is roughly 42 ms. That is the PERF-04 capacity
 estimate against 19.5 needed; the recorded run measures it on Postgres.
 
+### 2026-12-08: the recorded run on Postgres (the compose replica)
+
+**Machine:** the owner's Windows laptop, 16 logical CPUs, Docker Desktop giving its containers
+all 16 and 6.7 GB. Postgres 16, the web app and the scheduler each in a container; the seed and
+the driver on the same computer, so the driver's 1,000 threads shared the CPU with the server.
+
+**Seeded:** 500 businesses (2 full, 498 light): 1,524 people, 31,880 items, 168,724 Square orders
+read by the real ingestion and consumed by the real jobs, 1,349,125 movements (each full business
+about 660,000). The seed ran 76 hours: about 15 of work, the rest paused while the computer slept.
+
+**First run** (2 web workers, the code as it was): the server broke down within two minutes.
+936 requests failed with `QueuePool limit of size 5 overflow 10 reached`, page times reached
+minutes, 521 of 1,004 sign-ins failed, and one worker kept 15 connections "idle in transaction"
+and went on failing queued requests for minutes after the run stopped. FastAPI runs each sync
+dependency and the route as separate calls into its threadpool, and a request holds its database
+connection from its first query to its last. With more requests in flight than connections,
+threads wait for a connection while the requests holding the connections wait for a thread.
+
+**PERF-04 on Postgres:** the seed consumed about 3.6 sales a second from the host. Beside the
+database (`load.consume`, rolled back), a consumption took 164 ms and 103 queries.
+
+What changed:
+
+| Hotspot | Fix |
+|---|---|
+| Requests starved the pool and the threads of each other | A request is let in only while its worker has a connection for it (`app/web/admission.py`, ADR-0105): 15 a worker, 3 of them kept for the providers' webhooks; the rest wait holding nothing, and after 10 s are answered 503 with `Retry-After` |
+| Every sale loaded all 1,000 of its location's stock settings, each with its item and balance, to learn which items are stocked | Reads their ids only (`_post()` in `app/consumption.py`) |
+| The posting service read each line's setting in full to check it is stocked | One read of ids for all the lines (`_check_stocked()`) |
+| Batches, batch order and costs were read item by item | `held_by_pair()` and `costs_on()` read every item of a posting at once |
+| Each movement was flushed on its own, and each day's total read on its own | One insert for a posting's movements; one read of its days' totals |
+| Item names read for every line, even with nothing to name | Read only when there is a gap or a missing cost |
+
+A consumption now takes 43 ms and 41 queries: **23.4 sales a second** (23.9 on a repeat), against
+19.5 needed. The driver now reports failed sign-ins instead of discarding the run, and sends
+webhooks on their schedule however slowly they are answered, stopping when the run ends: in the
+second run, one at a time, they fell behind and most were sent after the users had stopped,
+which made PERF-07 look like 9 ms.
+
+**Third run** (6 web workers, everything above; `var/load/results-20261208-062050.md`):
+
+| Target | Limit | Measured | Result |
+|---|---|---|---|
+| PERF-01 | p95 ≤ 0.8 s | p95 12.6 s over 176, 3.4 % errors | **miss** |
+| PERF-02 | p95 ≤ 1.5 s | p95 15.8 s over 27 | **miss** |
+| PERF-03 | p95 ≤ 5 s | p95 25.0 s over 12 | **miss** |
+| PERF-04 | ≥ 19.5 sales/s | 23.4 sales/s | pass |
+| PERF-05 | p95 ≤ 2 s | p95 22.9 s over 37, 5.4 % errors | **miss** |
+| PERF-06 | ≤ 60 s | the invoice trial (T4.15) | not measured |
+| PERF-07 | p95 ≤ 2 s | p95 0.59 s over 11,729, 0.1 % errors | pass |
+
+The server kept up a steady 63 pages a second plus 19.5 webhooks a second, with no pool
+timeouts; the profile asks for about 100 pages a second. Every page waited its turn: light
+businesses' pages too (p95 10-12 s), and 48 of 1,004 sign-ins were answered "busy". The web
+container used 7 CPUs and Postgres 3.6. The second run, with 2 workers, kept up about 39 pages
+a second.
+
+**Each page alone** (one person, the server otherwise idle, median of five):
+
+| Screen | Full business | Light business | Target |
+|---|---|---|---|
+| Dashboard | 665 ms | 86 ms | 1.5 s |
+| Reports over 90 days | 1,710 ms | 59 ms | 5 s |
+| Count session, 1,000 lines | 416-422 ms | 42-53 ms | 0.8 s |
+| Deliveries | 288 ms | 15 ms | 0.8 s |
+| Waste screen | 123-149 ms | 29-55 ms | 0.8 s |
+| Counts, item list, floor, delivery | 35-124 ms | 18-26 ms | 0.8 s |
+
+So every screen meets its target on its own, at A-03's largest business; what misses at headroom
+is the total: 1,000 people opening a page every 10 seconds need more CPU than this laptop gave the
+server while it also drove the load. Two workers serve about 39 pages a second, enough for C-69's
+peak at about 190 businesses (21 at launch). Each worker holds up to 15 connections, so one
+Postgres (100) serves at most 5 workers beside the scheduler without a pooler. What to do about
+the gap is the owner's decision (PD-76).
+
 ### What is still open
 
-- **The recorded run on Postgres:** the compose replica, or T4.09's staging, driven over HTTP
-  with `load.run` at PD-65's profile. The numbers above are in-process on SQLite.
+- **PD-76:** the capacity for 500 businesses at C-69's profile (accept for launch, size the host
+  now, or measure on T4.09's host first).
+- **A run from a second computer**, or on T4.09's host: this one's driver shared the CPU.
 - **PD-65:** decided as proposed (C-69).

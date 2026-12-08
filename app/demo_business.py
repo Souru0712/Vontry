@@ -162,7 +162,9 @@ ITEMS = [
     ItemSpec("Tomatoes", "Produce", "raw", "lb", "2.40", "Greenmarket Produce", ("case (5 lb)", "5", "lb"), 9, ("2", "8")),
     ItemSpec("Baby spinach", "Produce", "raw", "lb", "5.50", "Greenmarket Produce", ("case (2 lb)", "2", "lb"), 8, ("1", "3")),
     ItemSpec("Vanilla syrup", "Syrups", "raw", "floz", "0.30", "Metro Restaurant Supply", ("750 ml bottle", "25.36", "floz"), None, ("25", "100")),
-    ItemSpec("Pumpkin spice sauce", "Syrups", "raw", "floz", None, "Metro Restaurant Supply", ("64 oz bottle", "64", "floz"), None, ("32", "128"), from_day=6),
+    # Par is a week of lattes: Metro comes on Wednesdays only, so a launch on a Wednesday has one
+    # delivery in its week (a smaller par left the demo built on a Tuesday below zero).
+    ItemSpec("Pumpkin spice sauce", "Syrups", "raw", "floz", None, "Metro Restaurant Supply", ("64 oz bottle", "64", "floz"), None, ("32", "256"), from_day=6),
     ItemSpec("Hot cups 12 oz", "Packaging", "packaging", "each", "0.11", "Metro Restaurant Supply", ("case of 1000", "1000", "each"), None, ("500", "1500"), ("150", "500")),
     ItemSpec("Hot cups 16 oz", "Packaging", "packaging", "each", "0.13", "Metro Restaurant Supply", ("case of 1000", "1000", "each"), None, ("500", "1500"), ("150", "500")),
     ItemSpec("Hot cup lids", "Packaging", "packaging", "each", "0.05", "Metro Restaurant Supply", ("case of 1000", "1000", "each"), None, ("1000", "3000"), ("300", "1000")),

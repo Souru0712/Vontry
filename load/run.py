@@ -25,7 +25,8 @@ import time
 import uuid
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,8 @@ from load.seed import MANIFEST
 
 CSRF = re.compile(r'name="csrf_token" value="([^"]+)"')
 WEBHOOK_PATH = "/webhooks/square"
+# Events in flight at once: the peak rate (about 20 a second) acknowledged within 10 s.
+WEBHOOK_SENDERS = 256
 UNKNOWN_MERCHANT = "LOAD-UNKNOWN"  # the seed let go of its connections: stored, then ignored
 
 
@@ -203,6 +206,8 @@ class Recorder:
     samples: list[Sample]
     statuses: Counter[tuple[str, int]]
     lock: threading.Lock
+    # Each failed sign-in, as said; its person opened no screens.
+    sign_in_failures: list[str] = field(default_factory=list)
 
     def add(self, sample: Sample, status: int, at: float) -> None:
         with self.lock:
@@ -242,28 +247,39 @@ def drive(
             recorder.add(sample, status, time.monotonic())
             time.sleep(min(rng.expovariate(1 / think), max(0.0, end - time.monotonic())))
 
+    senders = threading.local()
+
+    def deliver(url: str, key: str) -> None:
+        if not hasattr(senders, "client"):
+            senders.client = client()
+        body = webhook_body()
+        began = time.perf_counter()
+        try:
+            answer = senders.client.post(
+                WEBHOOK_PATH,
+                content=body,
+                headers={
+                    "content-type": "application/json",
+                    "x-square-hmacsha256-signature": sign(url, body, key),
+                },
+            )
+            ok, status = answer.status_code == 200, answer.status_code
+        except httpx.HTTPError:
+            ok, status = False, 0
+        sample = Sample("webhook ack", "PERF-07", FULL.name, time.perf_counter() - began, ok)
+        recorder.add(sample, status, time.monotonic())
+
     def webhooks(url: str, key: str, rate: float) -> None:
-        sender = client()
-        next_at = start
-        while next_at < end:
-            time.sleep(max(0.0, next_at - time.monotonic()))
-            body = webhook_body()
-            began = time.perf_counter()
-            try:
-                answer = sender.post(
-                    WEBHOOK_PATH,
-                    content=body,
-                    headers={
-                        "content-type": "application/json",
-                        "x-square-hmacsha256-signature": sign(url, body, key),
-                    },
-                )
-                ok, status = answer.status_code == 200, answer.status_code
-            except httpx.HTTPError:
-                ok, status = False, 0
-            sample = Sample("webhook ack", "PERF-07", FULL.name, time.perf_counter() - began, ok)
-            recorder.add(sample, status, time.monotonic())
-            next_at += 1 / rate
+        # Square sends each event on its own, whether or not the last was acknowledged: one at
+        # a time, a slow server would push the events past the run's end.
+        with ThreadPoolExecutor(max_workers=WEBHOOK_SENDERS) as pool:
+            next_at = start
+            while next_at < end:
+                time.sleep(max(0.0, next_at - time.monotonic()))
+                if time.monotonic() >= end:
+                    break
+                pool.submit(deliver, url, key)
+                next_at += 1 / rate
 
     threads = [
         threading.Thread(target=person, args=(n, *who), daemon=True) for n, who in enumerate(plan)
@@ -274,8 +290,10 @@ def drive(
         thread.start()
     for thread in threads:
         thread.join()
-    if failures:
-        raise SignInFailed(f"{len(failures)} sign-ins failed; first: {failures[0]}")
+    if failures and len(failures) == len(plan):
+        # Nobody got in: the wrong environment or password, not a busy server.
+        raise SignInFailed(f"every sign-in failed; first: {failures[0]}")
+    recorder.sign_in_failures = [str(exc) or type(exc).__name__ for exc in failures]
     return recorder
 
 
@@ -299,6 +317,7 @@ def report(
         "verdicts": [asdict(v) for v in found],
         "steps": {size: [asdict(s) for s in summaries] for size, summaries in by_size.items()},
         "errors": {f"{step} {status}": n for (step, status), n in recorder.statuses.items()},
+        "sign_in_failures": len(recorder.sign_in_failures),
         "pipeline": manifest.get("pipeline"),
         "rows": {k: rows.get(k) for k in ("tenants", "users", "inventory_movements") if k in rows},
     }
@@ -311,6 +330,15 @@ def report(
         f"({settings['businesses']}), think {settings['think']} s, {seconds} s after a "
         f"{settings['ramp']} s ramp; {data['throughput_per_second']} requests/s.",
         "",
+        *(
+            [
+                f"**{len(recorder.sign_in_failures)} of {settings['users']} sign-ins failed** "
+                f"(first: {recorder.sign_in_failures[0]}); those people opened no screens.",
+                "",
+            ]
+            if recorder.sign_in_failures
+            else []
+        ),
         "| Target | Limit | Measured | Result |",
         "|---|---|---|---|",
     ]
@@ -353,6 +381,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--notification-url", default="", help="the server's APP_BASE_URL + /webhooks/square"
     )
+    parser.add_argument(
+        "--capacity",
+        type=float,
+        default=None,
+        help="sales/s from load.consume beside the database (instead of the seed's figure)",
+    )
     args = parser.parse_args(argv)
     password = os.environ.get("LOAD_PASSWORD", "")
     if not password:
@@ -388,7 +422,10 @@ def main(argv: list[str] | None = None) -> int:
         think=args.think,
         webhook=(url, key, rate) if key else None,
     )
-    found = verdicts(recorder.samples, manifest.get("pipeline", {}).get("capacity"))
+    capacity = args.capacity
+    if capacity is None:
+        capacity = manifest.get("pipeline", {}).get("capacity")
+    found = verdicts(recorder.samples, capacity)
     data, markdown = report(recorder, manifest, settings, found)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     out = args.manifest.parent / f"results-{stamp}"
@@ -396,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     out.with_suffix(".md").write_text(markdown, encoding="utf-8")
     sys.stdout.write(markdown)
     print(f"Results: {out}.md")
-    return 1 if any(v.passed is False for v in found) else 0
+    return 1 if recorder.sign_in_failures or any(v.passed is False for v in found) else 0
 
 
 if __name__ == "__main__":

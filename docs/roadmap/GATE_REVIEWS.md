@@ -57,7 +57,7 @@ skips, Standalone, axe, lint and types, dependency audit, Docker image) must be 
 | R-11 Onboarding | **Not met** | AC-SAAS-09 (a Square-connected café in under 45 minutes) and AC-SAAS-10 (a Standalone business end to end), each by someone other than the founder: not observed (NEEDS-YOU §8) |
 | R-12 Decisions closed | **Met** | Open in PRODUCT_DECISIONS §3: PD-06, PD-33, PD-34 (P2, after launch) and PD-35 (native POS, Phase 3): none blocks R1. The review's PD-71..75 were decided on 2026-12-06 (C-74..C-78). IMPLEMENTATION_DECISIONS §3: Q-1..Q-3 are planning and JuJu questions; Q-4 (default cutoff, proposed 04:00) is built as midnight and each location sets its own: the owner confirms or asks for 04:00; Q-5 was answered by the rename (C-55) and can be closed |
 | R-13 Accessibility | **Automated half met; manual half not done** | axe (WCAG 2.1 AA) in Chromium on every Owner and Employee page passes (C-64, T4.13); keyboard-only pass on the demo (2026-12-02). **Missing:** the screen-reader pass on a phone, and the axe job made a required check (NEEDS-YOU §3c) |
-| R-14 Performance | **Not yet measured** | The A-03-size seed into Postgres is running (T4.14); then the recorded run against PERF-01..07 at PD-65's profile (C-69). Any target missed goes to the owner (NEEDS-YOU §3c-2) |
+| R-14 Performance | **Measured; four targets miss at 500 businesses** | The recorded run on Postgres (2026-12-08, T4.14, `docs/LOAD_TEST.md`), after its fixes (ADR-0105; consumption 4× faster): PERF-04 (23.4 sales/s, 19.5 needed) and PERF-07 (p95 0.59 s) pass; every screen meets its target on its own at A-03's largest business; at C-69's profile the server kept up 63 pages/s with 6 workers and 39 with 2 against about 100 needed, so PERF-01, -02, -03 and -05 miss at headroom (enough for about 190 businesses with 2 workers; 21 at launch). PERF-06 is T4.15's. The owner decides the gap: PD-76 (NEEDS-YOU §3c-2) |
 
 **Manual criteria** (R-01's second half):
 
@@ -117,7 +117,7 @@ skips, Standalone, axe, lint and types, dependency audit, Docker image) must be 
    review.
 5. Two non-founder onboarding sessions (AC-SAAS-09, -10), a real merchant pilot (R-04) and a
    real Standalone pilot (R-04a).
-6. The load run's results, and the owner's acceptance of any target missed (R-14).
+6. The owner's answer to PD-76: the load run's capacity gap at 500 businesses (R-14).
 7. `stage4` pushed, every CI job green on its head (R-01..R-03), and a real POS revocation by a
    deletion (AC-ADM-05).
 
