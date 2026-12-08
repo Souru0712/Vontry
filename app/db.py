@@ -41,10 +41,19 @@ def is_postgres(url: str | None = None) -> bool:
     return (url or settings.database_url).startswith("postgresql")
 
 
+# A process's connections. A request holds one from its first query to its last, so
+# app/web/admission.py lets in no more requests at once than there are (ADR-0105).
+POOL_SIZE = 5
+MAX_OVERFLOW = 10
+CONNECTIONS = POOL_SIZE + MAX_OVERFLOW
+
+
 def _engine_options(url: str) -> dict:
     if not is_postgres(url):
         return {"connect_args": {"check_same_thread": False}}
     return {
+        "pool_size": POOL_SIZE,
+        "max_overflow": MAX_OVERFLOW,
         # Managed Postgres drops idle connections; recycle them before it does.
         "pool_recycle": 1800,
         # Server-side prepared statements break behind a transaction-mode pooler and go stale

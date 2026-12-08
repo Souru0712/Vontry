@@ -19,7 +19,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
-from app.costs import cost_on
+from app.costs import costs_on
 from app.exceptions import record_exception
 from app.jobs import enqueue
 from app.ledger.posting import (
@@ -201,8 +201,14 @@ def _undo(db: Session, org: OrgContext, transaction: SalesTransaction, reason: s
 
 
 def _names(db: Session, org: OrgContext, ids: set[int]) -> dict[int, str]:
-    rows = select_scoped(org, InventoryItem).where(InventoryItem.id.in_(ids))
-    return {item.id: item.name for item in db.scalars(rows)}
+    if not ids:
+        return {}
+    rows = (
+        select_scoped(org, InventoryItem)
+        .with_only_columns(InventoryItem.id, InventoryItem.name)
+        .where(InventoryItem.id.in_(ids))
+    )
+    return {item_id: name for item_id, name in db.execute(rows)}
 
 
 def _gaps(
@@ -305,12 +311,14 @@ def _post(db: Session, org: OrgContext, transaction: SalesTransaction) -> bool:
         raise LookupError(f"location {transaction.location_id} not found")
     at = sale_moment(db, org, transaction)
     in_house = made_in_house(db, org)
-    stocked = {
-        row.inventory_item_id
-        for row in db.scalars(
-            select_scoped(org, ItemLocation).where(ItemLocation.location_id == place.id)
+    # Ids only: full settings bring their item and balance, 3,000 rows a sale at A-03's size.
+    stocked = set(
+        db.scalars(
+            select_scoped(org, ItemLocation)
+            .with_only_columns(ItemLocation.inventory_item_id)
+            .where(ItemLocation.location_id == place.id)
         )
-    }
+    )
     totals: dict[int, Decimal] = defaultdict(Decimal)
     for line in pending:
         used = resolve_line(db, org, line, at, in_house)
@@ -323,11 +331,12 @@ def _post(db: Session, org: OrgContext, transaction: SalesTransaction) -> bool:
         _gaps(db, org, place, line, used, in_house, at, unstocked)
     lines = []
     uncosted = []
+    costs = costs_on(db, org, place.id, totals, at)
     for item, qty in sorted(totals.items()):
         amount = places(qty)
         if amount == 0:
             continue
-        cost = cost_on(db, org, place.id, item, at)
+        cost = costs[item]
         if not cost:
             uncosted.append(item)
         lines.append(

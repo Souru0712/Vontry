@@ -15,7 +15,7 @@ from starlette.testclient import TestClient
 
 from app.access import OrgContext
 from app.config import get_settings
-from app.db import Base
+from app.db import Base, is_postgres
 from app.ledger.verify import drifts
 from app.main import app
 from app.models import (
@@ -31,7 +31,7 @@ from app.providers import registry
 from app.providers.simulated import SimulatedSquare
 from app.providers.square.webhooks import signature_for
 from app.security import hash_password
-from load import run, seed
+from load import consume, run, seed
 from load.business import DRAFT_LINES, Pipeline, address, build_business
 from load.profile import (
     FULL,
@@ -168,6 +168,56 @@ def test_a_wrong_password_stops_the_run(built):
     user = run.VirtualUser(TestClient(app), full, "manager", full["users"]["owner"][0], seed=1)
     with pytest.raises(run.SignInFailed, match="seeded environment"):
         user.sign_in("not-the-password")
+
+
+def test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away(built):
+    _db, (full, light), _pipeline = built
+    plan = run.plan_users([full, light], full_each=2, light_each=1)
+    plan[0] = (plan[0][0], plan[0][1], "nobody@load.test")
+    recorder = run.drive(
+        plan,
+        client=lambda: TestClient(app),
+        password=PASSWORD,
+        duration=0.3,
+        ramp=0.1,
+        think=0.05,
+        webhook=None,
+    )
+    assert len(recorder.sign_in_failures) == 1
+    assert recorder.samples, "the others went on to open their screens"
+    settings = {"started": "now", "base_url": "test", "users": 3, "businesses": "1 full, 1 light"}
+    settings |= {"think": 0.05, "duration": 0.3, "ramp": 0.1}
+    data, markdown = run.report(recorder, {"tenants": []}, settings, [])
+    assert data["sign_in_failures"] == 1 and "1 of 3 sign-ins failed" in markdown
+
+    with pytest.raises(run.SignInFailed, match="every sign-in failed"):
+        run.drive(
+            plan,
+            client=lambda: TestClient(app),
+            password="not-the-password",
+            duration=0.1,
+            ramp=0.0,
+            think=0.05,
+            webhook=None,
+        )
+
+
+def test_the_consumption_rate_is_measured_and_rolled_back(built):
+    db, (full, _light), _pipeline = built
+    tenant_id = full["tenant_id"]
+    db.commit()  # what the seed left pending, so the count below is what is stored
+    movements = _rows(db, "inventory_movements", tenant_id)
+
+    rate = consume.measure(tenant_id, 20)
+
+    assert rate.sales == 20 and rate.seconds > 0 and rate.queries > 0
+    assert "sales/s" in str(rate)
+    if is_postgres():
+        # pysqlite opens no transaction before a savepoint, so on SQLite the first posting's
+        # savepoint commits on release; the script is for Postgres, where it all rolls back.
+        db.expire_all()
+        assert _rows(db, "inventory_movements", tenant_id) == movements
+        assert drifts(db, OrgContext.system(tenant_id)) == []
 
 
 def test_the_driver_signs_webhooks_as_square_does(db, monkeypatch):

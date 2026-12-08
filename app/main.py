@@ -66,6 +66,7 @@ from app.web import (
 from app.web import (
     settings as settings_page,
 )
+from app.web.admission import Admission
 from app.web.body_limit import BodyLimit
 from app.web.csrf import CSRFProtect
 from app.web.headers import SecurityHeaders
@@ -103,6 +104,8 @@ app.add_middleware(
 )
 # Outside the session and CSRF middleware, which read form bodies (C-76).
 app.add_middleware(BodyLimit)
+# Outside everything that reads the database or the body: a request waits here holding nothing.
+app.add_middleware(Admission)
 app.add_middleware(SecurityHeaders)
 # Added last, so it wraps everything else: every line of a request, including the security
 # headers' and the access line, carries its request id.

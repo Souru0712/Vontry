@@ -5,6 +5,67 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-08 — T4.14 The recorded run on Postgres: two hotspots fixed, a capacity gap for the owner
+
+**Implemented**
+- **The run** (`docs/LOAD_TEST.md`): 500 businesses seeded into the compose replica's Postgres
+  (2 at A-03's maximum, 498 light; 1,349,125 movements), served by the web app and scheduler in
+  containers and driven by 1,004 virtual users at C-69's profile, three times.
+- **Requests admitted to the pool** (ADR-0105, `app/web/admission.py`): the first run broke the
+  server. Requests holding database connections waited for threads while the threads waited for
+  connections, ending in 936 pool timeouts and a worker that kept failing for minutes after the
+  run. A request now goes in only while its worker has a connection for it (15, 3 of them a lane
+  for providers' webhooks); the rest wait holding nothing and after 10 s get 503 with
+  `Retry-After`. The pool's size is explicit in `app/db.py`.
+- **Sale consumption 4× faster** (PERF-04): 164 ms and 103 queries a sale on Postgres → 43 ms and
+  41. `_post()` reads stocked ids, not 1,000 settings with their items and balances;
+  `_check_stocked()` one read for all lines; `held_by_pair()` and `costs_on()` read every item of
+  a posting at once; a posting's movements go in one insert and its days' totals in one read;
+  item names only when there is something to name.
+- **The scripts**: `load.consume` measures consumption beside the database and rolls back;
+  `load.run` takes it as `--capacity`, reports failed sign-ins instead of discarding the run, and
+  sends webhooks concurrently on their schedule until the run ends.
+- CI: the SQLite job's limit 20 → 30 minutes (Stage 4's run took 18 min 56 s).
+- **The demo on a Tuesday**: built on a Tuesday, the seasonal latte launches on a Wednesday,
+  Metro's only delivery day, so its sauce had one delivery that week and went below zero (the
+  demo tests failed on 2026-12-08, and would every Tuesday). The sauce's par is now a week of
+  lattes (256 fl oz); the demo built for five dates, two of them Tuesdays, ends with nothing
+  below zero.
+
+**Verified**
+- Third run (6 workers): PERF-04 23.4 sales/s (19.5 needed) and PERF-07 p95 0.59 s pass;
+  PERF-01, -02, -03 and -05 miss (p95 12.6-25 s): the server kept up 63 pages a second (39 with 2
+  workers) of about 100, with no pool timeout. Each screen alone meets its target at A-03's
+  largest business (dashboard 0.67 s, 90-day report 1.7 s, count 0.42 s).
+- `tests/test_admission.py` (7), `tests/test_load.py` (+2: failed sign-ins reported; the
+  consumption measurement rolls back, on Postgres); the ledger, consumption, batch, cost and
+  daily-total tests on SQLite (128) and with the load tests on PostgreSQL 16 (103, none
+  skipped).
+- `ruff check`, `ruff format --check`, `mypy` clean; `scripts/check_docs.py` 0 problems.
+- The full suite on SQLite: 1,613 passed, 37 skipped (Postgres-only), and the two demo tests
+  below failed, as they do on `stage4`'s head (a temporary worktree): fixed, the demo's 8 pass.
+  Not run in full on Postgres: CI runs it.
+
+**Files:** `app/web/admission.py`, `app/main.py`, `app/db.py`, `app/consumption.py`,
+`app/costs.py`, `app/ledger/posting.py`, `app/ledger/daily.py`, `app/demo_business.py`,
+`load/consume.py`, `load/run.py`,
+`tests/test_admission.py`, `tests/test_load.py`, `.github/workflows/ci.yml`, ADR-0105 and the
+ADR index, `docs/LOAD_TEST.md`, the task breakdown, GATE_REVIEWS (R-14), PRODUCT_DECISIONS
+(PD-76), NEEDS-YOU §3c-2, CLAUDE.md.
+
+**Open issues**
+- This laptop ran the driver beside the server; a run from a second computer or on T4.09's host
+  gives the host's own figure.
+- On SQLite a posting's savepoint commits on release when no transaction is open yet (pysqlite);
+  production runs Postgres, and the measurement's rollback is tested there.
+
+**Decisions for the owner**
+- **PD-76** (OPEN): the capacity for 500 businesses at C-69's busiest hour. Recommended: accept
+  the gap for launch (2 workers carry about 190 businesses; 21 at launch), then size T4.09's host
+  from the same run on it.
+
+**Next:** the owner's PD-76; T4.09 when a first customer is lined up.
+
 ## 2026-12-06 — CI: the Postgres job's time limit raised to 75 minutes
 
 Stage 4's pull request ran the full suite on PostgreSQL 16, and run #162 was cancelled at the
@@ -1593,9 +1654,19 @@ version 2026-04-22.dahlia, stripe-python 16.1 pinned to 2026-10-28.endive; price
   `NEEDS-YOU.md`.
 
 **Open issues**
-- The owner's step (NEEDS-YOU §3): add the Resend webhook for `email.bounced` and
-  `email.complained` at `https://<APP_BASE_URL>/webhooks/resend` and put its signing secret in
-  `.env`. That needs a public URL (NEEDS-YOU §2). Not configured in Resend from here.
+- The owner's step is done for development. The owner added the Resend webhook for
+  `email.bounced` and `email.complained` on the ngrok URL (`APP_BASE_URL`) and put its secret
+  in `.env`. At deploy the endpoint moves to the production URL.
+- Tested end to end on 2026-11-27, on a throwaway database. The app was reached through
+  ngrok; an unsigned call got 400. One email went to Resend's simulated-bounce address
+  `bounced@resend.dev` (id `01a21a9b-152b-7503-a3fc-130011c2954a`). Two seconds later the
+  webhook answered 200 and the address was suppressed as `bounce`, with a reason naming only
+  the bounce kind and the email id. The log lines carry the type, the delivery id and the
+  email id, never the address.
+- The owner's local `stockpulse.db` cannot run the current code. It is at revision
+  `948e22969d09` (the snack-box era) without `inventory_events`, so startup migrations fail
+  at the first step (`5c1d0f2a9b31`). That step failed before changing anything; the file is
+  untouched. A fresh or reseeded local database is the owner's call.
 - Resend keeps its own suppression list. `email --allow` clears only Vontry's.
 - Resolved the same day. `vontry.app` had no routing rule, only a disabled catch-all, so
   earlier tests to `support@vontry.app` bounced with "recipient not found". (One was briefly

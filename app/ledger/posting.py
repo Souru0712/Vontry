@@ -20,7 +20,7 @@ locked; what no batch holds leaves as undated stock (DR-13).
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -75,15 +75,18 @@ def _by_key(db: Session, org: OrgContext, key: str) -> InventoryTransaction | No
 
 def _check_stocked(db: Session, org: OrgContext, pairs: list[tuple[int, int]]) -> None:
     """Every (location, item) is the business's, within org's locations, and stocked there."""
-    for location_id, item_id in pairs:
-        stocked = db.scalars(
-            select_scoped(org, ItemLocation).where(
-                ItemLocation.location_id == location_id,
-                ItemLocation.inventory_item_id == item_id,
-            )
-        ).first()
-        if stocked is None:
-            raise LedgerRuleError("that item is not stocked at that location")
+    wanted = set(pairs)
+    # One read of ids for every line: a full setting would load its item and balance too.
+    found = {
+        (location_id, item_id)
+        for location_id, item_id in db.execute(
+            select_scoped(org, ItemLocation)
+            .with_only_columns(ItemLocation.location_id, ItemLocation.inventory_item_id)
+            .where(ItemLocation.inventory_item_id.in_({item for _, item in wanted}))
+        )
+    }
+    if wanted - found:
+        raise LedgerRuleError("that item is not stocked at that location")
 
 
 def _locked_balance(db: Session, org: OrgContext, location_id: int, item_id: int) -> StockBalance:
@@ -146,26 +149,45 @@ def batch_remaining(db: Session, org: OrgContext, batch_ids: Sequence[int]) -> d
 
 def held_batches(db: Session, org: OrgContext, location_id: int, item_id: int) -> list[Held]:
     """The item's batches at the location that still hold stock, with what each holds."""
-    settings = list(
-        db.scalars(
+    return held_by_pair(db, org, [(location_id, item_id)]).get((location_id, item_id), [])
+
+
+def held_by_pair(
+    db: Session, org: OrgContext, pairs: Iterable[tuple[int, int]]
+) -> dict[tuple[int, int], list[Held]]:
+    """held_batches() for each (location, item), in three reads however many pairs."""
+    wanted = set(pairs)
+    if not wanted:
+        return {}
+    settings = {
+        setting_id: (location_id, item_id)
+        for setting_id, location_id, item_id in db.execute(
             select_scoped(org, ItemLocation)
-            .with_only_columns(ItemLocation.id)
+            .with_only_columns(
+                ItemLocation.id, ItemLocation.location_id, ItemLocation.inventory_item_id
+            )
             .where(
-                ItemLocation.location_id == location_id, ItemLocation.inventory_item_id == item_id
+                ItemLocation.location_id.in_({location for location, _ in wanted}),
+                ItemLocation.inventory_item_id.in_({item for _, item in wanted}),
             )
         )
-    )
+        if (location_id, item_id) in wanted
+    }
     if not settings:
-        return []
+        return {}
     batches = list(
-        db.scalars(select_scoped(org, StockBatch).where(StockBatch.item_location_id.in_(settings)))
+        db.scalars(
+            select_scoped(org, StockBatch).where(StockBatch.item_location_id.in_(list(settings)))
+        )
     )
     held = batch_remaining(db, org, [b.id for b in batches])
-    return [
-        Held(b.id, held[b.id], b.expires_on, b.received_at)
-        for b in batches
-        if held.get(b.id, Decimal("0")) > 0
-    ]
+    found: dict[tuple[int, int], list[Held]] = defaultdict(list)
+    for b in batches:
+        if held.get(b.id, Decimal("0")) > 0:
+            found[settings[b.item_location_id]].append(
+                Held(b.id, held[b.id], b.expires_on, b.received_at)
+            )
+    return dict(found)
 
 
 def _allocate(db: Session, org: OrgContext, kind: str, lines: list[Line]) -> list[Line]:
@@ -174,25 +196,31 @@ def _allocate(db: Session, org: OrgContext, kind: str, lines: list[Line]) -> lis
     batches already, and an assignment moves between a batch and undated stock on purpose."""
     if kind in ("reversal", "batch_assignment"):
         return lines
-    held: dict[tuple[int, int], list[Held]] = {}
+
+    def unbatched(line: Line) -> bool:
+        return line.qty_base < 0 and line.batch_id is None
+
+    # Read once for every line: a sale takes from several items, each with its batches.
+    held = held_by_pair(
+        db, org, {(ln.location_id, ln.inventory_item_id) for ln in lines if unbatched(ln)}
+    )
     orders: dict[int, str] = {}
+    if held:
+        orders = {
+            item_id: order
+            for item_id, order in db.execute(
+                select_scoped(org, InventoryItem)
+                .with_only_columns(InventoryItem.id, InventoryItem.batch_order)
+                .where(InventoryItem.id.in_({item for _, item in held}))
+            )
+        }
     out: list[Line] = []
     for line in lines:
-        if line.qty_base >= 0 or line.batch_id is not None:
-            out.append(line)
-            continue
         pair = (line.location_id, line.inventory_item_id)
-        if pair not in held:
-            held[pair] = held_batches(db, org, *pair)
-        if not held[pair]:
+        if not unbatched(line) or not held.get(pair):
             out.append(line)
             continue
-        if line.inventory_item_id not in orders:
-            item = db.scalars(
-                select_scoped(org, InventoryItem).where(InventoryItem.id == line.inventory_item_id)
-            ).first()
-            orders[line.inventory_item_id] = item.batch_order if item is not None else FEFO
-        taken, short = take(-line.qty_base, held[pair], orders[line.inventory_item_id])
+        taken, short = take(-line.qty_base, held[pair], orders.get(line.inventory_item_id, FEFO))
         parts = dict(taken)
         for batch_id, qty in taken:
             out.append(replace(line, qty_base=-qty, batch_id=batch_id, allocation="inferred"))
@@ -289,8 +317,10 @@ def post_transaction(
                     occurred_at=line.occurred_at or occurred_at,
                 )
                 db.add(movement)
-                db.flush()
                 posted.append(movement)
+            # Every movement in one insert; the balances then name the last one of their item.
+            db.flush()
+            for line, movement in zip(posting, posted, strict=True):
                 balance = balances[(line.location_id, line.inventory_item_id)]
                 balance.qty_base = Decimal(balance.qty_base) + line.qty_base
                 balance.last_movement_id = movement.id

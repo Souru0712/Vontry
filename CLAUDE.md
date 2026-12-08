@@ -233,6 +233,9 @@ implementation sessions; the detail lives in `docs/`.
 - Routes are plain `def` (FastAPI runs them in its threadpool); a route that needs the raw
   body or a dynamic form takes it from `app/web/inputs.py`. `async def` routes would run the
   synchronous database and API calls on the event loop and stall the worker (C8; a test enforces it).
+  A request is let in only while its worker has a database connection for it
+  (`app/web/admission.py`, ADR-0105; 503 after 10 s): request code uses the one session
+  `get_db` gives it, never a second one beside it.
 - Work that should not hold up a request, or that runs per business on a clock, is a job
   (`app/jobs.py`, ADR-0044): `enqueue(db, org, kind, payload, dedupe_key=...)`, drained by the
   scheduler process. Jobs run at least once, so a handler must be safe to repeat. A new kind

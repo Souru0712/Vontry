@@ -112,7 +112,9 @@ SES is cheapest at volume and the most work.
       straight to Gmail (AC-ANL-07) and a test forwarded through `support@vontry.app`. Outlook
       was not tried; worth one send before the first customer on an Outlook address
 
-- [ ] **Bounce and complaint webhook** (built, ADR-0088): in Resend → Webhooks, add an endpoint
+- [x] **Bounce and complaint webhook** (built, ADR-0088; set up 2026-11-27 on the ngrok URL,
+      tested end to end). **At deploy:** move the Resend endpoint to the production URL, as
+      for Square. The steps, for reference: in Resend → Webhooks, add an endpoint
       `https://<APP_BASE_URL>/webhooks/resend` for the events `email.bounced` and
       `email.complained`, then paste its signing secret (`whsec_...`) into `.env` as
       `RESEND_WEBHOOK_SECRET` and restart. It needs a public URL (section 2). From then on a hard
@@ -152,11 +154,15 @@ The recorded run needs Postgres:
 
 - [x] PD-65 decided as proposed (C-69, 2026-12-02): the request profile that counts as "headroom" (two people per business at the
       peak hour, a screen every 10 seconds, 15 % of a day's orders in that hour)
-- [ ] Start Docker Desktop, then follow "Recorded run" in `docs/LOAD_TEST.md` (about half a day,
-      mostly the seed running on its own); or wait for T4.09's staging
+- [x] The recorded run on Postgres (2026-12-08, the compose replica on this laptop): sale
+      consumption and webhooks pass; every screen meets its target on its own; at 500 businesses
+      the laptop's server kept up 63 of the 100 pages a second the profile asks (`docs/LOAD_TEST.md`)
 - [x] PD-66 decided (C-67): daily movement totals are built; on the full-size business the
       90-day report takes 1.7 s and the dashboard 0.6 s (SQLite, `docs/LOAD_TEST.md`)
-- [ ] Accept or reject any target the run misses (R-14)
+- [ ] **PD-76:** what to do about that gap: (A) accept it for launch (2 workers carry about 190
+      businesses at the busiest hour; 21 at launch) and add capacity as traffic grows, (B) size
+      the host for 500 from day one, or (C) decide after the same run on T4.09's host. Recommended:
+      (A), then (C) when the host is built
 
 ## 3d. Monitoring outside the app (T4.10)
 
