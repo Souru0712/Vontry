@@ -5,6 +5,59 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-09 — FE-5 Component library: macros equal to today's markup (no page changed)
+
+**Implemented**
+- `app/web/templates/components/`, imported without context (ADR-0106, plan §5):
+  - `actions`: `button`, `link_button`, `post_form` (the session's form token first, `classes`
+    and `confirm` as attributes, no statement tags inside the form tag);
+  - `forms`: `field`, `select_field`, `textarea_field`, `checkbox`, `fieldset` (each label's
+    `for` is its control's id);
+  - `feedback`: `notice`, `flash` (an error is an alert, anything else a status), `status_pill`,
+    `empty_state`;
+  - `data`: `data_table`, `stat`;
+  - `structure`: `page_header`, `card`.
+- A comment above each macro gives its parameters, the markup it writes and its accessibility
+  notes. There are no inline styles, scripts or handlers, and no access checks: money stays
+  behind the page's own `can()`.
+- Left out because no page writes them (plan §5.1, recorded in §5.2): `definition_list`,
+  `section`, the table caption, header actions, the empty state's action and the field's error.
+
+**Verified**
+- `tests/test_components.py` has 64 tests:
+  - 26 pieces of markup from 17 current templates are each found in their page, and each
+    renders to the same HTML as its macro call for the same values, character for character
+    once whitespace is collapsed. That covers escaping, empty values, and every flash, checkbox
+    and disabled state;
+  - every macro is covered;
+  - the rules hold for each module;
+  - the CSRF token comes first in `post_form`;
+  - every label names its control;
+  - messages are announced.
+- A gallery of every component, with the application's stylesheet, is written to
+  `var/components.html` (not served, ignored by Git).
+- `test_messages_after_an_action_are_announced` also renders `feedback.flash()` and checks its
+  roles; the layout contract lets `components/` stand alone.
+- No page imports the components, and the existing CSRF, security-header and accessibility scans
+  pass with the new folder.
+
+**Files changed**
+- `app/web/templates/components/{actions,forms,feedback,data,structure}.html` (new),
+  `tests/test_components.py` (new), `tests/test_accessibility.py`,
+  `tests/test_layout_contracts.py`; the plan §5.2 and the task index.
+
+**Open issues**
+- `page_header` writes `&larr;`. Thirteen back links write the character instead, so FE-6 will
+  show them as HTML differences with no pixel change.
+- Committed on `feat/frontend-architecture` with the owner's approval (C-81); not merged.
+
+**Decisions for the owner**
+- None new. PD-77 stays open (before FE-4).
+
+**Next task**
+- None is permitted yet. FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13 (C-81 D-6), and FE-6
+  also needs FE-3 and FE-4.
+
 ## 2026-12-09 — FE-1 Frontend safety net: parity harness, contracts, ratchets (tests only)
 
 **Implemented**

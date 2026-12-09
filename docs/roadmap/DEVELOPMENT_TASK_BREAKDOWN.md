@@ -134,7 +134,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Blocked (C-81 D-6: waits for T4.12 and T4.13) |
 | FE-3 | One design token system | P2 | M | Track F | FE-2 | Blocked (after FE-2) |
 | FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (C-81 D-6; PD-77 open) |
-| FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Not started (may start now, C-81 D-6) |
+| FE-5 | Component and macro library | P2 | M | Track F | FE-1 | In review (2026-12-09; five modules, 16 macros, each equal to the markup of a current page; no page uses them yet; on `feat/frontend-architecture`, not merged) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (C-81 D-6) |
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9) |
 ---

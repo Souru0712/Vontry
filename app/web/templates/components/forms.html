@@ -1,0 +1,50 @@
+{#- Form fields (FE-5, ADR-0106). Import without context.
+    Every field ties its label to its control: the label's `for` is the control's id, which is
+    `id` when given and the field's name otherwise (UX-01). -#}
+
+{#- field(label, name, type=none, value=none, id=none, required=false, autofocus=false,
+          attrs=none, help=none)
+    Writes: div.field > label + input with id, name, type and value when given, then required
+    and autofocus, then `attrs` in order (autocomplete, minlength, inputmode, ...), then a
+    div.small.muted with `help` when given. A value of "" is written, none is left out. -#}
+{% macro field(label, name, type=none, value=none, id=none, required=false, autofocus=false, attrs=none, help=none) -%}
+<div class="field">
+<label for="{{ id or name }}">{{ label }}</label>
+<input{{ {"id": id or name, "name": name, "type": type, "value": value}|xmlattr }}{% if required %} required{% endif %}{% if autofocus %} autofocus{% endif %}{{ (attrs or {})|xmlattr }}>
+{%- if help %}
+<div class="small muted">{{ help }}</div>
+{%- endif %}
+</div>
+{%- endmacro %}
+
+{#- select_field(label, name, id=none, attrs=none), called as a block for its options.
+    Writes: div.field > label + select with id and name, then `attrs`, holding the caller's
+    options (pages build them with their own loops and selected checks). -#}
+{% macro select_field(label, name, id=none, attrs=none) -%}
+<div class="field">
+<label for="{{ id or name }}">{{ label }}</label>
+<select{{ {"id": id or name, "name": name}|xmlattr }}{{ (attrs or {})|xmlattr }}>{{ caller() }}</select>
+</div>
+{%- endmacro %}
+
+{#- textarea_field(label, name, value="", id=none, rows=none, disabled=false)
+    Writes: div.field > label + textarea with id, name, rows when given, then disabled. -#}
+{% macro textarea_field(label, name, value="", id=none, rows=none, disabled=false) -%}
+<div class="field">
+<label for="{{ id or name }}">{{ label }}</label>
+<textarea{{ {"id": id or name, "name": name, "rows": rows}|xmlattr }}{% if disabled %} disabled{% endif %}>{{ value }}</textarea>
+</div>
+{%- endmacro %}
+
+{#- checkbox(label, name, value, checked=false)
+    Writes: label.small wrapping the checkbox and then its words, so the words name it. -#}
+{% macro checkbox(label, name, value, checked=false) -%}
+<label class="small"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}> {{ label }}</label>
+{%- endmacro %}
+
+{#- fieldset(legend), called as a block for its controls.
+    Writes: fieldset.field > legend, then the caller's controls; the legend names the group
+    (a set of checkboxes such as delivery days). -#}
+{% macro fieldset(legend) -%}
+<fieldset class="field"><legend>{{ legend }}</legend>{{ caller() }}</fieldset>
+{%- endmacro %}

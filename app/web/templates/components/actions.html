@@ -1,0 +1,31 @@
+{#- Actions (FE-5, ADR-0106): buttons, links that look like buttons, and forms that post.
+    Import without context; a macro that needs the request takes it as an argument.
+    Each macro writes the markup pages write by hand today, so moving a page onto it changes
+    nothing on screen. No access checks here: the page keeps its own around the call. -#}
+
+{#- button(label, variant=none, size=none, type="submit", attrs=none)
+    Writes: button.btn with " small" for size "small" and " secondary" for variant "secondary",
+    then type, then `attrs` in the order given (title, aria-label, data-confirm, ...).
+    Accessibility: when the label alone does not say what the button acts on (a row's Remove),
+    pass an aria-label in `attrs` that names it. -#}
+{% macro button(label, variant=none, size=none, type="submit", attrs=none) -%}
+<button class="btn{% if size %} {{ size }}{% endif %}{% if variant %} {{ variant }}{% endif %}" type="{{ type }}"{{ (attrs or {})|xmlattr }}>{{ label }}</button>
+{%- endmacro %}
+
+{#- link_button(href, label, variant=none, size=none, attrs=none)
+    Writes: a.btn with the same classes as button(), then href, then `attrs`.
+    Accessibility: a link goes somewhere; an action that changes data is a button in a form. -#}
+{% macro link_button(href, label, variant=none, size=none, attrs=none) -%}
+<a class="btn{% if size %} {{ size }}{% endif %}{% if variant %} {{ variant }}{% endif %}" href="{{ href }}"{{ (attrs or {})|xmlattr }}>{{ label }}</a>
+{%- endmacro %}
+
+{#- post_form(request, action, classes=none, confirm=none), called as a block for its contents.
+    Writes: the form with method post, its action, then class and data-confirm when given, the
+    session's form token first inside it (SEC-05), then the caller's contents.
+    `confirm` is the question base.html's script asks before submitting (no inline handler, CSP).
+    The form's opening tag holds no statement tags, so the CSRF test can read it. -#}
+{% macro post_form(request, action, classes=none, confirm=none) -%}
+<form method="post" action="{{ action }}"{{ {"class": classes, "data-confirm": confirm}|xmlattr }}>{{ csrf_field(request) }}
+{{ caller() }}
+</form>
+{%- endmacro %}

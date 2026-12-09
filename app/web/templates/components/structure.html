@@ -1,0 +1,20 @@
+{#- Structure (FE-5, ADR-0106): a page's heading and the card that groups content. Import
+    without context. -#}
+
+{#- page_header(title, lede=none, back_href=none, back_label=none)
+    Writes: p.small with a link back (an arrow, then `back_label`) when `back_href` is given,
+    then the page's one h1, then p.lede when `lede` is given. Words that need markup or
+    conditions are set first with a set block and passed in. -#}
+{% macro page_header(title, lede=none, back_href=none, back_label=none) -%}
+{% if back_href %}<p class="small"><a href="{{ back_href }}">&larr; {{ back_label }}</a></p>
+{% endif %}<h1>{{ title }}</h1>
+{%- if lede %}
+<p class="lede">{{ lede }}</p>
+{%- endif %}
+{%- endmacro %}
+
+{#- card(classes=none), called as a block for its contents.
+    Writes: div.card, with " small" (or other classes) when given. -#}
+{% macro card(classes=none) -%}
+<div class="card{% if classes %} {{ classes }}{% endif %}">{{ caller() }}</div>
+{%- endmacro %}

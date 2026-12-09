@@ -36,9 +36,10 @@ def parent(template: Path) -> str | None:
 
 
 def expected_parent(name: str) -> str | None:
-    """Today: every page extends base.html; the landing page, page partials and emails stand alone."""
+    """Today: every page extends base.html; the landing page, page partials, emails and the
+    component macros (FE-5, imported, never extended or extending) stand alone."""
     folder, file = (name.split("/", 1) + [""])[:2] if "/" in name else ("", name)
-    if name == "base.html" or folder == "email" or file.startswith("_"):
+    if name == "base.html" or folder in {"email", "components"} or file.startswith("_"):
         return None
     if name == "marketing/landing.html":
         return None

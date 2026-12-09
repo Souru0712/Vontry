@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -19,6 +20,7 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import Membership, Tenant, User
 from app.security import hash_password
+from app.web.templating import templates
 from tests.test_async_correctness import api_routes
 from tests.test_audit import corner  # noqa: F401  (the fixture, by name)
 from tests.test_founder import _open, founder  # noqa: F401
@@ -231,6 +233,13 @@ def test_messages_after_an_action_are_announced():
         if '{% if message %}<div class="notice' in line and "role=" not in line
     ]
     assert unannounced == []
+    # The component pages move onto in FE-6 (ADR-0106) announces them the same way.
+    flash = templates.env.from_string(
+        '{% import "components/feedback.html" as feedback %}{{ feedback.flash(message) }}'
+    )
+    for kind, role in (("error", "alert"), ("ok", "status")):
+        html = flash.render(message=SimpleNamespace(kind=kind, message="Saved"))
+        assert f'role="{role}"' in html and ">Saved</div>" in html
 
 
 def test_fields_show_where_the_keyboard_is():

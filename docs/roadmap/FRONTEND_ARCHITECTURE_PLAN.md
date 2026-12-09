@@ -291,6 +291,19 @@ Example (signatures only; not implemented):
 {%- endmacro %}
 ```
 
+As built in FE-5 (`app/web/templates/components/`, `tests/test_components.py`), 16 macros. Each
+one is compared with markup a current page writes, and the parts of the catalogue that no page
+writes today were left out under §5.1:
+- `definition_list`: no page has a `<dl>`;
+- `section`: there is no repeated section pattern, only one `<section>` in the application;
+- the `caption` of `data_table`: no table has a `<caption>`;
+- the `actions` of `page_header`: the buttons after a heading vary, so pages keep writing them;
+- the `action` of `empty_state` and the `error` of `field`: no page writes either.
+
+`page_header` takes `back_href` and `back_label` in place of one `back` argument, and writes the
+arrow as `&larr;`. Twenty back links use the entity and thirteen use the character, so FE-6 lists
+the thirteen as HTML differences with no pixel change.
+
 The form tag above contains no `{% … %}`, so the existing CSRF test can read it (N-7).
 `xmlattr` escapes the values and leaves out the ones that are `none`. The macro was rendered,
 and the CSRF test's own pattern was applied to it; both checks passed [RUN].

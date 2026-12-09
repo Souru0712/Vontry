@@ -1,0 +1,32 @@
+{#- Feedback (FE-5, ADR-0106): notices, the message after an action, status pills and empty
+    states. Import without context. A status is always written in words beside its colour
+    (UX-06). -#}
+
+{#- notice(kind=none, role=none), called as a block for its contents.
+    Writes: div.notice with " ok", " error" or " warn" for `kind`, and `role` when given:
+    "alert" for something that went wrong, "status" for something that went right, so a screen
+    reader announces it. -#}
+{% macro notice(kind=none, role=none) -%}
+<div class="notice{% if kind %} {{ kind }}{% endif %}"{{ {"role": role}|xmlattr }}>{{ caller() }}</div>
+{%- endmacro %}
+
+{#- flash(message)
+    Writes: the block pages repeat for the message after a redirect: nothing when there is no
+    message; otherwise div.notice.error with role alert for an error, div.notice.ok with role
+    status for anything else, holding message.message. -#}
+{% macro flash(message) -%}
+{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{%- endmacro %}
+
+{#- status_pill(status, label)
+    Writes: span.pill with the status as its class (ok, info, warning, at_risk, expired, ...)
+    holding `label`, the words that say the status. -#}
+{% macro status_pill(status, label) -%}
+<span class="pill {{ status }}">{{ label }}</span>
+{%- endmacro %}
+
+{#- empty_state(text)
+    Writes: p.muted holding `text`, what a list says when it has nothing to show. -#}
+{% macro empty_state(text) -%}
+<p class="muted">{{ text }}</p>
+{%- endmacro %}
