@@ -129,6 +129,14 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T6.01–05 | Multi-location (outline) | P3 | — | M8 | Stage 6 gate | Not started |
 | T7.01–07 | Advanced (outline) | P3 | — | M9 | Stage 7 gate | Not started |
 | T8.01–04 | Native POS feasibility (outline) | Deferred | — | M10 | Stage 8 gate | Deferred |
+| FE-0 | Frontend decision recorded (Track F) | P2 | S | Track F | C-80 | In review (2026-12-09; C-80, C-81, ADR-0106, this track, indexes; on `feat/frontend-architecture`, not merged) |
+| FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | Not started (may start now, C-81 D-6) |
+| FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Blocked (C-81 D-6: waits for T4.12 and T4.13) |
+| FE-3 | One design token system | P2 | M | Track F | FE-2 | Blocked (after FE-2) |
+| FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (C-81 D-6; PD-77 open) |
+| FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Not started (may start now, C-81 D-6) |
+| FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (C-81 D-6) |
+| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9) |
 ---
 
 ## Stage 0 — Stabilize and foundation
@@ -1484,3 +1492,29 @@ needs ≥ 60 days of ledger history.
 | T8.02 | Build vs partner vs white-label vs integrate study | Costed options incl. processing, hardware, support |
 | T8.03 | Compliance, payments, hardware and support assessment | Risks and obligations per option |
 | T8.04 | Go/no-go recommendation | Owner decision recorded as a C-entry |
+
+## Track F — Frontend architecture (P2, outside the launch gate)
+
+Plan, acceptance criteria per stage and the decisions behind them:
+[FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE_PLAN.md) (C-80, C-81, ADR-0106).
+
+- **Outside G-R1.** Nothing in T4.17 depends on this track (C-81 D-4).
+- **Why P2.** R1 runs on today's pages; the track makes the coming redesign safe.
+- **Rules for every stage:**
+  - one stage, or one FE-6 wave, per pull request, and each one revertible;
+  - CI green;
+  - no route, service, model, migration, permission key or context key changes;
+  - no wording changes and no test weakened;
+  - a parity report attached;
+  - the owner approves each commit.
+
+| ID | Task | Objective | Depends on | Acceptance (plan §7.3) | Size |
+|---|---|---|---|---|---|
+| FE-0 | Decision recorded | C-80, C-81, ADR-0106, this track, the indexes | C-80 | `scripts/check_docs.py` clean; only documents change | S |
+| FE-1 | Safety net | HTML and pixel parity harness (marker `parity`), layout-contract and style-ratchet tests, founder pages in the HTML accessibility audit | FE-0 | Two runs on one commit report zero differences; ratchets hold at today's counts; nothing under `app/` changes | M |
+| FE-2 | Stylesheets out of templates | `base.html` and `scan.html` styles into `app/web/static/css/`, linked through `asset_url()` (BE-1) | FE-1, T4.12, T4.13 | 0 changed pixels; HTML parity except the link lines | M |
+| FE-3 | One token system | Brand and semantic tokens; landing on the shared tokens; the five clashing classes renamed `mk-` | FE-2 | 0 changed pixels; no literal colour or font family outside `tokens/brand.css` | M |
+| FE-4 | Layouts and navigation | `_document` and four layouts, partials, data-driven application nav, `data-surface`; D-2, D-3 and PD-77 | FE-3, T4.12, T4.13 | HTML parity except approved differences; contract tests enforce the layouts | M |
+| FE-5 | Component library | Five macro modules producing today's markup, each render-tested | FE-1 | Every macro tested and equal to the markup it replaces; no page changes | M |
+| FE-6 | Page migration, waves A–F | Pages onto components; inline styles out, wave by wave | FE-3, FE-4, FE-5 | Per wave: no `style=""` left; every visual difference documented and reviewed (D-5); copy-reading tests unmodified | L |
+| FE-7 | Retire and tighten | Legacy files removed once unreferenced and without planned use (D-9); ratchets at zero; TARGET_ARCHITECTURE and CLAUDE.md | FE-6 | Final parity report lists only approved differences | S |

@@ -19,3 +19,5 @@ Vanilla JS only; SPA framework
 ## Consequences
 
 Not built yet (T2.21). Since T0.06 every page carries a Content-Security-Policy that runs only same-origin scripts and inline scripts carrying the request's nonce: vendored HTMX loads, but features that evaluate code from attributes (`hx-on`) are blocked and must not be used.
+
+Extended, not replaced, by [ADR-0106](0106-frontend-layouts-components-and-tokens.md) (2026-12-09, C-80): the pages stay server-rendered and are restructured into layouts, components and one token system.

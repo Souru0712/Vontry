@@ -137,3 +137,4 @@ Task status and the record of work follow the roadmap's
 | [ADR-0103](0103-request-size-cap-and-upload-limits.md) | A request-size cap before the body is read, and uploads limited per business and address | none | Accepted |
 | [ADR-0104](0104-forgetting-a-person.md) | A person's own account is erased by a founder command; the business's records stay | none | Accepted |
 | [ADR-0105](0105-requests-admitted-to-the-connection-pool.md) | Requests are admitted only as far as the database pool reaches | none | Accepted |
+| [ADR-0106](0106-frontend-layouts-components-and-tokens.md) | Frontend structure: four layouts, a macro library and one token system, still server-rendered | C-80 | Accepted |

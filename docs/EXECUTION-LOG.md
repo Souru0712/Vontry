@@ -5,6 +5,50 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-09 — FE-0 Frontend architecture decided and recorded (docs only)
+
+**Implemented**
+- **Phase 1 audit:** [UI_REDESIGN_REPOSITORY_AUDIT](audit/UI_REDESIGN_REPOSITORY_AUDIT.md)
+  (read-only) covers structure, stack, frontend, backend, styling, integrations, risks R-01..R-22,
+  and the functionality to preserve.
+- **Phase 2 plan:** [FRONTEND_ARCHITECTURE_PLAN](roadmap/FRONTEND_ARCHITECTURE_PLAN.md) proposes:
+  - four layouts, partials and a component (macro) library;
+  - stylesheets under `static/css/` in cascade layers, with brand and semantic tokens;
+  - the migration stages FE-0 to FE-7, each with acceptance criteria;
+  - the tests to keep, update and add.
+- **Owner decisions:**
+  - C-80: keep server-rendered FastAPI + Jinja and restructure the frontend inside the app.
+  - C-81: the plan and its ten decisions D-1..D-10.
+  - ADR-0106 records the architecture; it extends ADR-0007, which links to it.
+- **Track F:** FE-0..FE-7 added to the task index and given a section in the breakdown, with a
+  matching section in the master roadmap.
+- **Other documents:** TARGET_ARCHITECTURE §7 now says where the design system lives. The plan is
+  linked from the roadmap index, and the audit from the audit index (§8).
+
+**Verified**
+- `scripts/check_docs.py`: 0 problems.
+- Every count in the audit and the plan comes from scripts over the tracked templates, and the
+  layout defects from rendering the templates:
+  - the "Not on your plan" page shows a signed-in member the public header;
+  - the founder's business page shows the application header and that business's banners.
+- The test suite was run for the audit: 1,614 passed, 37 skipped, 1 failed. The failure is
+  `tests/test_load.py`'s timing-dependent test, which reproduced twice on this machine (audit
+  R-22). Nothing was changed.
+
+**Open issues**
+- The audit's R-22 (`tests/test_load.py:170`, three virtual users in 0.3 s) fails on this Windows
+  machine; whether it passes in CI was not checked.
+- Committed on `feat/frontend-architecture` with the owner's approval (C-81); not merged. FE-0
+  shares files with the owner's own 2026-12-08 edits, which stay outside its commit.
+
+**Decisions for the owner**
+- PD-77 (P2, before FE-4): the founder console's three other pages show the public header to a
+  signed-in founder today; the approved founder layout would give them its own header.
+
+**Next task**
+- FE-1 (safety net) and FE-5 (component library), both permitted now.
+- FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13 (C-81 D-6).
+
 ## 2026-12-08 — T4.14 The recorded run on Postgres: two hotspots fixed, a capacity gap for the owner
 
 **Implemented**
