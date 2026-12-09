@@ -5,6 +5,55 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-09 — FE-1 Frontend safety net: parity harness, contracts, ratchets (tests only)
+
+**Implemented**
+- **Parity harness** (marker `parity`, deselected by default with `browser`, C-81 D-8):
+  - `tests/test_ui_parity.py` serves the browser check's fixture business and visits every GET
+    page as an anonymous visitor, the Owner, an Employee and a founder (verified with a code);
+  - for each page it saves the HTML as served and screenshots at 1280 and 375 px under
+    `var/parity/<label>/` (ignored by Git), with a manifest of commit, Chromium and page counts;
+  - `tests/parity.py` normalises and compares at comparison time: tokens, nonces, the clock, a
+    new two-step key and its QR code are masked; a report lists HTML diffs and changed pixels.
+- **Layout contracts** (`tests/test_layout_contracts.py`, record mode): every page extends
+  `base.html` (the landing page, partials and emails stand alone), and each page shows the
+  header of its area. The three known defects are recorded as they are, through real requests:
+  the "Not on your plan" page shows the public header (N-1), the founder's business page the
+  application's (N-2), the console's other pages the public one (N-12, PD-77). FE-4 turns these
+  into the four layouts' contract.
+- **Style ratchets** (`tests/test_style_rules.py`): `style=""` 507, `<style>` blocks 2, colours
+  in style attributes 8, font families in style attributes 1; emails left out. Each may only fall.
+- **Founder pages in the HTML accessibility audit** (N-8): verify, console, search, health and a
+  business page, in `tests/test_accessibility.py`.
+- `tests/test_parity_helpers.py` checks the masks and the comparison in the default suite.
+
+**Verified**
+- Two captures of `346b997` (origin/main; `fe1-run3`, `fe1-run4`): 127 pages (anonymous 12,
+  Owner 72, Employee 38, founder 5), 381 files, 0 differences. The first pair differed in 21
+  files: tokens and the two-step key (masks added) and antialiasing and hover (Chromium flags and
+  a mouse move added).
+- The baseline for later stages is a capture of `346b997`; the harness runs base and change one
+  after the other on the same machine (plan §7.4).
+- The new tests pass; the founder pages meet the HTML checks with no change.
+- Nothing under `app/` changed.
+
+**Files changed**
+- `pyproject.toml` (the `parity` marker), `tests/parity.py`, `tests/test_ui_parity.py`,
+  `tests/test_parity_helpers.py`, `tests/test_layout_contracts.py`, `tests/test_style_rules.py`,
+  `tests/test_accessibility.py`; CLAUDE.md (the parity command), the plan §7.4, the task index.
+
+**Open issues**
+- A capture takes about 95 s; the harness is never run in CI.
+- ADR-0098 quotes the old `addopts` (`-m 'not browser'`); the setting now also deselects
+  `parity`.
+- Committed on `feat/frontend-architecture` with the owner's approval (C-81); not merged.
+
+**Decisions for the owner**
+- PD-77 stays open (before FE-4).
+
+**Next task**
+- FE-5 (component library), permitted now.
+
 ## 2026-12-09 — FE-0 Frontend architecture decided and recorded (docs only)
 
 **Implemented**

@@ -130,7 +130,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T7.01–07 | Advanced (outline) | P3 | — | M9 | Stage 7 gate | Not started |
 | T8.01–04 | Native POS feasibility (outline) | Deferred | — | M10 | Stage 8 gate | Deferred |
 | FE-0 | Frontend decision recorded (Track F) | P2 | S | Track F | C-80 | In review (2026-12-09; C-80, C-81, ADR-0106, this track, indexes; on `feat/frontend-architecture`, not merged) |
-| FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | Not started (may start now, C-81 D-6) |
+| FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | In review (2026-12-09; two captures of `346b997` identical, ratchets at today's counts, nothing under `app/` changed; on `feat/frontend-architecture`, not merged) |
 | FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Blocked (C-81 D-6: waits for T4.12 and T4.13) |
 | FE-3 | One design token system | P2 | M | Track F | FE-2 | Blocked (after FE-2) |
 | FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (C-81 D-6; PD-77 open) |

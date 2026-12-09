@@ -589,6 +589,17 @@ It masks values that legitimately differ:
 Because nothing freezes the clock (that would need a new dependency), a difference that is left
 over goes into the review, image by image, rather than being ignored.
 
+As built in FE-1 (`tests/parity.py`, `tests/test_ui_parity.py`):
+- HTML-only masks also cover the per-form `token` field, a CSRF token repeated inside a script
+  (the scanner's) and the drawn two-step QR code; visible masks also cover a new two-step setup
+  key. Visible masks are applied in the page before each screenshot, and the QR code is painted
+  over.
+- Chromium runs with software rasterising on one thread, without LCD text or font hinting, and
+  the mouse is moved off the page before each screenshot. Without these, two runs of the same
+  commit differed by 1 to 7 levels of colour on antialiased edges and by one hover state.
+- Web fonts are blocked, so both captures use the same fallback font.
+- Two captures of `346b997` (127 pages, 381 files) report zero differences.
+
 ### 7.5 Rollback
 
 Each stage, and each wave within FE-6, is one pull request. No stage changes data, a schema or a

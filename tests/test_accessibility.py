@@ -13,12 +13,15 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import Membership, User
+from app.models import Membership, Tenant, User
 from app.security import hash_password
 from tests.test_async_correctness import api_routes
+from tests.test_audit import corner  # noqa: F401  (the fixture, by name)
+from tests.test_founder import _open, founder  # noqa: F401
 from tests.test_isolation import CASES, PATH_ROWS, world  # noqa: F401  (the fixture, by name)
 
 FIELDS = {"input", "select", "textarea"}
@@ -195,6 +198,25 @@ def test_every_page_an_owner_sees_meets_the_checks(world):
     client, mine, _theirs = world
     checked, report = audit(client, mine)
     assert checked >= 40, f"only {checked} pages were checked"
+    assert report == {}, _report(report)
+
+
+def test_every_page_of_the_founder_console_meets_the_checks(founder):  # noqa: F811
+    """FE-1 (ADR-0106): the console was left out of the audit above; its pages join it before
+    FE-4 moves them to their own layout."""
+    pages = {"/founder/verify": founder.get("/founder/verify")}
+    _open(founder)
+    with SessionLocal() as db:
+        business = db.scalars(select(Tenant).where(Tenant.name == "Corner Cafe")).one().id
+    for path in (
+        "/founder",
+        "/founder?q=Corner",
+        "/founder/health",
+        f"/founder/tenants/{business}",
+    ):
+        pages[path] = founder.get(path)
+    assert {path: r.status_code for path, r in pages.items()} == dict.fromkeys(pages, 200)
+    report = {path: found for path, r in pages.items() if (found := problems(r.text))}
     assert report == {}, _report(report)
 
 
