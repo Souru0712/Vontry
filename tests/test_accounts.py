@@ -37,7 +37,7 @@ def client(mailbox):
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with TestClient(app) as test_client:
-        test_client.post("/signup", data={"business_name": "Corner", **OWNER})
+        test_client.post("/signup", data={"accept_terms": "on", "business_name": "Corner", **OWNER})
         yield test_client
 
 

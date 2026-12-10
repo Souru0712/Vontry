@@ -86,7 +86,12 @@ def test_a_removed_member_is_erased_and_named_a_former_member(corner, capsys):  
     clients.append(newcomer)
     newcomer.post(
         "/signup",
-        data={"business_name": "Lee's Place", "email": LEE, "password": "another-good-password"},
+        data={
+            "accept_terms": "on",
+            "business_name": "Lee's Place",
+            "email": LEE,
+            "password": "another-good-password",
+        },
     )
     with SessionLocal() as db:
         assert user_by_email(db, LEE).id != lee  # the address is free again

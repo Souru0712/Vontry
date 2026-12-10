@@ -217,7 +217,13 @@ def client():
 
 def signed_up(client, name="Rosewood", email="owner@rosewood.test") -> int:
     client.post(
-        "/signup", data={"business_name": name, "email": email, "password": "a-good-password"}
+        "/signup",
+        data={
+            "accept_terms": "on",
+            "business_name": name,
+            "email": email,
+            "password": "a-good-password",
+        },
     )
     confirm_email(email)
     with SessionLocal() as db:

@@ -33,7 +33,7 @@ def corner():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     owner = browser()
-    owner.post("/signup", data={"business_name": "Corner Cafe", **OWNER})
+    owner.post("/signup", data={"accept_terms": "on", "business_name": "Corner Cafe", **OWNER})
     confirm_email(OWNER["email"])
     with SessionLocal() as db:
         tenant = db.scalars(select(Tenant)).one()
@@ -105,13 +105,13 @@ def edit_location(client: TestClient, name: str, **changes):
 def test_a_business_profile_change_is_recorded_with_what_it_was(corner):
     owner, _ = corner
     owner.post("/app/settings/business", data={"business_name": "Corner Coffee", "address": ""})
-    (event,) = events()
+    (event,) = events("settings.")  # sign-up's own entry is the Terms' acceptance (C-85)
     assert event.action == "settings.business_updated" and event.location_id is None
     assert event.before == {"name": "Corner Cafe"} and event.after == {"name": "Corner Coffee"}
     assert event.actor_user_id == user_id(OWNER["email"]) and event.actor_kind == "user"
     assert event.ip == "203.0.113.5"
     owner.post("/app/settings/business", data={"business_name": "Corner Coffee", "address": ""})
-    assert len(events()) == 1  # saving without a change records nothing
+    assert len(events("settings.")) == 1  # saving without a change records nothing
 
 
 def test_location_changes_are_recorded_against_the_location(corner):

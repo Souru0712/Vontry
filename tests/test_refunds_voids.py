@@ -200,6 +200,7 @@ def test_the_connection_page_counts_refunds_and_shows_money_only_to_cost_roles(m
         client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Corner",
                 "email": "o@corner.test",
                 "password": "a-good-password",

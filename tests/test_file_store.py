@@ -216,6 +216,7 @@ def test_the_review_page_says_a_deleted_photo_is_no_longer_kept(client):
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood",
             "email": "o@rosewood.test",
             "password": "a-good-password",

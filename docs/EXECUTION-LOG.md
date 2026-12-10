@@ -5,6 +5,104 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-09 — T4.12 The counsel draft on the legal pages; C-82..C-85 decided, acceptance recorded
+
+**Implemented**
+- **Terms of Service** (`marketing/terms.html`): the counsel draft of 2026-12-08, sections 1–22
+  (automatic renewal, taxes, the business's data and Square, the processor terms of §9, document
+  reading, the figures' limits, indemnity, suspension, disputes with a jury waiver and individual
+  claims). The draft is not an attorney's review: the "Draft for review" banner stays.
+- **Privacy Policy** (`marketing/privacy.html`): the draft's Part 3, with its `[DEV]` blanks
+  answered from the code: the history is seen by Owners, Administrators and Managers
+  (`audit.view`); members have no display name; sessions keep times and the throttle hashes, no
+  browser is stored anywhere, and the history of changes keeps the address a change came from
+  (corrected with C-85 below); one session cookie.
+- **Sub-processors and support:** the 15-day notice on the list, Anthropic's retention, Square
+  named as the business's own provider, a support-mailbox row (provider and place for the owner);
+  the support page's "when we look inside" as the draft words it, and an accessibility statement
+  (WCAG 2.1 AA, UX-01, checked by axe on every page).
+- **Every period on the pages comes from what acts on it:** trial, grace, retention and the
+  deletion window from settings; photos from the sweep's rule; the export's 3 days from
+  `app/exports.py`; support access's 5–60 minutes from `app/support.py`. The contract's own periods
+  (notices, breach hours, cure, claims) are `LEGAL` in `app/web/marketing.py`, since no code acts
+  on them; the draft's 14 settings were not added.
+- **Choices still the owner's are highlighted** (`<mark>`, "[OWNER: …]"): Anthropic's region, the
+  support mailbox, the providers' log retention, the postal address, Resend's tracking and two-step
+  sign-in on the provider accounts. Terms §4.2 allows the shared floor device (PD-14, ADR-0073)
+  instead of the draft's "one sign-in per person".
+- **PD-78 decided → C-82** (owner, same day): Square's copies are deleted 30 days after a
+  disconnect unless the business reconnects; its own records keep the bare Square ids, so a
+  reconnect needs no re-mapping and no order read beyond the usual 7 days. Terms §8.3 and the
+  Privacy Policy say so (`LEGAL.square_delete_days`), highlighted "Not built yet (C-82)" until the
+  deletion is built.
+- **PD-79 decided → C-83** (owner, same day, amends C-68): Terms §7.2 refunds the unused part of a
+  paid period only when Vontry ends the agreement or stops the service (not for a breach) or the
+  law requires it; §9.5 and §19.2 let a business that rejects a change cancel (§7.1), without a
+  refund. The draft's 30-day refund window is gone from `LEGAL`.
+- **PD-80 decided → C-84** (owner, same day, amends C-68): the draft's periods as written (72-hour
+  breach notice), liability capped at the greater of 12 months' fees before the event and $100,
+  support emails deleted after 24 months (`LEGAL.support_email_months`).
+- **Reminders for every notice and deadline** (the owner's request with C-84): `docs/RUNBOOKS.md`
+  §7 lists what must be sent before a change (price, Terms, features, sub-processors, ending,
+  suspending, looking inside) and what must be answered by when after something arrives (breach
+  72 h, privacy request 45 days, charge query, breach notice 15 days, complaint 30 days, legal
+  demand); CLAUDE.md tells every session to raise the notice and its date when a trigger comes up.
+- **PD-81 decided → C-85, built** (owner, same day): sign-up has an unticked "I agree to the Terms
+  of Service" box, refused on the server without it; the business's history records
+  `legal.terms_accepted` (a new "Terms and policies" category) with the person, the Terms' date
+  (`LEGAL.updated`), the time and the address. Checkout requires Stripe's Terms box
+  (`consent_collection`) and states the renewal and refund terms beside the button, with no amount
+  (DR-36). The confirmation is Stripe's own receipt. Every test that signs up now ticks the box
+  (45 posts in 36 files, formatting included).
+- **A correction found while building it:** the business's history keeps the IP address each
+  change came from (`audit_events.ip`, in the full export too); the Privacy Policy said Vontry's
+  records keep no IP address. It now says the history does, and Terms §4.4 tells the business so.
+
+**Verified**
+- `tests/test_legal_pages.py` (15): the pages render the acting periods, bill the plans as built
+  (Complete per POS-connected location, Standalone per business), name the roles that hold
+  `audit.view`, say the history keeps where a change came from, and keep every open choice and
+  unbuilt promise highlighted, with the banner on while one is; C-68's assertions carry C-83 and
+  C-84; sign-up offers an unticked box, creates nothing without it, and records the acceptance.
+  `tests/test_billing.py`: Checkout requires the Terms and states the renewal, with no amount.
+- Accessibility and docs-contract tests; ruff; mypy; `scripts/check_docs.py`.
+- Full suite on SQLite on the commit's own tree (`origin/main` plus this change): 1,623 passed,
+  37 skipped, none failed. One load-script test depends on timing on this machine:
+  `test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away` (`tests/test_load.py`)
+  failed in two earlier runs, the same way on a clean copy of `346b997`, and passed in this one.
+  Postgres not run locally.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy,subprocessors,support}.html`,
+  `tests/test_legal_pages.py`, `docs/product/PRODUCT_DECISIONS.md` (PD-78..81, C-82..85),
+  `docs/RUNBOOKS.md` §7, `CLAUDE.md`, this log.
+- C-85: `app/web/auth.py`, `app/web/templates/auth/signup.html`, `app/audit.py`,
+  `app/web/billing.py`, `tests/test_billing.py`, and the sign-up posts in 35 other test files.
+
+**Open issues**
+- C-82 is not built: the deletion job, its ADR (how a mapping keeps its Square id once the
+  catalog copy is gone) and the Owners' email, before the pages are published; ADR-0076 and
+  ADR-0077 ("keeps history", "never deleted") change with it.
+- Already true, no work: deleting a business cancels its Stripe subscription; Sentry is set
+  with `send_default_pii=False` and a scrubber (no DSN configured yet).
+- Terms §19.1 and the Privacy Policy promise notice of a change "by email and in Vontry"; nothing
+  shows an announcement in the app yet. Before publication: build one, or say "by email" only.
+- The draft and its memo hold the LLC's and the owner's details: kept out of the repository.
+
+**Decisions for the owner**
+- PD-78 (C-82), PD-79 (C-83), PD-80 (C-84) and PD-81 (C-85) decided.
+- Stripe's dashboard, test and live, before anyone subscribes: the Terms URL (Checkout fails
+  without it), payment receipts and upcoming-renewal emails (RUNBOOKS §7).
+- The owner's actions from the draft's memo §1.5: New York sales-tax registration at least 20
+  days before the first charge, the operating agreement and IP assignment, Stripe live in the
+  LLC's name, a postal address, the support mailbox, Resend tracking off, two-step sign-in on the
+  provider accounts, the New York attorney's sign-off.
+
+**Next task**
+- T4.12 stays open: the attorney's review, the decisions above, publication with T4.09.
+
+---
+
 ## 2026-12-08 — T4.14 The recorded run on Postgres: two hotspots fixed, a capacity gap for the owner
 
 **Implemented**

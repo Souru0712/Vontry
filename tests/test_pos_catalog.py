@@ -319,6 +319,7 @@ def owner(monkeypatch):
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Corner Cafe",
             "email": "owner@corner.test",
             "password": "a-good-password",

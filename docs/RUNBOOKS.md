@@ -117,3 +117,51 @@ business sees a critical exception with the three figures; the founders are emai
   name them "A former member", and each business they belonged to records it in its history.
   Answer within the time the person's state's law sets, and record the date (not the address)
   in the execution log.
+
+## 7. Contract notices and deadlines
+
+The Terms of Service and Privacy Policy (C-82, C-83, C-84; the periods are `LEGAL` in
+`app/web/marketing.py`) promise notices before some changes and answers within set times. None
+applies until the pages are published and a business has signed up. "Owners" means every active
+Owner of each business affected (`members()`); send from the support address, keep the email, and
+record the date and what was sent (never an address) in the execution log.
+
+**You are reminded.** Any Claude Code session in this repository names the notice, who gets it and
+its deadline as soon as a change below comes up (CLAUDE.md, "Contract notices"). For something that
+arrives by email, add its deadline to your calendar the day it arrives, and tell the session the
+date it arrived: it works out the deadline and reminds you.
+
+### Before you change something: send the notice first
+
+| You are about to | Send | To | At least | Then | Terms |
+|---|---|---|---|---|---|
+| Change a plan's price for existing subscribers | The new price and the date of the first renewal it applies to | Owners of subscribed businesses on that plan | 30 days before that date | The new price applies from the first renewal after the 30 days | §6.5 |
+| Make a material change to the Terms or the Privacy Policy | What changes and the date it takes effect; update `LEGAL.updated` | All Owners | 30 days before it takes effect (sooner only for a change the law or a security risk forces, as soon as you can) | A business that does not accept it may cancel (§7.1), no refund (C-83) | §19, Privacy "Changes" |
+| Remove a feature that is a material part of a plan | What goes, when, and what replaces it | Owners on that plan | 30 days before | Export can never be removed | §3.3 |
+| Add a sub-processor (a new outside service that handles business data) | Its name, purpose, data and place; add it to `SUBPROCESSORS` | All Owners | 15 days before it handles any data (sooner only to keep Vontry running or secure, then as soon as you can) | A business that objects may cancel | §9.5 |
+| End the agreement with a business for no breach, or stop offering Vontry | The end date | That business's Owners (or all) | 30 days before | On the end date, refund the unused part of the paid period in Stripe (C-83) | §18.4, §7.2(a) |
+| Suspend a business (non-payment apart, which the app handles) | Why, and what restores access | Its Owners | When you suspend | Restore access once the reason is resolved | §18.2 |
+| Look inside a business to fix a security problem or a fault, without its request | What you looked at and why | Its Owners | Afterwards, unless the law forbids it | Support access asked for by the business is recorded by the app | §9.9(b) |
+
+Sent by the app, nothing to do: the deletion notice before a read-only business is deleted
+(§7.4, 7 days), and, once C-82 is built, the email when Square is disconnected.
+
+**Stripe's side of C-85, set once in its dashboard (test and live):** the Terms of Service URL in
+the business's public details (Checkout requires the Terms box, and Stripe refuses a Checkout
+session until the URL is set: subscribing fails without it); receipts for successful payments;
+emails before an upcoming renewal. Each acceptance shows in the business's history ("Terms and
+policies") and on the Checkout session in Stripe, which is the evidence to give in a card dispute.
+
+### When something arrives: the clock starts
+
+| What arrives | Deadline | What to do | Terms |
+|---|---|---|---|
+| You learn that business data was accessed or taken without authorization | **Notify each affected business's Owners within 72 hours of becoming aware** | Write down the time you became aware. Tell them what you know and what you are doing, then keep them updated; call the attorney about notices to people and authorities | §9.8, Privacy "Security" |
+| A privacy request (what we hold, a copy, a correction, a deletion) | Answer within 45 days; within those 45 days you may say you need up to 45 more, and why | Confirm it is them by replying to the account's own address. A member asking about a business's records: pass it to that business and tell the person. Account erasure: §6 above | Privacy "Your rights" |
+| An appeal of a declined privacy request | Answer within 45 days | | Privacy "Your rights" |
+| A question about a charge, within 60 days of it | Answer promptly; correct any mistake | A wrong charge is refunded in Stripe | §6.6 |
+| Written notice that Vontry is in breach of the Terms | 15 days to fix it, or the business may end the agreement | Reply in writing with what you are doing | §18.3 |
+| A written complaint before a court case | 30 days of good-faith talks before either side may sue | Record the date received; call the attorney | §20.2 |
+| A court or government demand for business data | Before disclosing anything | Try to redirect it to the business, tell the business unless the law forbids it, disclose only what is required; call the attorney | §9.10 |
+
+A notice of breach or of a legal claim must also come by post to the address in §21.1: check it.

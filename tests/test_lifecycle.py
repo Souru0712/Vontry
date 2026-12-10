@@ -204,7 +204,12 @@ def trialing(monkeypatch):
     client.__enter__()
     client.post(
         "/signup",
-        data={"business_name": "Pier", "email": "o@pier.test", "password": "a-good-password"},
+        data={
+            "accept_terms": "on",
+            "business_name": "Pier",
+            "email": "o@pier.test",
+            "password": "a-good-password",
+        },
     )
     yield client, fake
     client.__exit__(None, None, None)

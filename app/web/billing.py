@@ -28,6 +28,14 @@ from app.transform.billing import MODE_WORDS
 from app.web.inputs import raw_body
 from app.web.templating import money, templates
 
+# Beside Checkout's button (C-85): the renewal and refund terms, with no amount (DR-36), since
+# Checkout shows the price itself.
+RENEWAL_TERMS = (
+    "Renews automatically every month at the price shown, charged in advance to this card until "
+    "you cancel. Cancel any time from your plan page; access continues to the end of the period "
+    "you have paid for. Payments are not refunded except as our Terms of Service say."
+)
+
 log = logging.getLogger(__name__)
 router = APIRouter()
 
@@ -137,6 +145,10 @@ def checkout(
         cancel_url=f"{settings.app_base_url}/pricing",
         metadata={"tenant_id": str(tenant.id), "plan": plan},
         subscription_data=subscription_data,
+        # C-85: Stripe records the acceptance with the payment; it needs the Terms URL in the
+        # dashboard's public details (RUNBOOKS §7).
+        consent_collection={"terms_of_service": "required"},
+        custom_text={"submit": {"message": RENEWAL_TERMS}},
     )
     log.info("tenant %s started checkout for %s", tenant.id, plan)
     return RedirectResponse(session.url, status_code=303)

@@ -35,7 +35,7 @@ def owner(mailbox):
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with TestClient(app) as signup:
-        signup.post("/signup", data={"business_name": "Corner", **OWNER})
+        signup.post("/signup", data={"accept_terms": "on", "business_name": "Corner", **OWNER})
     mailbox.clear()
     return OWNER
 

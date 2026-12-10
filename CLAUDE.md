@@ -26,6 +26,11 @@ implementation sessions; the detail lives in `docs/`.
 - Update any affected doc in the same change. Technical decisions → a new ADR in `docs/adr/` from
   `0000-template.md`, added to its index (the docs checker enforces the index and one ADR per ID).
 - Never change product scope silently: stop, record the finding, propose a decision.
+- Contract notices (C-84, `docs/RUNBOOKS.md` §7): when a change touches a plan's price, the Terms or
+  Privacy text, `SUBPROCESSORS` or a feature a plan relies on, or the owner mentions a security
+  incident, a privacy request, a charge query, a breach notice, a complaint or a legal demand, tell
+  the owner in that turn which notice to send, to whom and by when, or the deadline to answer
+  (before the pages are published, say that none is owed yet). The owner relies on this reminder.
 
 ## Architecture rules (do not break)
 - Only the ledger posting service writes stock movements and balances (DR-01..07):

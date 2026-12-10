@@ -6,94 +6,335 @@ you take money.</p>
 
 <div class="card small">
   <h2 style="margin-top:0;">1. Who these terms are between</h2>
-  <p>These terms are an agreement between the business that creates a Vontry workspace (&ldquo;you&rdquo;)
-  and {{ legal.company }}, which operates Vontry (&ldquo;we&rdquo;). Whoever creates the workspace
-  confirms they may bind the business. Vontry is for businesses in the United States; it is not for
-  personal or household use.</p>
+  <p><strong>1.1</strong> These terms are a contract between {{ legal.company }}, {{ legal.entity }}
+  that operates Vontry (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;), and the business that
+  creates or uses a Vontry workspace (&ldquo;you&rdquo;, &ldquo;your&rdquo;).</p>
+  <p><strong>1.2</strong> You accept these terms when you create a workspace, start a trial or
+  subscribe. The person who does so for the business confirms that they are at least 18 years old
+  and have authority to bind the business to these terms.</p>
+  <p><strong>1.3</strong> Our <a href="/privacy">privacy policy</a> explains how we handle personal
+  information. Our <a href="/subprocessors">sub-processor list</a>, referred to in section 9, forms
+  part of these terms.</p>
 
-  <h2>2. The service</h2>
-  <p>Vontry keeps your inventory from the sales, deliveries, counts and waste you record, and from
-  the orders in your point-of-sale account if you connect one. It reads your point-of-sale system
-  and never changes it. We may improve or change features over time; we will not remove the
-  ability to export your data.</p>
+  <h2>2. Who may use Vontry</h2>
+  <p><strong>2.1</strong> Vontry is for businesses in the United States, for use in running those
+  businesses. It is not for personal, family or household use.</p>
+  <p><strong>2.2</strong> You may not use Vontry if United States law prohibits us from providing it
+  to you.</p>
 
-  <h2>3. Your account and your team</h2>
-  <p>You decide who joins your workspace and what each person may do, and you are responsible for
-  what they do in it. Keep sign-in details secret, turn on two-step sign-in for the people who run
-  the account, and tell us promptly at
+  <h2>3. The service</h2>
+  <p><strong>3.1</strong> Vontry is subscription software for food-service businesses. It keeps your
+  inventory from the sales, deliveries, counts and waste you record, from documents you upload and,
+  if you connect one, from the orders in your point-of-sale account. It also costs your recipes.</p>
+  <p><strong>3.2</strong> Vontry reads your point-of-sale account and never changes anything in it.
+  It never writes to it.</p>
+  <p><strong>3.3</strong> We may improve and change Vontry over time. We will not remove your ability
+  to export your data. If we remove a feature that is a material part of your plan, we will tell
+  your Owners by email at least {{ legal.feature_notice_days }} days before.</p>
+
+  <h2>4. Your workspace and your team</h2>
+  <p><strong>4.1</strong> You decide who joins your workspace and which role each person has: Owner,
+  Administrator, Manager, Employee or Read-only. The people you invite (&ldquo;members&rdquo;) use
+  Vontry on your behalf, and you are responsible for what they do in it.</p>
+  <p><strong>4.2</strong> Each member needs their own sign-in; do not share sign-in details. The one
+  exception is a shared floor device: an Employee account signed in on a device your team shares,
+  where each person picks their own name before recording, so the history still says who did what.
+  Owners and Administrators should turn on two-step sign-in. Tell us promptly at
   <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a> if you believe your
-  account has been used without permission.</p>
+  workspace has been used without permission.</p>
+  <p><strong>4.3</strong> Do not invite anyone under {{ legal.min_member_age }}. If you invite a
+  member under 18, you are responsible for any permission the law requires.</p>
+  <p><strong>4.4</strong> Vontry keeps a history of who changed what, including the IP address each
+  change came from, records when members sign in, and shows that history to your workspace's
+  Owners, Administrators and Managers. You are
+  responsible for telling your staff about this, and for giving any notice the law requires an
+  employer to give about monitoring employees' electronic activity.</p>
 
-  <h2>4. Trial, subscription and billing</h2>
-  <p>A new business starts with a {{ trial_days }}-day free trial, without a card. A subscription is
-  billed monthly in advance through our payment processor, at the price shown on the
-  <a href="/pricing">pricing page</a> when you subscribe; a plan billed per location is billed for
-  the locations it counts. Prices exclude any taxes that apply. We will tell you by email before a
-  price change takes effect, and it applies from your next billing period.</p>
+  <h2>5. Free trial</h2>
+  <p><strong>5.1</strong> A new business gets one {{ trial_days }}-day free trial. No payment card is
+  needed, and nothing is charged when the trial ends.</p>
+  <p><strong>5.2</strong> When the trial ends, your workspace becomes read-only unless you subscribe.
+  You can still see and export your data, and section 7.4 applies.</p>
 
-  <h2>5. Cancelling, refunds and failed payments</h2>
-  <p>You can cancel at any time from your plan page; the subscription stays active to the end of
-  the period already paid, and is not renewed. Payments are not refunded, in whole or in part. If
-  a payment fails, the account keeps full access for {{ grace_days }} days while the card is
-  retried, then becomes read-only until it is paid; your data stays readable and can be exported.
-  A business that stays read-only for {{ retention_days }} days is deleted, after notice to its
-  Owners.</p>
+  <h2>6. Subscription, billing and taxes</h2>
+  <p><strong>6.1 Plans and prices.</strong> The &ldquo;Complete&rdquo; plan is priced per location
+  connected to a point-of-sale system; the &ldquo;Standalone&rdquo; plan is priced per business. The
+  price is the one shown on our <a href="/pricing">pricing page</a> when you subscribe. The
+  Complete plan is billed for your active locations connected to a point-of-sale system, at least
+  one, as your plan page shows.</p>
+  <p><strong>6.2 Automatic renewal.</strong> A subscription is billed monthly, in advance, and
+  <strong>renews automatically every month until you cancel.</strong> On each renewal date we charge
+  the payment method on file for the coming month. You authorize these charges.</p>
+  <p><strong>6.3 Payment processor.</strong> Payments are handled by Stripe, under Stripe's own
+  terms. We never receive or store your full card number.</p>
+  <p><strong>6.4 Taxes.</strong> Prices do not include sales, use or similar taxes. We add the taxes
+  we are required to collect, and they appear on your invoice. You are responsible for any other
+  taxes on your purchase, except taxes on our income.</p>
+  <p><strong>6.5 Price changes.</strong> We will email your Owners at least
+  {{ legal.price_notice_days }} days before a price change takes effect. The new price applies from
+  your first renewal after that date. If you do not accept it, cancel before then.</p>
+  <p><strong>6.6 Questions about a charge.</strong> If you think a charge is wrong, email us within
+  {{ legal.charge_query_days }} days of it. Please contact us before disputing a charge with your
+  card issuer; we will look into it and correct any mistake.</p>
 
-  <h2>6. Your data</h2>
-  <p>Your business data remains yours. You grant us permission to host and process it solely to
-  provide and support the service, with the services listed on our
-  <a href="/subprocessors">sub-processor list</a>. You can export it or delete it at any time; our
-  <a href="/privacy">privacy policy</a> says how we handle it. You are responsible for having the
-  right to put into Vontry what you put into it.</p>
+  <h2>7. Cancelling, refunds and failed payments</h2>
+  <p><strong>7.1 Cancelling.</strong> You can cancel at any time from your
+  <a href="/app/subscription">plan page</a>. Your subscription stays active to the end of the period
+  already paid and is not renewed. Your workspace then becomes read-only.</p>
+  <p><strong>7.2 Refunds.</strong> <strong>Payments are not refunded, in whole or in part</strong>,
+  including for unused time, unused locations or a period in which you did not use Vontry, except
+  that we refund the unused part of a period you have paid for if (a) we end these terms or stop
+  offering Vontry for any reason other than your breach (section 18.4), or (b) the law requires a
+  refund.</p>
+  <p><strong>7.3 Failed payments.</strong> If a payment fails, your workspace keeps full access for
+  {{ grace_days }} days while the card is retried. It then becomes read-only until the amount owed
+  is paid. Your data stays readable and can be exported.</p>
+  <p><strong>7.4 Deleting read-only workspaces.</strong> If a workspace stays read-only for
+  {{ retention_days }} days, whether because a trial or subscription ended or because a payment is
+  unpaid, we may delete the business and everything it holds, as described in section 8.6. We will
+  email its Owners at least {{ window_days }} days before. Subscribing again before then stops the
+  deletion.</p>
 
-  <h2>7. Acceptable use</h2>
-  <p>Do not use Vontry to break the law; to store anything you have no right to; to probe, scan or
-  test its security without our written permission; to interfere with its operation or other
-  customers' use; to copy or resell it; or to reach it by automated means other than the
-  integrations it offers.</p>
+  <h2>8. Your data</h2>
+  <p><strong>8.1 What it is.</strong> &ldquo;Customer Data&rdquo; means the information you and your
+  members put into Vontry, the documents you upload, and the information Vontry imports from
+  accounts you connect.</p>
+  <p><strong>8.2 You own it.</strong> As between you and us, Customer Data is yours. You give us
+  permission to host, copy, process and display it only to provide, secure and support Vontry for
+  you, as these terms describe, and to comply with the law.</p>
+  <p><strong>8.3 Square.</strong> If you connect Square, you expressly authorize Vontry to access,
+  download and store copies of your Square locations, catalog, orders and refunds, to keep your
+  inventory and costs. Vontry stores an order as its id, time, location, line items and amounts, and
+  never a shopper's name, email address or card. If you disconnect Square or revoke Vontry's access,
+  we stop accessing your Square account at once and email your Owners. {{ legal.square_delete_days }}
+  days later, unless you have reconnected, we delete the data we copied from it: its locations,
+  catalog and orders. We keep your own records: your sales and stock, your counts, deliveries and
+  recipes, and the Square identifiers inside them that say which Square item or location each of
+  your products and locations corresponds to, so that reconnecting restores your setup. Export
+  first if you want to keep a copy.<mark> [Not built yet (C-82): true before publication.]</mark></p>
+  <p><strong>8.4 Your responsibilities.</strong> You confirm that you have the right to put Customer
+  Data into Vontry and to let us process it as these terms describe, and that you have given any
+  notice, and obtained any consent, the law requires for that, including from your staff.</p>
+  <p><strong>8.5 Export.</strong> You can export Customer Data at any time from
+  <a href="/app/settings">Settings</a>, including while your workspace is read-only: one CSV file for
+  each kind of record, plus every uploaded invoice file. Each export can be downloaded for
+  {{ export_days }} days.</p>
+  <p><strong>8.6 Deleting the business.</strong> An Owner can delete the business from Settings. Any
+  Owner can cancel the deletion within {{ window_days }} days. After that, we erase Customer Data
+  from Vontry, keeping only an emptied record that the business existed and the billing and tax
+  records our privacy policy describes. Deleting the business also ends its subscription, without a
+  refund for the period already paid. Copies in our host's backups expire within
+  {{ legal.backup_days }} days after that. Deleted data cannot be recovered.</p>
+  <p><strong>8.7 What we do not do with it.</strong> We do not sell Customer Data, and we do not use
+  it, whether or not de-identified, to train artificial-intelligence models. We may use information
+  about how Vontry is used, such as which features are used and how often, in aggregated form that
+  identifies no business or person, to run and improve Vontry.</p>
 
-  <h2>8. Other services</h2>
-  <p>Your point-of-sale provider, our payment processor and the other services Vontry connects to
-  are run by others under their own terms. We are not responsible for their availability or for
-  what they do with data you give them directly.</p>
+  <h2>9. How we handle personal information for you</h2>
+  <p><strong>9.1 Our role.</strong> For personal information in Customer Data, we act as your
+  service provider and processor under United States state privacy laws, and you are the business
+  or controller. This section sets out our obligations for that information.</p>
+  <p><strong>9.2 Purpose.</strong> We process it only to provide, secure and support Vontry for you,
+  following your instructions as given through these terms and your use of Vontry, and as the law
+  requires.</p>
+  <p><strong>9.3 Limits.</strong> We do not sell or share it (as state privacy laws use those
+  words), use it for targeted advertising, or retain, use or disclose it for any purpose other than
+  those in section 9.2 or outside our direct business relationship with you. We do not combine it
+  with personal information we receive from others, except as those laws allow a service provider to
+  do.</p>
+  <p><strong>9.4 Confidentiality.</strong> Everyone who handles it for us is bound to keep it
+  confidential.</p>
+  <p><strong>9.5 Sub-processors.</strong> The services on our
+  <a href="/subprocessors">sub-processor list</a> handle Customer Data for us, each only for the
+  purpose listed, under written terms that require them to protect it. We remain responsible for
+  their handling of Customer Data under these terms. We will email your Owners at least
+  {{ legal.subprocessor_notice_days }} days before we add a sub-processor, unless we must add one
+  sooner to keep Vontry running or secure, in which case we will tell you as soon as we can. If you
+  object, you may cancel (section 7.1).</p>
+  <p><strong>9.6 Security.</strong> We keep administrative, technical and physical safeguards
+  appropriate to the information, including: encrypted connections; passwords stored only as salted
+  hashes; point-of-sale access tokens and two-step sign-in secrets encrypted at rest; separation of
+  each business's data, checked by automated tests; an append-only history of changes; and logs
+  that never contain passwords, sign-in codes, tokens, cookies or email addresses.</p>
+  <p><strong>9.7 Help with requests.</strong> If someone asks us about their personal information in
+  your Customer Data, we will refer them to you, except a member's request about their own account,
+  which we handle as our privacy policy says. Vontry's export, correction and deletion tools let you
+  answer such requests, and we will give reasonable further help. On reasonable request, and no more
+  than once a year unless there has been a security incident, we will answer a security
+  questionnaire or give you the information you need to show that we meet this section.</p>
+  <p><strong>9.8 Security incidents.</strong> If we become aware that Customer Data held by us or our
+  sub-processors was accessed or acquired without authorization, we will notify your Owners without
+  undue delay, and no later than {{ legal.breach_notice_hours }} hours after we become aware of it.
+  We will tell you what we know and what we are doing about it, keep you updated, and give you the
+  information you reasonably need to meet any notice duty you have.</p>
+  <p><strong>9.9 When we look at your workspace.</strong> We look at what your workspace holds
+  only:</p>
+  <ul>
+    <li>(a) when you ask us to, through Vontry's support access, which is read-only, lasts
+      {{ support_minutes[0] }} to {{ support_minutes[1] }} minutes, requires a stated reason and is
+      recorded in your workspace's history;</li>
+    <li>(b) when needed to investigate or fix a security problem or a fault in Vontry, after which we
+      will tell your Owners what we looked at and why, unless the law forbids it; or</li>
+    <li>(c) when the law requires it.</li>
+  </ul>
+  <p>Backups, database maintenance and other automated processes handle Customer Data without anyone
+  viewing it.</p>
+  <p><strong>9.10 Legal demands.</strong> If a court or government authority asks us for Customer
+  Data, we will try to redirect it to you, tell you before we disclose anything unless the law
+  forbids it, and disclose only what we are legally required to.</p>
+  <p><strong>9.11 When the agreement ends.</strong> Customer Data is deleted as described in sections
+  7.4 and 8.6, unless the law requires us to keep it.</p>
 
-  <h2>9. Accuracy</h2>
-  <p>Quantities shown are calculated from the data your point-of-sale system provides, from
-  documents you upload, and from counts you enter. They are an aid to running your business, not a
-  guarantee. Verify before making purchasing decisions with material consequences.</p>
+  <h2>10. Connected services</h2>
+  <p><strong>10.1</strong> Your point-of-sale provider, our payment processor and the other services
+  Vontry connects to are run by others under their own terms. Connecting Square requires a Square
+  account and acceptance of Square's terms.</p>
+  <p><strong>10.2</strong> We are not responsible for those services' availability, for the accuracy
+  of the data they provide, or for what they do with information you give them directly.</p>
 
-  <h2>10. Availability and support</h2>
-  <p>We aim to keep the service available but do not promise uninterrupted access. Scheduled
-  maintenance will be announced where practical. Support is by email at
+  <h2>11. Reading documents automatically</h2>
+  <p><strong>11.1</strong> When you ask Vontry to read a photo of an invoice, delivery note or
+  packaging, the photo is sent to Anthropic, our AI provider, to extract its contents. Under
+  Anthropic's commercial terms, the photo is not used to train its models.</p>
+  <p><strong>11.2</strong> Automated reading can get quantities, prices, units or items wrong. Check
+  what was read before you accept it. Records you accept are your records.</p>
+  <p><strong>11.3</strong> Do not upload photos that show payment card numbers, government
+  identification numbers or other personal information the document does not need.</p>
+
+  <h2>12. Acceptable use</h2>
+  <p>You and your members must not use Vontry to:</p>
+  <ul>
+    <li>(a) break the law or infringe anyone's rights;</li>
+    <li>(b) store or upload anything you have no right to, or any malicious code;</li>
+    <li>(c) probe, scan or test its security without our written permission (report security
+      problems to <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a> with
+      &ldquo;Security&rdquo; in the subject);</li>
+    <li>(d) interfere with its operation or with other customers' use of it;</li>
+    <li>(e) copy, resell, sublicense or frame it, or use it to build a competing product;</li>
+    <li>(f) reverse engineer it, except to the extent the law allows despite this restriction; or</li>
+    <li>(g) reach it by automated means other than the integrations it offers.</li>
+  </ul>
+
+  <h2>13. What Vontry's figures are, and are not</h2>
+  <p><strong>13.1</strong> Quantities, costs, margins and alerts in Vontry are calculated from the
+  data your point-of-sale system provides, the documents you upload and the records you and your
+  members enter. They are only as accurate as those inputs. They are an aid to running your
+  business, not a guarantee.</p>
+  <p><strong>13.2</strong> Count your stock and check the figures before purchasing, pricing or other
+  decisions with material consequences.</p>
+  <p><strong>13.3</strong> Vontry is not a food-safety, allergen, expiry-date or labeling system, and
+  it is not an accounting, tax or payroll system. Nothing in it is professional advice.</p>
+
+  <h2>14. Availability and support</h2>
+  <p><strong>14.1</strong> We aim to keep Vontry available but do not promise uninterrupted or
+  error-free access. We will announce scheduled maintenance where practical.</p>
+  <p><strong>14.2</strong> Support is by email at
   <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
 
-  <h2>11. No other promises</h2>
-  <p>Apart from what these terms say, the service is provided &ldquo;as is&rdquo; and &ldquo;as
-  available&rdquo;, and to the extent the law allows we disclaim all other warranties, including
-  merchantability, fitness for a particular purpose and non-infringement.</p>
+  <h2>15. Disclaimer of warranties</h2>
+  <p><strong>Except for the promises these terms make, Vontry is provided &ldquo;as is&rdquo; and
+  &ldquo;as available&rdquo;. To the extent the law allows, we disclaim all other warranties, express
+  or implied, including warranties of merchantability, fitness for a particular purpose, title and
+  non-infringement, and any warranty that Vontry or its figures will be accurate, uninterrupted or
+  error-free.</strong></p>
 
-  <h2>12. Limits on liability</h2>
-  <p>To the extent the law allows, neither of us is liable to the other for lost profits, lost
-  revenue, lost data or any indirect, incidental, special or consequential damages, and our total
-  liability for any claims about the service is limited to the fees you paid us in the
-  {{ legal.liability_months }} months before the claim arose.</p>
+  <h2>16. Limits on liability</h2>
+  <p><strong>16.1 To the extent the law allows, neither of us is liable to the other for lost
+  profits, lost revenue, lost business or goodwill, lost or spoiled stock, lost data, or any
+  indirect, incidental, special, consequential or punitive damages, even if told they were
+  possible.</strong></p>
+  <p><strong>16.2 To the extent the law allows, each party's total liability for all claims relating
+  to these terms or Vontry is limited to the greater of (a) the fees you paid us in the
+  {{ legal.liability_months }} months before the event that gave rise to the liability and (b)
+  ${{ legal.liability_floor_usd }}.</strong></p>
+  <p><strong>16.3</strong> Sections 16.1 and 16.2 do not limit: your obligation to pay fees you owe;
+  your obligations under section 17; liability for gross negligence, willful misconduct or fraud; or
+  any other liability the law does not allow to be limited.</p>
 
-  <h2>13. Ending the agreement</h2>
-  <p>You may stop using the service at any time. We may suspend an account for non-payment or for a
-  serious breach of these terms, with notice where reasonable, and may end the agreement if the
-  breach is not fixed. Sections 6, 11, 12 and 15 continue after it ends.</p>
+  <h2>17. Your indemnity</h2>
+  <p>If a third party makes a claim against us arising from Customer Data, from your or your members'
+  breach of section 12, or from your violation of law, you will defend us against it and pay the
+  resulting damages, settlements and reasonable legal fees, except to the extent the claim was caused
+  by our breach of these terms. We will tell you about the claim promptly, let you control its
+  defense, and cooperate at your expense. You may not settle such a claim in a way that admits fault
+  by us or binds us to act without our written consent.</p>
 
-  <h2>14. Changes to these terms</h2>
-  <p>We will tell you by email or in the app before a material change takes effect. Using the
-  service after it takes effect means you accept the change; if you do not, you can cancel.</p>
+  <h2>18. Suspension and ending the agreement</h2>
+  <p><strong>18.1</strong> You may stop using Vontry and cancel at any time (section 7.1).</p>
+  <p><strong>18.2</strong> We may suspend access for non-payment (section 7.3). We may also suspend
+  access immediately, in whole or in part, if needed to stop a serious breach of section 12, to
+  protect Vontry, other customers or anyone else from harm, or to comply with the law. We will tell
+  you why, and restore access once the reason is resolved.</p>
+  <p><strong>18.3</strong> Either of us may end these terms if the other materially breaches them and
+  does not fix the breach within {{ legal.cure_days }} days after written notice, or at once if the
+  breach cannot be fixed.</p>
+  <p><strong>18.4</strong> We may end these terms for any other reason with
+  {{ legal.termination_notice_days }} days' notice by email to your Owners, and will refund the
+  unused part of the period you have paid for (section 7.2(a)).</p>
+  <p><strong>18.5</strong> When these terms end, your access ends, except that you can export
+  Customer Data while your workspace remains read-only. Sections 7.2, 7.4, 8, 9 (for as long as we
+  hold Customer Data), 15, 16, 17, 20 and 21 continue to apply, as does any amount owed.</p>
 
-  <h2>15. Governing law</h2>
-  <p>These terms are governed by the laws of the State of {{ legal.governing_law }}, without regard
-  to its conflict-of-laws rules. Any dispute is decided by the state or federal courts located in
-  {{ legal.venue }}, and both of us consent to their jurisdiction.</p>
+  <h2>19. Changes to these terms</h2>
+  <p><strong>19.1</strong> We may change these terms. We will tell your Owners by email, and in
+  Vontry, at least {{ legal.terms_notice_days }} days before a material change takes effect, unless
+  the change is required by law or needed to address a security risk, in which case we will tell you
+  as soon as we can.</p>
+  <p><strong>19.2</strong> If you keep using Vontry after a change takes effect, you accept it. If you
+  do not accept it, cancel (section 7.1).</p>
+  <p><strong>19.3</strong> A change does not apply to a dispute that arose before the change took
+  effect.</p>
 
-  <h2>16. Contact</h2>
-  <p style="margin-bottom:0;">{{ legal.company }}:
-  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
+  <h2>20. Disputes</h2>
+  <p><strong>20.1 Governing law.</strong> The laws of the State of {{ legal.governing_law }} govern
+  these terms and any dispute about them or Vontry, without regard to conflict-of-laws rules.</p>
+  <p><strong>20.2 Talk first.</strong> Before starting a court case, the party with the complaint will
+  send the other a written description of it, and both of us will try in good faith to resolve it
+  for {{ legal.dispute_talk_days }} days. This does not stop either of us from asking a court for
+  urgent relief to stop unauthorized use of Vontry or of Customer Data.</p>
+  <p><strong>20.3 Courts.</strong> Any dispute will be decided only by the state or federal courts
+  located in {{ legal.venue }}, and both of us consent to their jurisdiction. Either of us may
+  instead bring an individual claim in a small-claims or commercial-claims court that has
+  jurisdiction over it.</p>
+  <p><strong>20.4 No jury. To the extent the law allows, each of us waives any right to a jury trial
+  in any dispute about these terms or Vontry.</strong></p>
+  <p><strong>20.5 Individual claims only. Each of us may bring claims against the other only
+  individually, and not as a plaintiff or class member in any class, collective or representative
+  action.</strong></p>
+  <p><strong>20.6 Time limit.</strong> To the extent the law allows, a claim about these terms or
+  Vontry must be started within {{ legal.claim_limit_years }}
+  year{{ "" if legal.claim_limit_years == 1 else "s" }} after it arose, or it is barred. This does
+  not apply to claims for unpaid fees.</p>
+
+  <h2>21. General</h2>
+  <p><strong>21.1 Notices.</strong> We give notices by email to your workspace's Owners and, where
+  these terms say so, in Vontry; a notice by email is given when sent. Keep your Owners' email
+  addresses current. You give notices to us at
+  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>; a notice of breach
+  or of a legal claim must also be sent by mail to {{ legal.company }},
+  <mark>[OWNER: postal address for notices]</mark>.</p>
+  <p><strong>21.2 Electronic records.</strong> You agree to receive these terms, notices, invoices and
+  other communications electronically, and that your electronic acceptance binds you.</p>
+  <p><strong>21.3 Transfer.</strong> You may not transfer these terms without our written consent,
+  except to a successor that takes over your business. We may transfer them to a successor to the
+  business that operates Vontry, with notice to you.</p>
+  <p><strong>21.4 Events beyond control.</strong> Neither of us is liable for delay or failure caused
+  by events beyond reasonable control, such as outages of third-party networks or providers, natural
+  disasters or government action. This does not excuse payment of amounts owed.</p>
+  <p><strong>21.5 Feedback.</strong> If you send us suggestions, we may use them without obligation to
+  you.</p>
+  <p><strong>21.6 Relationship.</strong> We are independent contractors. These terms create no rights
+  for anyone other than you and us.</p>
+  <p><strong>21.7 Whole agreement.</strong> These terms, together with any order form we both sign,
+  are the whole agreement about Vontry and replace earlier discussions. If an order form we both sign
+  conflicts with these terms, the order form controls.</p>
+  <p><strong>21.8 Severability and waiver.</strong> If a court finds part of these terms
+  unenforceable, that part will be enforced to the greatest extent allowed and the rest stays in
+  effect. Not enforcing a right is not a waiver of it. &ldquo;Including&rdquo; means &ldquo;including
+  without limitation&rdquo;.</p>
+
+  <h2>22. Contact</h2>
+  <p style="margin-bottom:0;">{{ legal.company }}, <mark>[OWNER: postal address for notices]</mark>
+  &middot; <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></p>
 </div>
 {% endblock %}

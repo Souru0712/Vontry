@@ -33,6 +33,7 @@ CATEGORIES = {
     "exception": "Exceptions",
     "data": "Data exports",
     "support": "Vontry support",
+    "legal": "Terms and policies",
 }
 PAGE = 100
 

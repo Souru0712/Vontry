@@ -36,6 +36,7 @@ def client():
         test_client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Corner Smoothies",
                 "email": "owner@corner.test",
                 "password": "a-good-password",

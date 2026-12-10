@@ -335,6 +335,7 @@ def signed_up(client, status: SubscriptionStatus, plan: str = "complete") -> int
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood",
             "email": "owner@rosewood.test",
             "password": "a-good-password",
@@ -371,6 +372,7 @@ def test_signing_up_starts_a_trial_on_the_default_plan(client):
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood",
             "email": "owner@rosewood.test",
             "password": "a-good-password",
@@ -387,6 +389,7 @@ def test_signing_up_for_a_plan_trials_that_plan(client):
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood",
             "email": "owner@rosewood.test",
             "password": "a-good-password",

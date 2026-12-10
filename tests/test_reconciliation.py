@@ -178,6 +178,7 @@ def test_the_sync_history_lists_reads_checks_and_failures():
         client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Corner",
                 "email": "o@corner.test",
                 "password": "a-good-password",
