@@ -167,7 +167,7 @@ LEGAL = LegalTerms(
     venue="New York County, New York",
     liability_months=12,
     liability_floor_usd=100,
-    updated="9 December 2026",
+    updated="10 December 2026",
     price_notice_days=30,
     terms_notice_days=30,
     feature_notice_days=30,
@@ -271,7 +271,7 @@ SUBPROCESSORS = (
         "Reading the invoice and packaging photos you upload",
         "The photo and what is read from it; kept by Anthropic for a limited time and not used to "
         "train models",
-        "United States [OWNER: confirm]",
+        "United States [OWNER: true once the Claude Console allows US inference only]",
         "Only when a photo is uploaded to be read",
     ),
     # Not a sub-processor (the business's own provider, read at its direction); listed so the
@@ -292,11 +292,10 @@ SUBPROCESSORS = (
     ),
     # Called by no code: it holds what Cloudflare forwards to the support address.
     Subprocessor(
-        "Support mailbox",
-        "Receives and stores email sent to our support address (provider: [OWNER: e.g. Google "
-        "Workspace])",
+        "Google",
+        "Our support mailbox (Gmail): receives and stores email sent to our support address",
         "The messages you send to support and your email address",
-        "[OWNER: location]",
+        "United States and other countries where Google keeps data",
         "When you email support",
     ),
 )

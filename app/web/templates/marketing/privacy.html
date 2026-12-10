@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Privacy Policy</h1>
-<p class="lede">Last updated {{ legal.updated }}. Draft for review &mdash; have a lawyer check this before
-you take money.</p>
+<p class="lede">Last updated {{ legal.updated }}.
+Draft &mdash; not in effect until it is published.</p>
 
 <div class="card small">
   <h2 style="margin-top:0;">Who we are and what this policy covers</h2>
@@ -144,8 +144,7 @@ you take money.</p>
     <li><strong>Support emails:</strong> deleted {{ legal.support_email_months }} months after the
       conversation ends.</li>
     <li><strong>Request logs and error reports:</strong> kept by our providers for up to
-      {{ legal.provider_log_days }} days<mark> [OWNER: confirm against the Render and Sentry plans in
-      use]</mark>.</li>
+      {{ legal.provider_log_days }} days.</li>
   </ul>
 
   <h2>Security</h2>
@@ -191,7 +190,7 @@ you take money.</p>
   operates a global network.</p>
 
   <h2>Changes to this policy</h2>
-  <p>We will tell businesses by email and in Vontry at least {{ legal.terms_notice_days }} days
+  <p>We will tell businesses by email at least {{ legal.terms_notice_days }} days
   before a material change takes effect. The date at the top of this page shows when it last
   changed.</p>
 

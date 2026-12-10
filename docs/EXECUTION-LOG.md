@@ -5,6 +5,53 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-10 — T4.12 Notices by email only, no attorney's review (C-86, C-87); three highlights resolved
+
+**Implemented**
+- **C-86** (owner): no attorney's review. The banner on the Terms, Privacy Policy and sub-processor
+  list now reads "Draft — not in effect until it is published" instead of asking for a lawyer, and
+  stays while any highlight is open (the existing test).
+- **C-87** (owner): notice of a change goes by email only: Terms §19.1 and §21.1 and the Privacy
+  Policy's "Changes to this policy" no longer promise a notice in Vontry. Closes the 2026-12-09 open
+  issue (nothing in the app shows announcements).
+- **Providers' logs:** highlight removed. "Up to 90 days" holds on every plan: Render keeps logs 7,
+  14 or 30 days by workspace plan, Sentry keeps errors 30 days (Developer) or 90 (paid plans).
+- **Support mailbox:** named as Google (Gmail), the inbox Cloudflare forwards `support@vontry.app`
+  to (NEEDS-YOU §2); where, as Google's own policy says: the United States and other countries.
+- **Anthropic's location:** the highlight now says what makes "United States" true. Anthropic
+  stores API data in the US (a workspace's geo is set at creation, "us" the only one offered), but
+  by default inference may run in any geography; allowing only US inference in the Claude Console
+  (the workspace's allowed and default inference geo) keeps it there, at 1.1× the token price on
+  Claude 4.6 and later, which includes `claude-opus-5`. No code change.
+- `LEGAL.updated`: 10 December 2026.
+
+**Verified**
+- `tests/test_legal_pages.py`, `tests/test_billing.py`, `tests/test_audit.py`,
+  `tests/test_accessibility.py`, `tests/test_docs_contract.py`; ruff; mypy;
+  `scripts/check_docs.py`.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy,subprocessors}.html`,
+  `tests/test_legal_pages.py`, `docs/product/PRODUCT_DECISIONS.md` (C-86, C-87),
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (T4.12's remaining work), this log.
+
+**Open issues**
+- Highlights left: the postal address for notices (Terms §21.1 and §22, the Privacy Policy's
+  contact), Resend's open and click tracking off, two-step sign-in on every account used to run
+  Vontry, Anthropic's US-only inference; and C-82, not built.
+- A personal Gmail account comes with no data processing terms from Google; Google Workspace
+  does. Worth moving the support inbox before the first customer.
+
+**Decisions for the owner**
+- C-86 and C-87 decided.
+- The postal address for notices: the page and the public repository publish it, so a registered
+  agent's or mail service's address rather than a home address.
+
+**Next task**
+- C-82 (Square's copies deleted 30 days after a disconnect), then publication with T4.09.
+
+---
+
 ## 2026-12-09 — T4.12 The counsel draft on the legal pages; C-82..C-85 decided, acceptance recorded
 
 **Implemented**

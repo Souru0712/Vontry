@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Terms of Service</h1>
-<p class="lede">Last updated {{ legal.updated }}. Draft for review &mdash; have a lawyer check this before
-you take money.</p>
+<p class="lede">Last updated {{ legal.updated }}.
+Draft &mdash; not in effect until it is published.</p>
 
 <div class="card small">
   <h2 style="margin-top:0;">1. Who these terms are between</h2>
@@ -276,8 +276,8 @@ you take money.</p>
   hold Customer Data), 15, 16, 17, 20 and 21 continue to apply, as does any amount owed.</p>
 
   <h2>19. Changes to these terms</h2>
-  <p><strong>19.1</strong> We may change these terms. We will tell your Owners by email, and in
-  Vontry, at least {{ legal.terms_notice_days }} days before a material change takes effect, unless
+  <p><strong>19.1</strong> We may change these terms. We will tell your Owners by email at least
+  {{ legal.terms_notice_days }} days before a material change takes effect, unless
   the change is required by law or needed to address a security risk, in which case we will tell you
   as soon as we can.</p>
   <p><strong>19.2</strong> If you keep using Vontry after a change takes effect, you accept it. If you
@@ -307,8 +307,8 @@ you take money.</p>
   not apply to claims for unpaid fees.</p>
 
   <h2>21. General</h2>
-  <p><strong>21.1 Notices.</strong> We give notices by email to your workspace's Owners and, where
-  these terms say so, in Vontry; a notice by email is given when sent. Keep your Owners' email
+  <p><strong>21.1 Notices.</strong> We give notices by email to your workspace's Owners; a notice is
+  given when sent. Keep your Owners' email
   addresses current. You give notices to us at
   <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>; a notice of breach
   or of a legal claim must also be sent by mail to {{ legal.company }},

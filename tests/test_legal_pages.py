@@ -91,7 +91,7 @@ def test_the_list_names_every_outside_service_the_code_calls(db):
         "Sentry",
         "Render",
         "Cloudflare",
-        "Support mailbox",
+        "Google",
     }
     assert "Square (your point-of-sale provider, if you connect it)" in {
         item.name for item in SUBPROCESSORS
@@ -160,8 +160,8 @@ def test_the_pages_say_the_history_keeps_where_a_change_came_from(db):
 
 def test_open_choices_stay_marked_while_the_pages_are_drafts(db):
     """Every choice still the owner's, and every promise not built yet (C-82), is highlighted, and
-    no page loses its draft banner while one is open (T4.12: a lawyer reviews the wording before
-    the first paying customer)."""
+    no page loses its draft banner while one is open (T4.12; with no attorney's review, C-86, the
+    banner says only that the page is not in effect yet)."""
     with TestClient(app) as client:
         pages = {path: client.get(path).text for path in ("/terms", "/privacy", "/subprocessors")}
     for path, html in pages.items():
@@ -171,7 +171,7 @@ def test_open_choices_stay_marked_while_the_pages_are_drafts(db):
         for marker in ("[OWNER", "[Not built yet"):
             assert marker not in prose, f"{path}: {marker} outside <mark>"
             if marker in html:
-                assert "Draft for review" in html, path
+                assert "not in effect until it is published" in html, path
 
 
 def test_support_says_we_never_ask_for_a_password(db):
