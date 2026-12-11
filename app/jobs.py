@@ -85,7 +85,7 @@ def _handlers() -> dict[str, Handler]:
     # Imported here: these modules queue follow-up work through this one.
     from app.billing import sync as sync_subscription
     from app.business_settings import alert_email_key
-    from app.connections import NotConnected, email_owners
+    from app.connections import NotConnected, delete_copies, email_owners
     from app.consumption import consume_sale
     from app.deletion import run_deletion
     from app.exports import build as build_export
@@ -196,8 +196,12 @@ def _handlers() -> dict[str, Handler]:
         sync_subscription(db, org, str(payload.get("reason") or "locations"))
 
     def revoked_email(db: Session, org: OrgContext, payload: dict) -> None:
-        # A repeat finds the exception already notified and sends nothing.
+        # A repeat finds the Owners already told and sends nothing.
         email_owners(db, org, int(payload["connection_id"]))
+
+    def pos_copies(db: Session, org: OrgContext, payload: dict) -> None:
+        # A repeat finds the copies already deleted, or the connection back, and deletes nothing.
+        delete_copies(db, org, int(payload["connection_id"]))
 
     return {
         "evaluate_exceptions": evaluate,
@@ -208,6 +212,7 @@ def _handlers() -> dict[str, Handler]:
         "sync_subscription": subscription,
         "export_data": export,
         "delete_business": delete_business,
+        "delete_pos_copies": pos_copies,
         "ingest_orders": orders,
         "refresh_catalog": catalog,
         "reconcile_orders": reconcile,

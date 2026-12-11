@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from typing import Any, cast
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -89,3 +91,14 @@ def waiting(db: Session, tenant_id: int, received_before: datetime) -> int:
             )
         )
     )
+
+
+def forget(db: Session, tenant_id: int, provider: str, received_through: datetime) -> int:
+    """Delete a business's events from a provider received up to a moment, once its connection
+    has been gone 30 days (C-82, ADR-0107); the number deleted."""
+    statement = delete(WebhookEvent).where(
+        WebhookEvent.tenant_id == tenant_id,
+        WebhookEvent.provider == provider,
+        WebhookEvent.received_at <= received_through,
+    )
+    return cast("CursorResult[Any]", db.execute(statement)).rowcount

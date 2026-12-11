@@ -30,7 +30,9 @@ from app.notify.email import render_pair, send_email
 from app.providers import adapter_for
 from app.providers.base import AdapterError, Credentials
 from app.transform.exceptions import CRITICAL, OPEN_STATUSES, Finding
+from app.transform.retention import POS_COPIES_KEPT, pos_copies_due_at
 from app.transform.team import OWNER
+from app.zones import business_zone
 
 log = logging.getLogger(__name__)
 
@@ -38,7 +40,9 @@ ACTIVE, REVOKED, DISCONNECTED = "active", "revoked", "disconnected"
 # Refreshed this long before expiry, so a run never starts on a token about to lapse.
 REFRESH_MARGIN = timedelta(days=7)
 SUBJECT = "provider_connection"
+# The Owners are told a connection ended, revoked or disconnected (one kind of job for both).
 REVOKED_EMAIL = "connection_revoked_email"
+DELETE_COPIES = "delete_pos_copies"
 NAMES = {"square": "Square"}
 
 
@@ -158,6 +162,9 @@ def connect(
     )
     _store(connection, credentials)
     connection.status = ACTIVE
+    # Reconnecting within the 30 days cancels the deletion; after it, the first catalog read
+    # fills the kept ids in again (C-82).
+    connection.ended_at = connection.copies_deleted_at = connection.owners_told_at = None
     db.add(connection)
     try:
         db.flush()
@@ -221,6 +228,7 @@ def mark_revoked(
         return False
     now = now or datetime.now(UTC)
     connection.status = REVOKED
+    connection.ended_at = now
     db.flush()
     record_exception(db, org, _finding(connection), now=now)
     record_audit(
@@ -272,7 +280,9 @@ def disconnect(
         confirmed = False
     if not confirmed:
         log.warning("could not revoke connection %s at %s", connection.id, provider)
+    now = datetime.now(UTC)
     connection.status = DISCONNECTED
+    connection.ended_at, connection.owners_told_at = now, None
     connection.access_token_enc = None
     connection.refresh_token_enc = None
     connection.expires_at = None
@@ -289,15 +299,59 @@ def disconnect(
         after={"status": DISCONNECTED, "revoked_at_provider": confirmed},
         ip=ip,
     )
+    enqueue(
+        db,
+        org,
+        REVOKED_EMAIL,
+        {"connection_id": connection.id},
+        dedupe_key=f"connection:{connection.id}:ended:{now.isoformat()}",
+    )
     return confirmed
 
 
+def copies_due_at(connection: ProviderConnection | None) -> datetime | None:
+    """When what was copied from the POS through this connection is deleted; None while it is
+    active, or once they are gone (C-82)."""
+    if connection is None or connection.status == ACTIVE or connection.copies_deleted_at:
+        return None
+    return pos_copies_due_at(connection.ended_at)
+
+
+def _to_owners(db: Session, org: OrgContext, stem: str, subject: str, **context: object) -> int:
+    html, text = render_pair(f"email/{stem}", tz=business_zone(db, org), **context)
+    sent = 0
+    for membership, user in team(db, org):
+        if membership.role == OWNER and membership.status == "active" and user.is_active:
+            sent += send_email(db, org.tenant_id, user.email, subject, html, stem, text)
+    return sent
+
+
 def email_owners(db: Session, org: OrgContext, connection_id: int) -> int:
-    """Tell each active Owner that the connection ended and how to restore it (AC-POS-09); the
-    number of emails sent. Once per revocation: the open exception remembers it was sent."""
+    """Tell each active Owner that the connection ended, how to restore it, and when what was
+    copied from the POS is deleted (AC-POS-09, C-82); the number of emails sent. Once per ending:
+    a revocation's open exception, or a disconnect's `owners_told_at`, remembers it was sent."""
     connection = get_scoped(db, org, ProviderConnection, connection_id)
-    if connection is None or connection.status != REVOKED:
-        return 0  # reconnected or disconnected since: nothing left to say
+    if connection is None or connection.status == ACTIVE:
+        return 0  # reconnected since: nothing left to say
+    tenant = get_scoped(db, org, Tenant, org.tenant_id)
+    business = tenant.name if tenant else "your business"
+    provider = name_of(connection.provider)
+    context = {
+        "business": business,
+        "provider": provider,
+        "link": f"{get_settings().app_base_url.rstrip('/')}/app/connection",
+        "deletes_at": copies_due_at(connection),
+    }
+    now = datetime.now(UTC)
+    if connection.status == DISCONNECTED:
+        told = connection.owners_told_at
+        if told is not None and connection.ended_at is not None and told >= connection.ended_at:
+            return 0
+        subject = f"{provider} is disconnected from {business}"
+        sent = _to_owners(db, org, "connection_disconnected", subject, **context)
+        connection.owners_told_at = now
+        db.flush()
+        return sent
     exception = db.scalars(
         select_scoped(org, ExceptionRecord).where(
             ExceptionRecord.type == "sync_failure",
@@ -308,19 +362,49 @@ def email_owners(db: Session, org: OrgContext, connection_id: int) -> int:
     ).first()
     if exception is None or exception.notified_at is not None:
         return 0
-    tenant = get_scoped(db, org, Tenant, org.tenant_id)
-    business = tenant.name if tenant else "your business"
-    provider = name_of(connection.provider)
-    link = f"{get_settings().app_base_url.rstrip('/')}/app/connection"
-    html, text = render_pair(
-        "email/connection_revoked", business=business, provider=provider, link=link
-    )
     subject = f"{provider} is no longer connected to {business}"
-    sent = 0
-    for membership, user in team(db, org):
-        if membership.role == OWNER and membership.status == "active" and user.is_active:
-            sent += send_email(
-                db, org.tenant_id, user.email, subject, html, "connection_revoked", text
-            )
-    mark_notified([exception], datetime.now(UTC))
+    sent = _to_owners(db, org, "connection_revoked", subject, **context)
+    mark_notified([exception], now)
     return sent
+
+
+def delete_copies(
+    db: Session, org: OrgContext, connection_id: int, now: datetime | None = None
+) -> dict[str, int]:
+    """Delete what was copied from the POS through a connection that ended 30 days ago and was not
+    reconnected (C-82, ADR-0107): its locations, catalog, orders and their lines, read cursor and
+    webhook events. The business's own records stay: sales, stock movements, mappings, and the
+    POS ids inside them. What was deleted, by kind; nothing when it is not due."""
+    # Imported here: these modules read the POS through this one.
+    from app.order_ingestion import forget_orders
+    from app.pos_catalog import forget_catalog
+    from app.webhook_events import forget as forget_events
+
+    connection = get_scoped(db, org, ProviderConnection, connection_id)
+    now = now or datetime.now(UTC)
+    due = copies_due_at(connection)
+    if connection is None or connection.ended_at is None or due is None or due > now:
+        return {}
+    gone = forget_catalog(db, org, connection) | forget_orders(db, org, connection)
+    # An event names no connection: while another account at the provider is connected, only
+    # those received before this one ended are this one's.
+    latest = current(db, org, connection.provider)
+    through = connection.ended_at if latest is not None and latest.status == ACTIVE else now
+    gone["webhook_events"] = forget_events(db, org.tenant_id, connection.provider, through)
+    connection.copies_deleted_at = now
+    # A refused connection kept its tokens for an operator to restore; past 30 days, no longer.
+    connection.access_token_enc = connection.refresh_token_enc = None
+    connection.expires_at = None
+    db.flush()
+    days = POS_COPIES_KEPT // timedelta(days=1)
+    record_audit(
+        db,
+        org,
+        "connection.copies_deleted",
+        f"Deleted what was copied from {name_of(connection.provider)}, {days} days after it ended",
+        subject_type=SUBJECT,
+        subject_id=connection.id,
+        after=gone,
+    )
+    log.info("deleted the POS copies of connection %s: %s", connection.id, gone)
+    return gone

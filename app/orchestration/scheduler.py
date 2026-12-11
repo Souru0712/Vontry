@@ -24,6 +24,7 @@ from app.access import OrgContext
 from app.access.system import (
     beat,
     connected_tenant_ids,
+    ended_connections,
     expired_exports,
     subscribed_tenants,
 )
@@ -39,6 +40,7 @@ from app.orchestration.receiving import expire_photos
 from app.orchestration.subscriptions import expire_due_trials
 from app.throttle import prune
 from app.transform.integrity import SCHEDULER
+from app.transform.retention import POS_COPIES_KEPT
 
 log = logging.getLogger(__name__)
 _scheduler: BackgroundScheduler | None = None
@@ -61,6 +63,28 @@ def queue_catalog_refresh() -> None:
                     )
             except Exception:
                 log.exception("could not queue a catalog read for tenant %s", tenant_id)
+
+
+def queue_pos_copy_deletions() -> None:
+    """Queue the deletion of what was copied from a POS, for each connection that ended 30 days
+    ago and was not reconnected (C-82, ADR-0107)."""
+    with session_scope() as db:
+        due = [
+            (c.id, c.tenant_id) for c in ended_connections(db, datetime.now(UTC) - POS_COPIES_KEPT)
+        ]
+    for connection_id, tenant_id in due:
+        with log_context(tenant_id=tenant_id):
+            try:
+                with session_scope() as db:
+                    enqueue(
+                        db,
+                        OrgContext.system(tenant_id),
+                        "delete_pos_copies",
+                        {"connection_id": connection_id},
+                        dedupe_key=f"pos_copies:{connection_id}",
+                    )
+            except Exception:
+                log.exception("could not queue the POS copies' deletion of %s", connection_id)
 
 
 def queue_order_ingestion() -> None:
@@ -333,6 +357,15 @@ def _add_jobs(scheduler: BaseScheduler) -> None:
         "cron",
         minute=15,
         id="send_founder_alerts",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _job(queue_pos_copy_deletions),
+        "cron",
+        hour=1,
+        minute=50,
+        id="queue_pos_copy_deletions",
         max_instances=1,
         coalesce=True,
     )

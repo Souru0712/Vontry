@@ -42,3 +42,13 @@ def retention_over(since: datetime | None, now: datetime, retention: timedelta) 
 def due(requested_at: datetime, window: timedelta) -> datetime:
     """When a deletion asked for now happens, unless cancelled first."""
     return requested_at + window
+
+
+# What Vontry copied from a POS is deleted this long after the connection ends, unless the
+# business reconnects first (C-82): an accidental disconnect or a passing refusal costs nothing.
+POS_COPIES_KEPT = timedelta(days=30)
+
+
+def pos_copies_due_at(ended_at: datetime | None) -> datetime | None:
+    """When an ended connection's copies are deleted; None while it is connected."""
+    return None if ended_at is None else ended_at + POS_COPIES_KEPT

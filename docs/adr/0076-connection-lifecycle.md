@@ -5,6 +5,8 @@
   AC-POS-11; DM-14)
 - **Tasks:** T3.02; T3.03 (location mapping) and T3.05 (ingestion) read connections through it
 
+> Amended 2026-12-11 by [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) (C-82): a connection records when it ended; a disconnect emails the Owners too; what was copied from the POS is deleted 30 days later unless the business reconnects.
+
 ## Context
 
 A business could connect Square but never disconnect (SQ5). It asked for inventory write and read

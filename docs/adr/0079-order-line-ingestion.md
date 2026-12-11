@@ -5,6 +5,8 @@
   AC-POS-02 on the sandbox in T3.11, AC-POS-03 with T3.06's webhooks)
 - **Tasks:** T3.05 (-a cursor and backfill, -b consumption hand-off); T3.06 to T3.08 build on it
 
+> Amended 2026-12-11 by [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) (C-82): 30 days after a connection ends, its orders, their lines and its cursor are deleted; the sales they became stay.
+
 ## Context
 
 The legacy sync re-read 60 days of completed orders every hour and summed them into one daily

@@ -23,6 +23,7 @@ from app.plans import public_plans
 from app.security import current_user, require_org
 from app.support import LONGEST, SHORTEST
 from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
+from app.transform.retention import POS_COPIES_KEPT
 from app.web.templating import money, templates
 
 router = APIRouter()
@@ -184,7 +185,7 @@ LEGAL = LegalTerms(
     request_response_days=45,
     min_member_age=13,
     provider_log_days=90,
-    square_delete_days=30,
+    square_delete_days=POS_COPIES_KEPT // timedelta(days=1),
     support_email_months=24,
 )
 

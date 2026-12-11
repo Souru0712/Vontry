@@ -5,6 +5,8 @@
   DM-13)
 - **Tasks:** T3.03; T3.04 maps external products and modifiers onto the business's catalog
 
+> Amended 2026-12-11 by [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) (C-82): 30 days after a connection ends, its external locations and unmapped products and modifiers are deleted; a mapped one keeps only its ids until a reconnect's catalog read fills it in.
+
 ## Context
 
 The sync created a business's locations from Square's (G11), so a business could not choose which

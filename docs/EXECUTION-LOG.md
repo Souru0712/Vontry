@@ -5,6 +5,71 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — T4.12 C-82 built: Square's copies deleted 30 days after a disconnect (ADR-0107)
+
+**Implemented**
+- A connection records when it ended: `disconnect()` and `mark_revoked()` set `ended_at`;
+  `connect()` clears it, which cancels a pending deletion (the same merchant reconnects on the
+  same row). The 30 days are `POS_COPIES_KEPT` (`app/transform/retention.py`); the legal pages'
+  `LEGAL.square_delete_days` reads it.
+- A disconnect now emails the Owners (`email/connection_disconnected`, once per disconnect through
+  `owners_told_at`). That email and the revocation email (AC-POS-09) give the deletion date in
+  the business's zone. The disconnect message and the connection page say it too, and after the
+  deletion the page says the copies were deleted.
+- The daily `queue_pos_copy_deletions` (01:50 UTC) queues `delete_pos_copies` for each
+  connection that ended 30 days ago. `delete_copies()` deletes the connection's external
+  locations, unmapped products and modifiers, orders, their lines, its cursor and the business's
+  webhook events from Square. If another Square account is connected, only events from before
+  the old connection ended are deleted. A revoked connection's kept tokens are cleared too. It
+  then audits `connection.copies_deleted` with the counts. A product or modifier a mapping names
+  keeps only its ids, inactive, so a reconnect's catalog read fills the same row in and the
+  mapping holds. Sales, stock movements, mappings and `provider_location_id` stay.
+- Migration `c9e4a7b2d5f8` (additive): `ended_at`, `copies_deleted_at`, `owners_told_at`, and the
+  new job kind. A connection that had already ended counts from the upgrade.
+- The "Not built yet (C-82)" highlights are gone from Terms §8.3 and the Privacy Policy.
+
+**Verified**
+- `tests/test_pos_copies.py` (new, 7 cases):
+  - the clock starts at a disconnect and at a revocation, and each email gives the date;
+  - nothing is deleted before 30 days;
+  - after 30 days the copies go and the business's records stay;
+  - a repeated run does nothing;
+  - a reconnect within the 30 days cancels the deletion;
+  - a reconnect after it fills the ids in, and a new order sells the mapped size;
+  - with another Square account connected, its events stay.
+- The disconnect test in `tests/test_connections.py` now checks the new message.
+- Full suite on SQLite: one failure,
+  `test_load.py::test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`. It fails
+  the same way on the unchanged base (03d75be): its 0.3-second window is too short for a sign-in on
+  a busy machine. Ruff, ruff format, mypy and `scripts/check_docs.py` pass. Not run on Postgres
+  (CI covers it).
+
+**Files changed**
+- Code: `app/connections.py`, `app/pos_catalog.py`, `app/order_ingestion.py`,
+  `app/webhook_events.py`, `app/access/system.py`, `app/jobs.py`, `app/transform/jobs.py`,
+  `app/transform/retention.py`, `app/orchestration/scheduler.py`, `app/models.py`,
+  `app/web/connections.py`, `app/web/marketing.py`.
+- Migration: `migrations/versions/c9e4a7b2d5f8_pos_copies_deletion.py`.
+- Templates: `app/web/templates/app/connection.html`,
+  `app/web/templates/email/connection_{revoked,disconnected}.{html,txt}`,
+  `app/web/templates/marketing/{terms,privacy}.html`.
+- Tests: `tests/test_pos_copies.py`, `tests/test_connections.py`.
+- Docs: ADR-0107 (new; numbered after the FE branch's ADR-0106), notes in ADR-0076, -0077, -0079
+  and -0080, the ADR index, CLAUDE.md, C-82, RUNBOOKS §7, the task breakdown, and this log.
+
+**Open issues**
+- Highlight left: two-step sign-in on every account used to run Vontry (the owner's, for later).
+- C-82 was subject to an attorney confirming Square's terms allow the 30 days and the kept ids.
+  With no attorney's review (C-86), the ids are kept as decided.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- Publication with T4.09.
+
+---
+
 ## 2026-12-11 — T4.12 Mailed notices go to the registered agent; Resend and Anthropic confirmed
 
 **Implemented**

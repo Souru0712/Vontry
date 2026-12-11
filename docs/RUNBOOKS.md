@@ -144,7 +144,8 @@ date it arrived: it works out the deadline and reminds you.
 | Look inside a business to fix a security problem or a fault, without its request | What you looked at and why | Its Owners | Afterwards, unless the law forbids it | Support access asked for by the business is recorded by the app | §9.9(b) |
 
 Sent by the app, nothing to do: the deletion notice before a read-only business is deleted
-(§7.4, 7 days), and, once C-82 is built, the email when Square is disconnected.
+(§7.4, 7 days), and the email when Square is disconnected or refuses the connection, which gives
+the date its copies are deleted (C-82, 30 days).
 
 **Stripe's side of C-85, set once in its dashboard (test and live):** the Terms of Service URL in
 the business's public details (Checkout requires the Terms box, and Stripe refuses a Checkout

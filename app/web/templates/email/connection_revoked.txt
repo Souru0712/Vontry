@@ -1,6 +1,9 @@
 {{ provider }} is no longer connected
 
 {{ provider }} stopped accepting {{ business }}'s connection, so new sales are not coming in and stock is not being taken out for them. Your history is kept.
+{% if deletes_at %}
+What Vontry copied from {{ provider }} (its locations, catalog and orders) will be deleted on {{ deletes_at|local("%d %b %Y") }} unless you reconnect before then. Your own records stay: sales, stock and the links between your products and {{ provider }}, so reconnecting later restores your setup.
+{% endif %}
 
 Reconnect {{ provider }}:
 

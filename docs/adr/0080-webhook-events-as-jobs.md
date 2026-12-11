@@ -5,6 +5,8 @@
   AC-POS-10)
 - **Tasks:** T3.06; T3.08 reconciles, T3.09 shows unprocessed events
 
+> Amended 2026-12-11 by [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) (C-82): 30 days after a connection ends, the business's events from that provider are deleted.
+
 ## Context
 
 The Square webhook acted inside the request: a catalog event re-read the catalog before answering,

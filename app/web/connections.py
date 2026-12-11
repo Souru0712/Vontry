@@ -14,7 +14,14 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, select_scoped
-from app.connections import NotConnected, current, disconnect, name_of, sync_health
+from app.connections import (
+    NotConnected,
+    copies_due_at,
+    current,
+    disconnect,
+    name_of,
+    sync_health,
+)
 from app.db import get_db
 from app.models import Location, SyncRun, Tenant, User
 from app.order_ingestion import order_summary
@@ -22,6 +29,7 @@ from app.pos_catalog import MappingError, NotFound, external_locations, summary,
 from app.sales_status import connection_health
 from app.security import require_permission, require_tenant, require_verified, require_writable
 from app.throttle import client_ip
+from app.transform.retention import POS_COPIES_KEPT
 from app.web.flash import flash, pop_flash
 from app.web.templating import templates
 
@@ -65,6 +73,7 @@ def connection_page(
             "error": ERRORS.get(error or ""),
             "provider": name_of(PROVIDER),
             "connection": connection,
+            "copies_due": copies_due_at(connection),
             "health": sync_health(db, org, connection, last_run),
             # Square's locations, each with the business's location tracking it (POS-FR-03).
             "places": external_locations(db, org, connection) if connection else [],
@@ -142,8 +151,9 @@ def disconnect_pos(
     if confirmed:
         flash(
             request,
-            "Square is disconnected. Your history is kept. To enter sales by hand, choose where "
-            "each location's sales come from on the Locations page.",
+            "Square is disconnected. Your history is kept; what Vontry copied from Square is "
+            f"deleted in {POS_COPIES_KEPT.days} days unless you reconnect. To enter sales by hand, "
+            "choose where each location's sales come from on the Locations page.",
         )
     else:
         flash(

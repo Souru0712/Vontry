@@ -46,6 +46,8 @@ KINDS: Mapping[str, JobKind] = {
     "refresh_catalog": JobKind("Reading the POS's catalog"),
     # The POS's count of each closed business day against ours (T3.08, SQ-17).
     "reconcile_orders": JobKind("Checking the POS's sales against ours"),
+    # What was copied from a POS, deleted 30 days after the connection ended (C-82, ADR-0107).
+    "delete_pos_copies": JobKind("Deleting what was copied from the POS"),
 }
 JOB_KINDS = tuple(KINDS)
 
