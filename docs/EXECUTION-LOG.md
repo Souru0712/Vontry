@@ -5,6 +5,38 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — T4.12 Mailed notices go to the registered agent
+
+**Implemented**
+- The owner chose the registered agent's address for notices by mail: "c/o New York Registered
+  Agent LLC, 418 Broadway, Ste Y, Albany, NY 12207", from the agent's details the owner sent. The
+  counsel draft had found two versions in the owner's records (the other "Registered Agents Inc.,
+  Ste R"). `LEGAL.notice_address` holds it; Terms §21.1 and §22 and the Privacy Policy's contact
+  show it, so no postal-address highlight is left.
+- `LEGAL`'s comment no longer says an attorney reviews the wording (C-86).
+
+**Verified**
+- `tests/test_legal_pages.py` (new: the address on all three places), `tests/test_accessibility.py`,
+  `tests/test_docs_contract.py`; ruff; mypy; `scripts/check_docs.py`.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy}.html`,
+  `tests/test_legal_pages.py`, this log.
+
+**Open issues**
+- Highlights left: Resend's open and click tracking off, two-step sign-in on every account used to
+  run Vontry, Anthropic's US-only inference; C-82 not built.
+- Ordinary mail reaches the business at that address only if the agent's plan forwards it (many
+  plans take only legal papers): the owner's to confirm with the agent.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- C-82, then publication with T4.09.
+
+---
+
 ## 2026-12-10 — T4.12 Notices by email only, no attorney's review (C-86, C-87); three highlights resolved
 
 **Implemented**

@@ -127,6 +127,7 @@ def pricing(
 class LegalTerms:
     company: str
     entity: str
+    notice_address: str  # the registered agent's: where mailed notices go
     governing_law: str
     venue: str
     liability_months: int
@@ -159,10 +160,11 @@ SUPPORT_MINUTES = (SHORTEST // timedelta(minutes=1), LONGEST // timedelta(minute
 
 # The business terms the owner set for the drafts (C-68, 2026-12-02) and the periods of the counsel
 # draft of 2026-12-08 (C-84). Each notice and deadline they create is in RUNBOOKS §7. The wording is
-# still for a New York attorney to review before the first paying customer (T4.12).
+# published without an attorney's review (C-86).
 LEGAL = LegalTerms(
     company="Synchro Labs LLC",
     entity="a New York limited liability company",
+    notice_address="New York Registered Agent LLC, 418 Broadway, Ste Y, Albany, NY 12207",
     governing_law="New York",
     venue="New York County, New York",
     liability_months=12,

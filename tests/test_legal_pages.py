@@ -158,6 +158,16 @@ def test_the_pages_say_the_history_keeps_where_a_change_came_from(db):
     assert "do not store them" not in privacy
 
 
+def test_the_pages_give_where_mailed_notices_go(db):
+    """Terms 21.1 and 22 and the Privacy Policy's contact give the registered agent's address, the
+    owner's choice for notices by mail (2026-12-11)."""
+    with TestClient(app) as client:
+        terms = flat(client.get("/terms").text)
+        privacy = flat(client.get("/privacy").text)
+    assert terms.count(LEGAL.notice_address) == 2
+    assert LEGAL.notice_address in privacy
+
+
 def test_open_choices_stay_marked_while_the_pages_are_drafts(db):
     """Every choice still the owner's, and every promise not built yet (C-82), is highlighted, and
     no page loses its draft banner while one is open (T4.12; with no attorney's review, C-86, the
