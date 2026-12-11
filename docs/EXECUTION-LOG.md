@@ -5,6 +5,34 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — FE-0, FE-1, FE-5 Completed: Track F's first stages merged (docs only)
+
+**Implemented**
+- PR #73 merged to `main` (`579fd6b`) with the owner's approval and CI green: FE-0 (C-80,
+  C-81, ADR-0106, Track F), FE-1 (the parity harness, layout contracts, style ratchets), FE-5
+  (the component library), the redesign decisions C-88..C-90 and the brief, and C-91.
+- FE-0, FE-1 and FE-5 marked Completed in the task index; ADR-0106's status, the front-end
+  plan's D-6 note and the master roadmap's Track F row say so.
+
+**Verified**
+- `git merge-base --is-ancestor f731f6a origin/main`: the branch's last commit is on `main`.
+- `python scripts/check_docs.py`: 0 problems; `tests/test_docs_contract.py` and
+  `tests/test_criteria_trace.py` pass.
+
+**Files changed**
+- `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`, `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`,
+  this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- FE-2 once T4.12's template edits (`feat/t4.12-legal-pages`) are merged (C-88).
+
 ## 2026-12-11 — T4.13 completed; the screen-reader pass moved after launch (C-91, docs only)
 
 **Implemented**

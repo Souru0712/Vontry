@@ -725,7 +725,7 @@ No other Python change is needed:
   use.
 - D-10: `/pricing` stays on the marketing surface; its subscription and plan-chooser behaviour
   does not change.
-- FE-0, FE-1 and FE-5 may begin now.
+- FE-0, FE-1 and FE-5 may begin now. (Completed 2026-12-11, merged with PR #73.)
 - FE-2, FE-3, FE-4 and FE-6 wait until T4.12 and T4.13 are complete. Amended 2026-12-11 (C-88,
   PD-82): complete here means T4.12's template edits merged and T4.13's screen-reader pass done
   with its fixes merged (T4.13 completed 2026-12-11 without the pass, which moved after launch,
