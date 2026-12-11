@@ -139,14 +139,16 @@ The automated audit passes on every page. What it cannot judge is a real person 
       and posted, a delivery received and posted, a day's sales corrected, all by Tab, arrows
       and Enter; four fixes made (see the execution log). Worth repeating once on a phone with a
       Bluetooth keyboard if you have one, but not required
-- [ ] The same four with the screen reader on (VoiceOver on iPhone, TalkBack on Android): each
+- [ ] *After launch (C-91, 2026-12-11: T4.13 completed without it, as work of its own):* the
+      same four with the screen reader on (VoiceOver on iPhone, TalkBack on Android): each
       field says what it is, each button what it does, each status in words
       (2026-12-06: the names those readers are given were checked on every Employee page and
       the gaps fixed; what is left is hearing them read aloud and moving through a page).
-      The frontend track's next stage (FE-2) waits for this pass and its fixes (C-88).
+      FE-2 no longer waits for it (C-91); it waits for T4.12's template edits (C-88).
+      Step by step, with a results table to fill in: `docs/SCREEN_READER_PASS.md`
 - [x] PD-61 approved (C-64): axe runs in Chromium on every page in CI and passes
-- [ ] Add the CI job "Accessibility in a browser (axe)" to the required checks of the
-      "Protect main" ruleset (GitHub → Settings → Rules)
+- [x] The CI job "Accessibility in a browser (axe)" is a required check of the "Protect main"
+      ruleset (2026-12-08, at your request; seven required checks)
 
 ## 3c-2. The load test on Postgres (T4.14)
 
@@ -160,10 +162,9 @@ The recorded run needs Postgres:
       the laptop's server kept up 63 of the 100 pages a second the profile asks (`docs/LOAD_TEST.md`)
 - [x] PD-66 decided (C-67): daily movement totals are built; on the full-size business the
       90-day report takes 1.7 s and the dashboard 0.6 s (SQLite, `docs/LOAD_TEST.md`)
-- [ ] **PD-76:** what to do about that gap: (A) accept it for launch (2 workers carry about 190
-      businesses at the busiest hour; 21 at launch) and add capacity as traffic grows, (B) size
-      the host for 500 from day one, or (C) decide after the same run on T4.09's host. Recommended:
-      (A), then (C) when the host is built
+- [x] **PD-76** decided (C-79, 2026-12-08): no host until a first customer, or a likely one, is
+      lined up; then tell Claude, the production environment is built (T4.09) and this run is
+      repeated on it, from another computer, to size it
 
 ## 3d. Monitoring outside the app (T4.10)
 
@@ -179,9 +180,11 @@ describe the product as built. What only you can do:
 
 - [x] The business terms (C-68, 2026-12-02): Synchro Labs LLC, New York law and courts, liability
       capped at 12 months of fees, no refunds, US businesses only, no setup fee
-- [ ] A lawyer's review of `/terms` and `/privacy` (both full drafts now). Worth asking: whether
-      a postal address must appear, whether a data processing addendum is needed for business
-      customers, and the New York venue wording
+- [ ] A lawyer's review of `/terms` and `/privacy` (both full drafts now). The handoff for the
+      lawyer is `LEGAL-HANDOFF.md` at the repository root, kept out of git on purpose (it is for
+      your LLC's own details): the company and product facts, the business terms, how data is
+      handled, the outside services, 13 questions, and the four pages word for word. Fill in its
+      "Owner to supply" table before sending it
 - [ ] The sub-processor list: confirm it, with the production host chosen at T4.09
 - [ ] Optional: a response time for support, if you want to promise one
 
@@ -192,9 +195,8 @@ yours, besides the hosting, monitoring, legal and load-test items above:
 
 - [x] PD-71..75 answered (2026-12-06, "Yes, as proposed" → C-74..C-78); the key ring, the upload
       cap and limits, and `forget-person` are built
-- [ ] Turn on secret scanning and push protection for the repository (C-74): GitHub → the
-      repository → Settings → Code security (Advanced Security) → Secret Protection, and push
-      protection beside it
+- [x] Secret scanning and push protection on for the repository (C-74; turned on 2026-12-08 at
+      your request: Settings → Advanced Security → Secret Protection, push protection beside it)
 - [ ] Two onboarding sessions with someone other than you, timed: a Square-connected café (≤ 150
       items, top 10 recipes, opening count, under 45 minutes; AC-SAAS-09), and a business without
       a POS through receiving, waste, production and counts (AC-SAAS-10)

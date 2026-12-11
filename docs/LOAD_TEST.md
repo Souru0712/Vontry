@@ -256,11 +256,11 @@ is the total: 1,000 people opening a page every 10 seconds need more CPU than th
 server while it also drove the load. Two workers serve about 39 pages a second, enough for C-69's
 peak at about 190 businesses (21 at launch). Each worker holds up to 15 connections, so one
 Postgres (100) serves at most 5 workers beside the scheduler without a pooler. What to do about
-the gap is the owner's decision (PD-76).
+the gap was the owner's decision: PD-76, decided as C-79 (2026-12-08), repeat this run on
+T4.09's host when it is built and size the host from it.
 
 ### What is still open
 
-- **PD-76:** the capacity for 500 businesses at C-69's profile (accept for launch, size the host
-  now, or measure on T4.09's host first).
-- **A run from a second computer**, or on T4.09's host: this one's driver shared the CPU.
+- **The run on T4.09's host** (C-79), driven from a second computer: this one's driver shared
+  the CPU. Its numbers size the production host.
 - **PD-65:** decided as proposed (C-69).

@@ -5,6 +5,45 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — T4.13 completed; the screen-reader pass moved after launch (C-91, docs only)
+
+**Implemented**
+- The owner closed T4.13 on what is built and verified, and moved the screen-reader pass on a
+  phone after launch as work of its own: *"As for T4.13 we are going to hold off and treat it as
+  a new feature after launch. We currently do not need it for the codebase and it is only a great
+  additional feature. So mark it complete"*. Recorded as C-91.
+- T4.13 Completed in the task index and its section; gate R-13 met with the deviation accepted;
+  NEEDS-YOU §3c's screen-reader item marked for after launch; `docs/SCREEN_READER_PASS.md` kept
+  as the procedure for that work.
+- C-88's T4.13 condition is met, so FE-2, FE-3, FE-4 and FE-6 wait only for T4.12's template
+  edits: FE-2's status, FRONTEND_ARCHITECTURE_PLAN §11, ADR-0106 and the master roadmap's Track F
+  row say so.
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems; `tests/test_docs_contract.py` and
+  `tests/test_criteria_trace.py` pass.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md` (C-91), `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/GATE_REVIEWS.md`, `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `NEEDS-YOU.md`,
+  `docs/product/NON_FUNCTIONAL_REQUIREMENTS.md` (UX-01 notes C-91), `docs/SCREEN_READER_PASS.md`
+  (now the procedure for the pass after launch), this log; C-88 and the T4.13 write-up entry
+  below point at C-91.
+
+**Open issues**
+- UX-01 asks for Employee workflows "tested with keyboard and screen reader", and T4.13's
+  acceptance for a manual checklist: until the pass is done after launch, the screen-reader half
+  rests on the names checked in Chromium (2026-12-06), not on a reader heard aloud. The owner
+  accepted this deviation; a task ID for the pass is to be named when it is scheduled.
+
+**Decisions for the owner**
+- None open. C-91 was decided directly by the owner (no PD).
+
+**Next task**
+- FE-2 once T4.12's template edits are merged (C-88).
+
 ## 2026-12-11 — The redesign brief drafted and approved (C-89, PD-84 → C-90, docs only)
 
 **Implemented**
@@ -44,6 +83,41 @@ issues · decisions · next task.
 
 **Next task**
 - None in the redesign until FE-6 is merged (C-89); step 1 then needs its task ID.
+
+## 2026-12-11 — T4.13 Accessibility: the screen-reader pass written up for the owner (docs only)
+
+**Implemented**
+- `docs/SCREEN_READER_PASS.md`: the last item of T4.13 (UX-01, gate R-13's manual half) as a
+  procedure of its own: the phone's setup (a shortcut to turn the reader off, VoiceOver and
+  TalkBack gestures), the demo reached from the phone through the owner's ngrok tunnel, what to
+  listen for, the four workflows of the keyboard pass (waste, a count, a delivery with one line
+  refused on purpose, a day's sales corrected), and a results table.
+- Linked from T4.13's entry, GATE_REVIEWS R-13 and NEEDS-YOU §3c.
+
+**Verified**
+- The demo serves only 127.0.0.1, so the phone needs the tunnel: a throwaway test (deleted)
+  signed in, opened Today, waste, counts, deliveries and daily sales, and posted a form through
+  an https tunnel-style address: passed. Nothing checks the host or the origin, and the demo's
+  cookie is not marked Secure, so the tunnel's https carries it.
+- The steps follow the pages as built: Today's tasks ("Log waste", "Count", "Receive a
+  delivery"), the Employee's permissions (count, receive and post, waste), daily sales as the
+  Owner (an Employee enters sales only where the Owner allows it, PD-37).
+- `python scripts/check_docs.py`.
+
+**Files changed**
+- `docs/SCREEN_READER_PASS.md` (new), `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (T4.13
+  progress), `docs/roadmap/GATE_REVIEWS.md` (R-13), `NEEDS-YOU.md` §3c, this log.
+
+**Open issues**
+- The pass itself is the owner's. T4.13 completes once its results are in and any fixes are
+  merged; that also meets C-88's condition on T4.13 for FE-2. *(Superseded the same day by
+  C-91, entry above: T4.13 completed without the pass, which moved after launch.)*
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- The owner's pass; then its fixes, and T4.13 marked complete. *(Superseded by C-91.)*
 
 ## 2026-12-11 — Track F: D-6's wait ends with merged template edits (PD-82 → C-88); the redesign before the first customer, production last (PD-83 → C-89) (docs only)
 
@@ -242,6 +316,44 @@ issues · decisions · next task.
 **Next task**
 - FE-1 (safety net) and FE-5 (component library), both permitted now.
 - FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13 (C-81 D-6).
+
+## 2026-12-08 — T4.12, T4.13, T4.17 Owner items: secret scanning, axe required, the lawyer's handoff
+
+**Implemented**
+- **Secret scanning and push protection** (T4.17, C-74, S-04): turned on for the repository at
+  the owner's request (Settings → Advanced Security → Secret Protection, push protection on).
+- **axe a required check** (T4.13, R-13): "Accessibility in a browser (axe)" added to the
+  "Protect main" ruleset's required status checks, beside the other six.
+- **The lawyer's handoff** (T4.12): one Markdown file for counsel with the company and product
+  facts, the trademark search, the business terms (C-68, C-62, C-63), how Vontry handles data,
+  the outside services and their account status, 13 questions (the documents and the company's
+  own paperwork), what is open before publication, where changes go, and `/terms`, `/privacy`,
+  `/subprocessors` and `/support` word for word, rendered from the app with production values.
+  It is kept at the repository root outside git (`.git/info/exclude`): the owner fills in the
+  LLC's own details (formation, address, EIN, signatory, IP assignment, insurance) before sending.
+
+**Verified**
+- Both GitHub settings read back as on; the ruleset lists seven required checks.
+- Secret scanning's first pass found one match: Svix's published reference vector in
+  `tests/test_resend_webhook.py`, a documentation example the signature test checks against,
+  not a credential and not the configured secret.
+- The handoff's appendices are the pages as served at `346b997`, with `support@vontry.app`.
+- `scripts/check_docs.py`.
+
+**Open issues**
+- Found while writing the handoff: the sub-processor list says Sentry handles errors "Always", but
+  no Sentry DSN is configured yet; connect it before launch or take the row off until it is.
+- The repository is public with no licence file: asked of the lawyer (question 12).
+
+**Decisions for the owner**
+- Stage 5 (JuJu validation) skipped for now by the owner (it concerns another project).
+- PD-76 decided (C-79): no host is sized now; when a first customer, or a likely one, is lined
+  up, the owner asks for the production environment (T4.09) and the load run is repeated on it
+  to size it.
+- T4.13's last item is the owner's: the screen-reader pass on a phone (NEEDS-YOU §3c).
+
+**Next task**
+- The owner's: the lawyer's review, the screen-reader pass. Code work waits on T4.09.
 
 ## 2026-12-08 — T4.14 The recorded run on Postgres: two hotspots fixed, a capacity gap for the owner
 
