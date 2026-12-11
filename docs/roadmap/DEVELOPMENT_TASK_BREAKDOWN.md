@@ -114,7 +114,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T4.06 | Account deletion and retention | P1 | M | M6 | T4.05 | Completed (2026-11-27; Owner request with password, 7-day cancellable window, banner; retention sweep after 90 days read-only; the due job cancels Stripe, revokes the POS, deletes files and every business row and its sole members, keeps a tombstone, confirms; AC-ADM-05; PD-59 proposed) |
 | T4.07 | Founder console and audited support access | P1 | M | M6 | T1.12, T1.20 | Completed (2026-11-27; FOUNDER_EMAILS with two-step sign-in and a fresh code per session; find a business, its health, retry dead jobs; read-only support access with a reason, 5-60 min, in the business's history as support, ending by itself; PD-60 proposed) |
 | T4.08 | Plan and entitlements view | P1 | S | M6 | T4.01 | Completed (2026-11-27; /app/subscription: plan, status, billed or would-be quantity, what it includes, locations and invoices read against the limits, portal; `subscription.view` for Owners and Administrators) |
-| T4.09 | Production environment, backups, email | P1 | M | M6 | T0.09 | Deferred (C-56: until a first customer is lined up; what is left in the 2026-11-27 execution-log entry) |
+| T4.09 | Production environment, backups, email | P1 | M | M6 | T0.09 | Deferred (C-56: until a first customer is lined up; C-89: the last step, after the redesign is merged; what is left in the 2026-11-27 execution-log entry) |
 | T4.10 | Monitoring and alerting | P1 | M | M6 | T4.09 | In progress (2026-11-27; integrity metrics per business and OBS-06 thresholds on /founder/health; hourly founder alert email, deduplicated; scheduler heartbeat in /readyz. Left: Sentry alert rule, uptime monitor with phone alerts, backup-failure alert (with T4.09)) |
 | T4.11 | Rebrand to Vontry | P1 | S | M6 | — | Completed (2026-11-26; pages, emails, senders and marketing say Vontry since C-55; grep test on templates, app strings and public pages; the project name stays an internal identifier) |
 | T4.12 | Legal and support pages | P1 | S | M6 | owner content | In progress (2026-11-27: /support and /subprocessors, links, the drafts' facts corrected; 2026-12-02: full Terms and Privacy drafts on the owner's business terms (C-68: Synchro Labs LLC, New York law, 12-month cap, no refunds, US only); left: the lawyer's review, the host confirmed with T4.09, publication on production) |
@@ -131,11 +131,11 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T8.01–04 | Native POS feasibility (outline) | Deferred | — | M10 | Stage 8 gate | Deferred |
 | FE-0 | Frontend decision recorded (Track F) | P2 | S | Track F | C-80 | In review (2026-12-09; C-80, C-81, ADR-0106, this track, indexes; on `feat/frontend-architecture`, not merged) |
 | FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | In review (2026-12-09; two captures of `346b997` identical, ratchets at today's counts, nothing under `app/` changed; on `feat/frontend-architecture`, not merged) |
-| FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Blocked (C-81 D-6: waits for T4.12 and T4.13) |
+| FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Blocked (C-88: waits for T4.12's template edits merged and T4.13's screen-reader pass with its fixes merged) |
 | FE-3 | One design token system | P2 | M | Track F | FE-2 | Blocked (after FE-2) |
-| FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (C-81 D-6; PD-77 open) |
+| FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (C-88; PD-77 open) |
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | In review (2026-12-09; five modules, 16 macros, each equal to the markup of a current page; no page uses them yet; on `feat/frontend-architecture`, not merged) |
-| FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (C-81 D-6) |
+| FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (C-88) |
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9) |
 ---
 

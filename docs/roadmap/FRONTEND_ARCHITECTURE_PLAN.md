@@ -693,7 +693,7 @@ No other Python change is needed:
 | Template-scanning tests pass trivially once markup moves into macros | §8.2 turns them into render checks of the macros |
 | A macro's form tag breaks the CSRF scan (N-7) | Form tags contain no `{% %}`; `post_form` has a unit test |
 | Browsers pair new HTML with old CSS after a deploy (N-6) | BE-1 versioned URLs |
-| Conflicts with T4.12 and T4.13, which are editing the same templates now | D-6: template stages start after they complete |
+| Conflicts with T4.12 and T4.13, which are editing the same templates now | D-6: template stages start after they complete (C-88: once their template edits are merged) |
 | More stylesheet requests | 5-7 cached files over HTTP/2, against about 15.7 KB less HTML per page; imports without context keep Jinja's import cache |
 | Cascade layers unsupported in an old browser | D-7 baseline; without layers the files still apply in link order |
 | Status pills built from data (`pill {{ status }}`) hide class uses | The status vocabulary is kept in `status_pill`; the parity harness covers rendered states |
@@ -726,7 +726,12 @@ No other Python change is needed:
 - D-10: `/pricing` stays on the marketing surface; its subscription and plan-chooser behaviour
   does not change.
 - FE-0, FE-1 and FE-5 may begin now.
-- FE-2, FE-3, FE-4 and FE-6 wait until T4.12 and T4.13 are complete.
+- FE-2, FE-3, FE-4 and FE-6 wait until T4.12 and T4.13 are complete. Amended 2026-12-11 (C-88,
+  PD-82): complete here means T4.12's template edits merged and T4.13's screen-reader pass done
+  with its fixes merged, so that the redesign can come before the first customer. The visual
+  redesign itself goes on now, from a brief the owner approves, as tasks after FE-6; the first
+  customer is onboarded only once it is merged, and the production environment comes last
+  (C-89, PD-83).
 - FE-7 happens only after the migration is complete and the legacy references are verified.
 - Every stage stays independently reviewable and reversible.
 - No existing test is weakened to make the migration pass.

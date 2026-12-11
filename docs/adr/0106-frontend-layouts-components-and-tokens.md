@@ -74,5 +74,8 @@ services, models, permissions or behaviour:
 - **Status:**
   - FE-0 recorded 2026-12-09.
   - FE-1 and FE-5 may start.
-  - FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13.
+  - FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13: for T4.12 its template edits merged,
+    for T4.13 the screen-reader pass done with its fixes merged (C-88, 2026-12-11).
+  - The visual redesign follows FE-6, from a brief the owner approves, on these layouts,
+    components and tokens, and is merged before the first customer is onboarded (C-89).
   - FE-7 comes only after the migration, once the legacy references are verified.

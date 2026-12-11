@@ -5,6 +5,98 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — The redesign brief drafted and approved (C-89, PD-84 → C-90, docs only)
+
+**Implemented**
+- `docs/roadmap/REDESIGN_BRIEF.md`, the brief C-89 builds the visual redesign from, drafted from
+  `vision.md`, the v3 comps and the app as it is:
+  - purpose and constraints: routes, fields, services and permission checks unchanged; the
+    rules the tests enforce kept; UX-01..08 held; purchase orders (WF-06) stay in R1.1 (C-29);
+  - what exists: one shared palette and type, contrast of each text pair computed, the v3
+    copy that no longer holds (StockPulse, Square-only, $29, write-back), the 20-link bar (15
+    or 17 for an Employee), receiving as built;
+  - brand direction, navigation by role, one receiving area, a screen pattern, copy rules;
+  - seven steps after FE-6 (foundation, first run, floor, receiving, Owner, marketing,
+    settings and founder);
+  - every idea in `vision.md` mapped to R1 with its evidence: visual, R1.1, or out of scope;
+  - B-1..B-8 for the owner.
+- PD-84 opened and decided the same day as C-90 (owner: "Approve (A)"): the brief with
+  B-1..B-8 as recommended. The brief's status, the roadmap index and NEEDS-YOU §8 say so.
+
+**Verified**
+- `python scripts/check_docs.py`. Contrast ratios computed with the WCAG formula.
+
+**Files changed**
+- `docs/roadmap/REDESIGN_BRIEF.md` (new), `docs/roadmap/README.md`,
+  `docs/product/PRODUCT_DECISIONS.md` (PD-84, C-90), `NEEDS-YOU.md` §8, this log.
+
+**Open issues**
+- The bottom bar's four actions (B-4) and filtering exceptions by screen (§4.5) are marked
+  [OBS], to confirm with the first pilot and while planning step 1.
+- Vermilion on paper (4.55:1) and muted on bone (4.54:1) pass AA by less than 0.1; tinted
+  backgrounds need checking before use.
+
+**Decisions for the owner**
+- None open from this entry. Product scope from `vision.md` was not decided through the brief:
+  moving purchase orders into R1 would need its own decision amending C-29 for WF-06.
+- The owner names the task IDs for the seven steps and the business-wide movement log (B-6 d)
+  (C-81 D-4).
+
+**Next task**
+- None in the redesign until FE-6 is merged (C-89); step 1 then needs its task ID.
+
+## 2026-12-11 — Track F: D-6's wait ends with merged template edits (PD-82 → C-88); the redesign before the first customer, production last (PD-83 → C-89) (docs only)
+
+**Implemented**
+- PD-82 recorded and decided the same day as C-88 (owner: "Approve (A)"; "the idea is we want
+  to redesign before first customer"). D-6 held FE-2, FE-3, FE-4 and FE-6 until T4.12 and T4.13
+  were complete, and T4.12's last items (the host confirmed, publication on production) wait on
+  T4.09, which waits for a first customer (C-56, C-79). From C-88 the stages start once T4.12's
+  template edits (`feat/t4.12-legal-pages`) are merged and T4.13's screen-reader pass is done
+  with its fixes merged.
+- Applied to the task index (FE-2, FE-4, FE-6), the plan (§10 risk, §11 note), ADR-0106's
+  status, the master roadmap's Track F order and NEEDS-YOU's screen-reader item.
+- PD-83 recorded at the owner's request (the redesign before the first customer: Track F does
+  not change the look, the visual redesign had no brief or task, and the launch gate would not
+  order it first because pilots come before G-R1, C-43) and decided the same day as C-89
+  (owner: "Approve (A)"; "Hosting should only be the last thing since it is officially
+  production environment. The redesign should still continue"):
+  - the visual redesign goes on now, from a brief the owner approves, as tasks after FE-6;
+  - the first customer, a pilot of either kind, is onboarded only once it is merged;
+  - T4.09 is the last step: built after the redesign is merged and a customer is lined up
+    (C-56), sized by the load run on it (C-79). This replaces (A)'s first wording, which let
+    T4.09 start as soon as a customer was lined up;
+  - G-R1 needs both pilots (R-04, R-04a), so the gate follows the redesign in practice; Track F
+    stays out of T4.17's dependencies (D-4).
+- Applied to the T4.09 status, GATE_REVIEWS R-04 and R-04a, NEEDS-YOU §5 and §8, the plan's §11
+  note, ADR-0106's status and the master roadmap's Track F order.
+
+**Verified**
+- `python scripts/check_docs.py`.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md` (PD-82, PD-83, C-88, C-89),
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/GATE_REVIEWS.md`, `NEEDS-YOU.md`,
+  this log.
+
+**Open issues**
+- Before FE-2: FE-0, FE-1 and FE-5 merged to `main`; T4.12's branch merged (it conflicts with
+  this branch in this log and in PRODUCT_DECISIONS, entries added at the same place; the
+  numbers do not clash: C-82..87 and PD-78..81 there, C-88 and PD-82 here); the branch rebased
+  so parity compares against the new `main`.
+- The redesign has no brief and no tasks yet; its task IDs come with the brief (D-4: the owner
+  names the IDs). Part of `vision.md` is R1.1 scope (purchase orders, WF-06, C-29): bringing it
+  forward is a separate decision.
+
+**Decisions for the owner**
+- The redesign brief (brand, information architecture, copy, which screens first): to approve.
+- PD-77 stays open (before FE-4).
+
+**Next task**
+- None is permitted yet: FE-2 waits for the merges above and T4.13's screen-reader pass.
+
 ## 2026-12-09 — FE-5 Component library: macros equal to today's markup (no page changed)
 
 **Implemented**

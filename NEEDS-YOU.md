@@ -142,7 +142,8 @@ The automated audit passes on every page. What it cannot judge is a real person 
 - [ ] The same four with the screen reader on (VoiceOver on iPhone, TalkBack on Android): each
       field says what it is, each button what it does, each status in words
       (2026-12-06: the names those readers are given were checked on every Employee page and
-      the gaps fixed; what is left is hearing them read aloud and moving through a page)
+      the gaps fixed; what is left is hearing them read aloud and moving through a page).
+      The frontend track's next stage (FE-2) waits for this pass and its fixes (C-88).
 - [x] PD-61 approved (C-64): axe runs in Chromium on every page in CI and passes
 - [ ] Add the CI job "Accessibility in a browser (axe)" to the required checks of the
       "Protect main" ruleset (GitHub → Settings → Rules)
@@ -261,7 +262,8 @@ The cost per invoice is what confirms PD-25's cap, today 40 readings a day per b
 
 ## 5. Hosting (your Phase C, items 13–18)
 
-**Deferred until a first customer is lined up (C-56, 2026-11-27).** Render, production and staging in one Blueprint, about $75 to $100 a month; what is left is in the T4.09 entry of `docs/EXECUTION-LOG.md` (2026-11-27).
+**Deferred until a first customer is lined up (C-56, 2026-11-27), and built last, after the
+redesign is merged (C-89, 2026-12-11).** Render, production and staging in one Blueprint, about $75 to $100 a month; what is left is in the T4.09 entry of `docs/EXECUTION-LOG.md` (2026-11-27).
 
 Nothing here blocks local work; all of it blocks a real deploy.
 
@@ -334,6 +336,13 @@ redesign. Nothing is lost and the suite is green. Say the word and I will split 
 
 ## 8. The first customer
 
+- [x] **PD-83** decided (C-89, 2026-12-11): the redesign is merged before the first customer is
+      onboarded, and the production environment (T4.09) is built last, after it
+- [x] **PD-84** decided (C-90, 2026-12-11): the redesign brief
+      (`docs/roadmap/REDESIGN_BRIEF.md`) approved with B-1..B-8 as recommended; purchase orders
+      stay R1.1 unless you decide otherwise on their own
+- [ ] Name the task IDs for the redesign's seven steps and the business-wide movement log
+      (B-6 d), when FE-6 is near (C-81 D-4)
 - [ ] One real business to run the $149 setup with, from the six types you listed
 - [ ] Their Square account connected, their non-POS stock entered, recipes set
 
