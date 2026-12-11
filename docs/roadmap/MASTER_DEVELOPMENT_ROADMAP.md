@@ -127,7 +127,7 @@ explicit approval.
 |---|---|
 | Why | Separate the marketing site, application, sign-in and founder layouts; one component library and one design token system, so the user experience can be redesigned without touching the backend (C-80) |
 | Tasks | FE-0–FE-7 ([plan](FRONTEND_ARCHITECTURE_PLAN.md), ADR-0106) |
-| Order | FE-0, FE-1 and FE-5 from now; FE-2, FE-3, FE-4 and FE-6 after T4.12's template edits are merged (C-88; T4.13 completed with its screen-reader pass moved after launch, C-91); FE-7 after the migration, once legacy references are verified (C-81); the visual redesign after FE-6, from an approved brief, merged before the first customer is onboarded, with the production environment (T4.09) last (C-89) |
+| Order | FE-0, FE-1 and FE-5 first (completed 2026-12-11); FE-2, FE-3, FE-4 and FE-6 after T4.12's template edits are merged (C-88; T4.13 completed with its screen-reader pass moved after launch, C-91); FE-7 after the migration, once legacy references are verified (C-81); the visual redesign after FE-6, from an approved brief, merged before the first customer is onboarded, with the production environment (T4.09) last (C-89) |
 | Exit criteria | Every page on one of the four layouts and on the shared components and tokens; no inline styles; the final parity report lists only approved differences |
 
 Not on the critical path: G-R1 does not wait for it.

@@ -73,7 +73,7 @@ services, models, permissions or behaviour:
 - Transactional emails keep their own inline styles; their redesign is a separate decision.
 - **Status:**
   - FE-0 recorded 2026-12-09.
-  - FE-1 and FE-5 may start.
+  - FE-0, FE-1 and FE-5 completed 2026-12-11 (merged with PR #73).
   - FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13: for T4.12 its template edits merged,
     for T4.13 the screen-reader pass done with its fixes merged (C-88, 2026-12-11). T4.13 was
     completed without the pass, which moved after launch (C-91, 2026-12-11): the wait is T4.12's.
