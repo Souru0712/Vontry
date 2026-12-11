@@ -46,9 +46,13 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-# The browser check needs Playwright's Chromium and runs in its own CI job (C-64).
-markers = ["browser: needs Playwright's Chromium; run with `pytest -m browser`"]
-addopts = "-m 'not browser'"
+# The browser check needs Playwright's Chromium and runs in its own CI job (C-64). The UI parity
+# harness compares two captures of every page, on demand only (FE-1, C-81 D-8).
+markers = [
+    "browser: needs Playwright's Chromium; run with `pytest -m browser`",
+    "parity: UI parity captures and comparisons; run with `pytest -m parity` (tests/test_ui_parity.py)",
+]
+addopts = "-m 'not browser and not parity'"
 
 [build-system]
 requires = ["setuptools>=68"]

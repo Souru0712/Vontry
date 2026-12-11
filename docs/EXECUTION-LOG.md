@@ -5,6 +5,200 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — FE-0, FE-1, FE-5 Completed: Track F's first stages merged (docs only)
+
+**Implemented**
+- PR #73 merged to `main` (`579fd6b`) with the owner's approval and CI green: FE-0 (C-80,
+  C-81, ADR-0106, Track F), FE-1 (the parity harness, layout contracts, style ratchets), FE-5
+  (the component library), the redesign decisions C-88..C-90 and the brief, and C-91.
+- FE-0, FE-1 and FE-5 marked Completed in the task index; ADR-0106's status, the front-end
+  plan's D-6 note and the master roadmap's Track F row say so.
+
+**Verified**
+- `git merge-base --is-ancestor f731f6a origin/main`: the branch's last commit is on `main`.
+- `python scripts/check_docs.py`: 0 problems; `tests/test_docs_contract.py` and
+  `tests/test_criteria_trace.py` pass.
+
+**Files changed**
+- `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`, `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`,
+  this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- FE-2 once T4.12's template edits (`feat/t4.12-legal-pages`) are merged (C-88).
+
+## 2026-12-11 — T4.13 completed; the screen-reader pass moved after launch (C-91, docs only)
+
+**Implemented**
+- The owner closed T4.13 on what is built and verified, and moved the screen-reader pass on a
+  phone after launch as work of its own: *"As for T4.13 we are going to hold off and treat it as
+  a new feature after launch. We currently do not need it for the codebase and it is only a great
+  additional feature. So mark it complete"*. Recorded as C-91.
+- T4.13 Completed in the task index and its section; gate R-13 met with the deviation accepted;
+  NEEDS-YOU §3c's screen-reader item marked for after launch; `docs/SCREEN_READER_PASS.md` kept
+  as the procedure for that work.
+- C-88's T4.13 condition is met, so FE-2, FE-3, FE-4 and FE-6 wait only for T4.12's template
+  edits: FE-2's status, FRONTEND_ARCHITECTURE_PLAN §11, ADR-0106 and the master roadmap's Track F
+  row say so.
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems; `tests/test_docs_contract.py` and
+  `tests/test_criteria_trace.py` pass.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md` (C-91), `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/GATE_REVIEWS.md`, `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `NEEDS-YOU.md`,
+  `docs/product/NON_FUNCTIONAL_REQUIREMENTS.md` (UX-01 notes C-91), `docs/SCREEN_READER_PASS.md`
+  (now the procedure for the pass after launch), this log; C-88 and the T4.13 write-up entry
+  below point at C-91.
+
+**Open issues**
+- UX-01 asks for Employee workflows "tested with keyboard and screen reader", and T4.13's
+  acceptance for a manual checklist: until the pass is done after launch, the screen-reader half
+  rests on the names checked in Chromium (2026-12-06), not on a reader heard aloud. The owner
+  accepted this deviation; a task ID for the pass is to be named when it is scheduled.
+
+**Decisions for the owner**
+- None open. C-91 was decided directly by the owner (no PD).
+
+**Next task**
+- FE-2 once T4.12's template edits are merged (C-88).
+
+## 2026-12-11 — The redesign brief drafted and approved (C-89, PD-84 → C-90, docs only)
+
+**Implemented**
+- `docs/roadmap/REDESIGN_BRIEF.md`, the brief C-89 builds the visual redesign from, drafted from
+  `vision.md`, the v3 comps and the app as it is:
+  - purpose and constraints: routes, fields, services and permission checks unchanged; the
+    rules the tests enforce kept; UX-01..08 held; purchase orders (WF-06) stay in R1.1 (C-29);
+  - what exists: one shared palette and type, contrast of each text pair computed, the v3
+    copy that no longer holds (StockPulse, Square-only, $29, write-back), the 20-link bar (15
+    or 17 for an Employee), receiving as built;
+  - brand direction, navigation by role, one receiving area, a screen pattern, copy rules;
+  - seven steps after FE-6 (foundation, first run, floor, receiving, Owner, marketing,
+    settings and founder);
+  - every idea in `vision.md` mapped to R1 with its evidence: visual, R1.1, or out of scope;
+  - B-1..B-8 for the owner.
+- PD-84 opened and decided the same day as C-90 (owner: "Approve (A)"): the brief with
+  B-1..B-8 as recommended. The brief's status, the roadmap index and NEEDS-YOU §8 say so.
+
+**Verified**
+- `python scripts/check_docs.py`. Contrast ratios computed with the WCAG formula.
+
+**Files changed**
+- `docs/roadmap/REDESIGN_BRIEF.md` (new), `docs/roadmap/README.md`,
+  `docs/product/PRODUCT_DECISIONS.md` (PD-84, C-90), `NEEDS-YOU.md` §8, this log.
+
+**Open issues**
+- The bottom bar's four actions (B-4) and filtering exceptions by screen (§4.5) are marked
+  [OBS], to confirm with the first pilot and while planning step 1.
+- Vermilion on paper (4.55:1) and muted on bone (4.54:1) pass AA by less than 0.1; tinted
+  backgrounds need checking before use.
+
+**Decisions for the owner**
+- None open from this entry. Product scope from `vision.md` was not decided through the brief:
+  moving purchase orders into R1 would need its own decision amending C-29 for WF-06.
+- The owner names the task IDs for the seven steps and the business-wide movement log (B-6 d)
+  (C-81 D-4).
+
+**Next task**
+- None in the redesign until FE-6 is merged (C-89); step 1 then needs its task ID.
+
+## 2026-12-11 — T4.13 Accessibility: the screen-reader pass written up for the owner (docs only)
+
+**Implemented**
+- `docs/SCREEN_READER_PASS.md`: the last item of T4.13 (UX-01, gate R-13's manual half) as a
+  procedure of its own: the phone's setup (a shortcut to turn the reader off, VoiceOver and
+  TalkBack gestures), the demo reached from the phone through the owner's ngrok tunnel, what to
+  listen for, the four workflows of the keyboard pass (waste, a count, a delivery with one line
+  refused on purpose, a day's sales corrected), and a results table.
+- Linked from T4.13's entry, GATE_REVIEWS R-13 and NEEDS-YOU §3c.
+
+**Verified**
+- The demo serves only 127.0.0.1, so the phone needs the tunnel: a throwaway test (deleted)
+  signed in, opened Today, waste, counts, deliveries and daily sales, and posted a form through
+  an https tunnel-style address: passed. Nothing checks the host or the origin, and the demo's
+  cookie is not marked Secure, so the tunnel's https carries it.
+- The steps follow the pages as built: Today's tasks ("Log waste", "Count", "Receive a
+  delivery"), the Employee's permissions (count, receive and post, waste), daily sales as the
+  Owner (an Employee enters sales only where the Owner allows it, PD-37).
+- `python scripts/check_docs.py`.
+
+**Files changed**
+- `docs/SCREEN_READER_PASS.md` (new), `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (T4.13
+  progress), `docs/roadmap/GATE_REVIEWS.md` (R-13), `NEEDS-YOU.md` §3c, this log.
+
+**Open issues**
+- The pass itself is the owner's. T4.13 completes once its results are in and any fixes are
+  merged; that also meets C-88's condition on T4.13 for FE-2. *(Superseded the same day by
+  C-91, entry above: T4.13 completed without the pass, which moved after launch.)*
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- The owner's pass; then its fixes, and T4.13 marked complete. *(Superseded by C-91.)*
+
+## 2026-12-11 — Track F: D-6's wait ends with merged template edits (PD-82 → C-88); the redesign before the first customer, production last (PD-83 → C-89) (docs only)
+
+**Implemented**
+- PD-82 recorded and decided the same day as C-88 (owner: "Approve (A)"; "the idea is we want
+  to redesign before first customer"). D-6 held FE-2, FE-3, FE-4 and FE-6 until T4.12 and T4.13
+  were complete, and T4.12's last items (the host confirmed, publication on production) wait on
+  T4.09, which waits for a first customer (C-56, C-79). From C-88 the stages start once T4.12's
+  template edits (`feat/t4.12-legal-pages`) are merged and T4.13's screen-reader pass is done
+  with its fixes merged.
+- Applied to the task index (FE-2, FE-4, FE-6), the plan (§10 risk, §11 note), ADR-0106's
+  status, the master roadmap's Track F order and NEEDS-YOU's screen-reader item.
+- PD-83 recorded at the owner's request (the redesign before the first customer: Track F does
+  not change the look, the visual redesign had no brief or task, and the launch gate would not
+  order it first because pilots come before G-R1, C-43) and decided the same day as C-89
+  (owner: "Approve (A)"; "Hosting should only be the last thing since it is officially
+  production environment. The redesign should still continue"):
+  - the visual redesign goes on now, from a brief the owner approves, as tasks after FE-6;
+  - the first customer, a pilot of either kind, is onboarded only once it is merged;
+  - T4.09 is the last step: built after the redesign is merged and a customer is lined up
+    (C-56), sized by the load run on it (C-79). This replaces (A)'s first wording, which let
+    T4.09 start as soon as a customer was lined up;
+  - G-R1 needs both pilots (R-04, R-04a), so the gate follows the redesign in practice; Track F
+    stays out of T4.17's dependencies (D-4).
+- Applied to the T4.09 status, GATE_REVIEWS R-04 and R-04a, NEEDS-YOU §5 and §8, the plan's §11
+  note, ADR-0106's status and the master roadmap's Track F order.
+
+**Verified**
+- `python scripts/check_docs.py`.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md` (PD-82, PD-83, C-88, C-89),
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/GATE_REVIEWS.md`, `NEEDS-YOU.md`,
+  this log.
+
+**Open issues**
+- Before FE-2: FE-0, FE-1 and FE-5 merged to `main`; T4.12's branch merged (it conflicts with
+  this branch in this log and in PRODUCT_DECISIONS, entries added at the same place; the
+  numbers do not clash: C-82..87 and PD-78..81 there, C-88 and PD-82 here); the branch rebased
+  so parity compares against the new `main`.
+- The redesign has no brief and no tasks yet; its task IDs come with the brief (D-4: the owner
+  names the IDs). Part of `vision.md` is R1.1 scope (purchase orders, WF-06, C-29): bringing it
+  forward is a separate decision.
+
+**Decisions for the owner**
+- The redesign brief (brand, information architecture, copy, which screens first): to approve.
+- PD-77 stays open (before FE-4).
+
+**Next task**
+- None is permitted yet: FE-2 waits for the merges above and T4.13's screen-reader pass.
+
 ## 2026-12-11 — T4.12 C-82 built: Square's copies deleted 30 days after a disconnect (ADR-0107)
 
 **Implemented**
@@ -153,6 +347,152 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-09 — FE-5 Component library: macros equal to today's markup (no page changed)
+
+**Implemented**
+- `app/web/templates/components/`, imported without context (ADR-0106, plan §5):
+  - `actions`: `button`, `link_button`, `post_form` (the session's form token first, `classes`
+    and `confirm` as attributes, no statement tags inside the form tag);
+  - `forms`: `field`, `select_field`, `textarea_field`, `checkbox`, `fieldset` (each label's
+    `for` is its control's id);
+  - `feedback`: `notice`, `flash` (an error is an alert, anything else a status), `status_pill`,
+    `empty_state`;
+  - `data`: `data_table`, `stat`;
+  - `structure`: `page_header`, `card`.
+- A comment above each macro gives its parameters, the markup it writes and its accessibility
+  notes. There are no inline styles, scripts or handlers, and no access checks: money stays
+  behind the page's own `can()`.
+- Left out because no page writes them (plan §5.1, recorded in §5.2): `definition_list`,
+  `section`, the table caption, header actions, the empty state's action and the field's error.
+
+**Verified**
+- `tests/test_components.py` has 64 tests:
+  - 26 pieces of markup from 17 current templates are each found in their page, and each
+    renders to the same HTML as its macro call for the same values, character for character
+    once whitespace is collapsed. That covers escaping, empty values, and every flash, checkbox
+    and disabled state;
+  - every macro is covered;
+  - the rules hold for each module;
+  - the CSRF token comes first in `post_form`;
+  - every label names its control;
+  - messages are announced.
+- A gallery of every component, with the application's stylesheet, is written to
+  `var/components.html` (not served, ignored by Git).
+- `test_messages_after_an_action_are_announced` also renders `feedback.flash()` and checks its
+  roles; the layout contract lets `components/` stand alone.
+- No page imports the components, and the existing CSRF, security-header and accessibility scans
+  pass with the new folder.
+
+**Files changed**
+- `app/web/templates/components/{actions,forms,feedback,data,structure}.html` (new),
+  `tests/test_components.py` (new), `tests/test_accessibility.py`,
+  `tests/test_layout_contracts.py`; the plan §5.2 and the task index.
+
+**Open issues**
+- `page_header` writes `&larr;`. Thirteen back links write the character instead, so FE-6 will
+  show them as HTML differences with no pixel change.
+- Committed on `feat/frontend-architecture` with the owner's approval (C-81); not merged.
+
+**Decisions for the owner**
+- None new. PD-77 stays open (before FE-4).
+
+**Next task**
+- None is permitted yet. FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13 (C-81 D-6), and FE-6
+  also needs FE-3 and FE-4.
+
+## 2026-12-09 — FE-1 Frontend safety net: parity harness, contracts, ratchets (tests only)
+
+**Implemented**
+- **Parity harness** (marker `parity`, deselected by default with `browser`, C-81 D-8):
+  - `tests/test_ui_parity.py` serves the browser check's fixture business and visits every GET
+    page as an anonymous visitor, the Owner, an Employee and a founder (verified with a code);
+  - for each page it saves the HTML as served and screenshots at 1280 and 375 px under
+    `var/parity/<label>/` (ignored by Git), with a manifest of commit, Chromium and page counts;
+  - `tests/parity.py` normalises and compares at comparison time: tokens, nonces, the clock, a
+    new two-step key and its QR code are masked; a report lists HTML diffs and changed pixels.
+- **Layout contracts** (`tests/test_layout_contracts.py`, record mode): every page extends
+  `base.html` (the landing page, partials and emails stand alone), and each page shows the
+  header of its area. The three known defects are recorded as they are, through real requests:
+  the "Not on your plan" page shows the public header (N-1), the founder's business page the
+  application's (N-2), the console's other pages the public one (N-12, PD-77). FE-4 turns these
+  into the four layouts' contract.
+- **Style ratchets** (`tests/test_style_rules.py`): `style=""` 507, `<style>` blocks 2, colours
+  in style attributes 8, font families in style attributes 1; emails left out. Each may only fall.
+- **Founder pages in the HTML accessibility audit** (N-8): verify, console, search, health and a
+  business page, in `tests/test_accessibility.py`.
+- `tests/test_parity_helpers.py` checks the masks and the comparison in the default suite.
+
+**Verified**
+- Two captures of `346b997` (origin/main; `fe1-run3`, `fe1-run4`): 127 pages (anonymous 12,
+  Owner 72, Employee 38, founder 5), 381 files, 0 differences. The first pair differed in 21
+  files: tokens and the two-step key (masks added) and antialiasing and hover (Chromium flags and
+  a mouse move added).
+- The baseline for later stages is a capture of `346b997`; the harness runs base and change one
+  after the other on the same machine (plan §7.4).
+- The new tests pass; the founder pages meet the HTML checks with no change.
+- Nothing under `app/` changed.
+
+**Files changed**
+- `pyproject.toml` (the `parity` marker), `tests/parity.py`, `tests/test_ui_parity.py`,
+  `tests/test_parity_helpers.py`, `tests/test_layout_contracts.py`, `tests/test_style_rules.py`,
+  `tests/test_accessibility.py`; CLAUDE.md (the parity command), the plan §7.4, the task index.
+
+**Open issues**
+- A capture takes about 95 s; the harness is never run in CI.
+- ADR-0098 quotes the old `addopts` (`-m 'not browser'`); the setting now also deselects
+  `parity`.
+- Committed on `feat/frontend-architecture` with the owner's approval (C-81); not merged.
+
+**Decisions for the owner**
+- PD-77 stays open (before FE-4).
+
+**Next task**
+- FE-5 (component library), permitted now.
+
+## 2026-12-09 — FE-0 Frontend architecture decided and recorded (docs only)
+
+**Implemented**
+- **Phase 1 audit:** [UI_REDESIGN_REPOSITORY_AUDIT](audit/UI_REDESIGN_REPOSITORY_AUDIT.md)
+  (read-only) covers structure, stack, frontend, backend, styling, integrations, risks R-01..R-22,
+  and the functionality to preserve.
+- **Phase 2 plan:** [FRONTEND_ARCHITECTURE_PLAN](roadmap/FRONTEND_ARCHITECTURE_PLAN.md) proposes:
+  - four layouts, partials and a component (macro) library;
+  - stylesheets under `static/css/` in cascade layers, with brand and semantic tokens;
+  - the migration stages FE-0 to FE-7, each with acceptance criteria;
+  - the tests to keep, update and add.
+- **Owner decisions:**
+  - C-80: keep server-rendered FastAPI + Jinja and restructure the frontend inside the app.
+  - C-81: the plan and its ten decisions D-1..D-10.
+  - ADR-0106 records the architecture; it extends ADR-0007, which links to it.
+- **Track F:** FE-0..FE-7 added to the task index and given a section in the breakdown, with a
+  matching section in the master roadmap.
+- **Other documents:** TARGET_ARCHITECTURE §7 now says where the design system lives. The plan is
+  linked from the roadmap index, and the audit from the audit index (§8).
+
+**Verified**
+- `scripts/check_docs.py`: 0 problems.
+- Every count in the audit and the plan comes from scripts over the tracked templates, and the
+  layout defects from rendering the templates:
+  - the "Not on your plan" page shows a signed-in member the public header;
+  - the founder's business page shows the application header and that business's banners.
+- The test suite was run for the audit: 1,614 passed, 37 skipped, 1 failed. The failure is
+  `tests/test_load.py`'s timing-dependent test, which reproduced twice on this machine (audit
+  R-22). Nothing was changed.
+
+**Open issues**
+- The audit's R-22 (`tests/test_load.py:170`, three virtual users in 0.3 s) fails on this Windows
+  machine; whether it passes in CI was not checked.
+- Committed on `feat/frontend-architecture` with the owner's approval (C-81); not merged. FE-0
+  shares files with the owner's own 2026-12-08 edits, which stay outside its commit.
+
+**Decisions for the owner**
+- PD-77 (P2, before FE-4): the founder console's three other pages show the public header to a
+  signed-in founder today; the approved founder layout would give them its own header.
+
+**Next task**
+- FE-1 (safety net) and FE-5 (component library), both permitted now.
+- FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13 (C-81 D-6).
+
 ## 2026-12-09 — T4.12 The counsel draft on the legal pages; C-82..C-85 decided, acceptance recorded
 
 **Implemented**
@@ -250,6 +590,45 @@ issues · decisions · next task.
 - T4.12 stays open: the attorney's review, the decisions above, publication with T4.09.
 
 ---
+
+## 2026-12-08 — T4.12, T4.13, T4.17 Owner items: secret scanning, axe required, the lawyer's handoff
+
+**Implemented**
+- **Secret scanning and push protection** (T4.17, C-74, S-04): turned on for the repository at
+  the owner's request (Settings → Advanced Security → Secret Protection, push protection on).
+- **axe a required check** (T4.13, R-13): "Accessibility in a browser (axe)" added to the
+  "Protect main" ruleset's required status checks, beside the other six.
+- **The lawyer's handoff** (T4.12): one Markdown file for counsel with the company and product
+  facts, the trademark search, the business terms (C-68, C-62, C-63), how Vontry handles data,
+  the outside services and their account status, 13 questions (the documents and the company's
+  own paperwork), what is open before publication, where changes go, and `/terms`, `/privacy`,
+  `/subprocessors` and `/support` word for word, rendered from the app with production values.
+  It is kept at the repository root outside git (`.git/info/exclude`): the owner fills in the
+  LLC's own details (formation, address, EIN, signatory, IP assignment, insurance) before sending.
+
+**Verified**
+- Both GitHub settings read back as on; the ruleset lists seven required checks.
+- Secret scanning's first pass found one match: Svix's published reference vector in
+  `tests/test_resend_webhook.py`, a documentation example the signature test checks against,
+  not a credential and not the configured secret.
+- The handoff's appendices are the pages as served at `346b997`, with `support@vontry.app`.
+- `scripts/check_docs.py`.
+
+**Open issues**
+- Found while writing the handoff: the sub-processor list says Sentry handles errors "Always", but
+  no Sentry DSN is configured yet; connect it before launch or take the row off until it is.
+- The repository is public with no licence file: asked of the lawyer (question 12).
+
+**Decisions for the owner**
+- Stage 5 (JuJu validation) skipped for now by the owner (it concerns another project).
+- PD-76 decided (C-79): no host is sized now; when a first customer, or a likely one, is lined
+  up, the owner asks for the production environment (T4.09) and the load run is repeated on it
+  to size it.
+- T4.13's last item is the owner's: the screen-reader pass on a phone (NEEDS-YOU §3c).
+
+**Next task**
+- The owner's: the lawyer's review, the screen-reader pass. Code work waits on T4.09.
+
 
 ## 2026-12-08 — T4.14 The recorded run on Postgres: two hotspots fixed, a capacity gap for the owner
 
