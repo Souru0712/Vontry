@@ -5,6 +5,40 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — T4.12's template edits merged with `main`; FE-2 Ready (C-88 met)
+
+**Implemented**
+- `main` merged into `feat/t4.12-legal-pages` at the owner's request ("Yes, merge T4.12"), so
+  the branch can merge to `main`: Track F, C-79 and C-88..C-91 come in; the four conflicts were
+  appends on both sides (ADR index, decisions, task index, this log), kept in number or date
+  order, PD-76 as decided (C-79), T4.12's own status kept with the 2026-12-08 handoff note.
+- Once merged, T4.12's template edits (sign-up, terms, privacy, support, sub-processors, the
+  connection page and its emails) are on `main`, which is C-88's last condition: FE-2 → Ready;
+  FE-4 and FE-6 wait only on the stages before them. C-88, FRONTEND_ARCHITECTURE_PLAN §11,
+  ADR-0106, the master roadmap's Track F row and NEEDS-YOU §3c say so.
+- T4.12 itself stays In progress: the owner's highlighted items, the host confirmed with T4.09
+  and publication on production are left.
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems; the full suite on SQLite, ruff and mypy (see the
+  PR).
+
+**Files changed**
+- The merge; then `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/product/PRODUCT_DECISIONS.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `NEEDS-YOU.md`, this log.
+
+**Open issues**
+- NEEDS-YOU and GATE_REVIEWS still list "the lawyer's review" among the owner's checks, where
+  C-86 publishes the pages without an attorney's review: to align when T4.12 next moves.
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- FE-2: `base.html` and `scan.html` styles into `app/web/static/css/`, 0 changed pixels.
+
 ## 2026-12-11 — FE-0, FE-1, FE-5 Completed: Track F's first stages merged (docs only)
 
 **Implemented**
