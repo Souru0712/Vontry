@@ -606,6 +606,12 @@ class ProviderConnection(Base):
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     status: Mapped[str] = mapped_column(String(32), default="active")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # When it stopped being active, disconnected or revoked; None while active. What was copied
+    # from the POS is deleted 30 days later (C-82, ADR-0107), when `copies_deleted_at` is set.
+    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    copies_deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # When the Owners were told of a disconnect (a revocation is told through its exception).
+    owners_told_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class ExternalLocation(Base):

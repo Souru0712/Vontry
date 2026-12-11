@@ -26,6 +26,7 @@ def test_signup_creates_a_workspace_and_lands_on_the_dashboard(client):
     response = client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood Coffee",
             "email": "owner@rosewood.test",
             "password": "a-good-password",
@@ -40,7 +41,12 @@ def test_signup_creates_a_workspace_and_lands_on_the_dashboard(client):
 def test_short_passwords_are_rejected(client):
     response = client.post(
         "/signup",
-        data={"business_name": "X", "email": "x@rosewood.test", "password": "short"},
+        data={
+            "accept_terms": "on",
+            "business_name": "X",
+            "email": "x@rosewood.test",
+            "password": "short",
+        },
     )
     assert response.status_code == 400
     assert "at least 10 characters" in response.text
@@ -56,6 +62,7 @@ def test_login_rejects_a_wrong_password(client):
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood Coffee",
             "email": "owner@rosewood.test",
             "password": "a-good-password",
@@ -71,12 +78,22 @@ def test_login_rejects_a_wrong_password(client):
 def test_one_tenant_cannot_read_another_tenants_documents(client):
     client.post(
         "/signup",
-        data={"business_name": "A", "email": "a@rosewood.test", "password": "a-good-password"},
+        data={
+            "accept_terms": "on",
+            "business_name": "A",
+            "email": "a@rosewood.test",
+            "password": "a-good-password",
+        },
     )
     client.post("/logout")
     client.post(
         "/signup",
-        data={"business_name": "B", "email": "b@rosewood.test", "password": "a-good-password"},
+        data={
+            "accept_terms": "on",
+            "business_name": "B",
+            "email": "b@rosewood.test",
+            "password": "a-good-password",
+        },
     )
     assert client.get("/app/receiving/1").status_code == 404
 
@@ -97,7 +114,13 @@ from tests.ledger_helpers import opened  # noqa: E402
 def signed_up_with_stock(client, name="Rosewood Coffee", email="owner@rosewood.test") -> int:
     """Sign up, then give the new workspace a location and one item. Returns the item id."""
     client.post(
-        "/signup", data={"business_name": name, "email": email, "password": "a-good-password"}
+        "/signup",
+        data={
+            "accept_terms": "on",
+            "business_name": name,
+            "email": email,
+            "password": "a-good-password",
+        },
     )
     with SessionLocal() as db:
         tenant = db.query(Tenant).filter(Tenant.name == name).one()

@@ -111,6 +111,7 @@ def test_ac_sal_01_every_r1_workflow_with_no_pos(db, no_pos):
     signed_up = client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Corner Juice",
             "email": "owner@corner.test",
             "password": "a-long-enough-password",

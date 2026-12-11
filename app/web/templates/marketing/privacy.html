@@ -1,84 +1,202 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Privacy Policy</h1>
-<p class="lede">Last updated {{ legal.updated }}. Draft for review &mdash; have a lawyer check this before
-you take money.</p>
+<p class="lede">Last updated {{ legal.updated }}.
+Draft &mdash; not in effect until it is published.</p>
 
 <div class="card small">
-  <h2 style="margin-top:0;">Who we are</h2>
-  <p>Vontry is operated by {{ legal.company }} (&ldquo;we&rdquo;). This policy covers the
-  information of the businesses that use Vontry in the United States and of the people they invite
-  to their workspaces. A business decides what it records in Vontry; we handle that information on
-  its behalf, to provide the service.</p>
+  <h2 style="margin-top:0;">Who we are and what this policy covers</h2>
+  <p>Vontry is inventory software for food-service businesses in the United States, operated by
+  {{ legal.company }} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). This policy covers personal information
+  about:</p>
+  <ul>
+    <li>the people a business invites to its Vontry workspace (&ldquo;members&rdquo;), including the
+      person who creates it;</li>
+    <li>people who visit our website or write to our support address; and</li>
+    <li>people whose details appear in what a business records or uploads, such as a supplier's
+      driver named on a delivery note.</li>
+  </ul>
+  <p>Vontry has no accounts for a business's own customers, and it does not store a shopper's name,
+  email address or card from point-of-sale orders.</p>
+
+  <h2>Our two roles</h2>
+  <p><strong>For a business's records</strong> (its items, recipes, counts, deliveries, waste, sales,
+  uploaded documents, and the history of who changed what) we act on the business's behalf, as its
+  service provider. The business decides what it records and who can see it, and our
+  <a href="/terms">Terms of Service</a> limit what we may do with that information. If you are a
+  member and have a question about those records, ask your business's Owners.</p>
+  <p><strong>For everything else</strong> (sign-in, billing, support, security and our website) we
+  decide how information is used, as this policy describes.</p>
 
   <h2>What we collect</h2>
   <ul>
-    <li><strong>Account details:</strong> your business's name, the email addresses of the people
-      you invite, hashed passwords and, for two-step sign-in, an encrypted secret.</li>
-    <li><strong>What you record:</strong> items, recipes, counts, deliveries, waste, production and
-      the sales you enter or import.</li>
-    <li><strong>Point-of-sale data, if you connect Square:</strong> your locations, catalog, orders
-      and refunds. Vontry reads them; it never changes anything in your point-of-sale system.</li>
-    <li><strong>Documents you upload:</strong> photographs of supplier invoices, delivery notes and
-      packaging, and what is read from them.</li>
-    <li><strong>Payment:</strong> card details go to our payment processor and are kept by it; we
-      receive only the billing email and the state of the subscription.</li>
-    <li><strong>Records of use:</strong> sign-ins, a history of who changed what, and technical
-      logs, which never contain passwords, sign-in codes, tokens or email addresses.</li>
+    <li><strong>Account details:</strong> the business's name; each member's email address and role;
+      the member's password, stored only as a salted hash; and, if two-step sign-in is on, an
+      encrypted secret.</li>
+    <li><strong>What a business records:</strong> items, recipes, counts, deliveries, waste,
+      production, and the sales it enters or imports.</li>
+    <li><strong>Point-of-sale data, if a business connects Square:</strong> its locations, catalog,
+      orders and refunds. An order is kept as its id, time, location, line items and amounts. Vontry
+      reads Square and never changes anything in it.</li>
+    <li><strong>Uploaded documents:</strong> photos of supplier invoices, delivery notes and
+      packaging, and what is read from them. These can show names, signatures or addresses printed
+      on the document.</li>
+    <li><strong>Billing:</strong> card details go to our payment processor, Stripe, and are kept by
+      it. We receive the billing email address and the state of the subscription.</li>
+    <li><strong>Records of use:</strong> when members sign in; a history of who changed what,
+      including the IP address each change came from; and technical logs. Our logs never contain
+      passwords, sign-in codes, tokens, cookies or email addresses.</li>
+    <li><strong>Connection information:</strong> when anyone uses Vontry or visits our website, our
+      hosting and network providers receive their IP address and browser details and keep them in
+      short-term request logs; error reports can include them too. Vontry's own history of changes
+      keeps the IP address a change came from, never the browser.</li>
+    <li><strong>Support messages:</strong> what you write to
+      <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>, your email
+      address and anything you attach.</li>
   </ul>
+  <p>We get this information from members themselves, from the business that invited them, from
+  Square when a business connects it, from Stripe, and automatically when Vontry or our website is
+  used.</p>
 
   <h2>How we use it</h2>
-  <p>To run the service for you: your stock and its cost, the alerts and reports you set up, the
-  emails that come with an account (confirmations, sign-in help, invitations), support, and your
-  subscription. We do not sell personal information, we do not share it for cross-context
-  behavioral advertising, and we do not use it to build profiles.</p>
+  <ul>
+    <li>To run Vontry for the business: its stock and costs, the alerts and reports it sets up, and
+      its records.</li>
+    <li>To send the emails that come with an account: confirmations, sign-in help, invitations,
+      alerts and reports, and notices about billing, deletion and changes to our terms.</li>
+    <li>To bill the subscription.</li>
+    <li>To answer support requests, including looking at a workspace when the business asks us
+      to.</li>
+    <li>To keep Vontry secure, prevent misuse, and find and fix errors.</li>
+    <li>To comply with the law and enforce our terms.</li>
+    <li>To understand which features are used, in aggregated form that identifies no business or
+      person.</li>
+  </ul>
+  <p>We do not sell personal information, share it for cross-context behavioral advertising, use it
+  for targeted advertising, or use it to build profiles of people. We do not use it, whether or not
+  de-identified, to train artificial-intelligence models.</p>
+  <p>Account emails come with an account. If we send any other email, such as product news, it will
+  include a one-click way to stop receiving it. Our emails contain no tracking pixels or tracked
+  links.</p>
 
   <h2>Who else handles it</h2>
-  <p>Only the services on our <a href="/subprocessors">sub-processor list</a>, each for its own
-  purpose. Photos sent to be read are not used to train models. We disclose information if the law
-  requires it, and would tell you first where the law allows.</p>
+  <ul>
+    <li><strong>Our sub-processors:</strong> the services on our
+      <a href="/subprocessors">sub-processor list</a>, each only for its listed purpose, under
+      written terms that require them to protect the information. We email businesses at least
+      {{ legal.subprocessor_notice_days }} days before we add one.</li>
+    <li><strong>Anthropic, for reading photos:</strong> when a business asks Vontry to read a photo,
+      the photo goes to Anthropic's API. Anthropic keeps it only for a limited time under its
+      commercial terms and does not use it to train its models.</li>
+    <li><strong>Others in the same business:</strong> what a member does in Vontry is visible to
+      other members according to their roles. Owners, Administrators and Managers can see the
+      history of who changed what, and the business's full export includes the IP address each
+      change came from. Costs and margins are hidden from roles without permission to see
+      them.</li>
+    <li><strong>When the law requires:</strong> we disclose information if a valid legal process
+      requires it, or if needed to protect someone's safety. For a business's records, we tell the
+      business first unless the law forbids it.</li>
+    <li><strong>If Vontry changes hands:</strong> information would pass to the new operator, which
+      would have to follow this policy for the information collected under it unless you are told
+      otherwise and given a choice.</li>
+  </ul>
+
+  <h2>When we look at a workspace</h2>
+  <p>Only (1) when the business asks us to, read-only, for {{ support_minutes[0] }} to
+  {{ support_minutes[1] }} minutes, and recorded in the workspace's history; (2) when needed to
+  investigate or fix a security problem or a fault in Vontry, after which we tell the business's
+  Owners what we looked at and why, unless the law forbids it; or (3) when the law requires it.
+  Backups and other automated processes handle data without anyone viewing it.</p>
 
   <h2>Cookies</h2>
-  <p>Vontry sets one cookie, to keep you signed in, and uses no advertising or analytics cookies.</p>
+  <p>Vontry sets one cookie, to keep you signed in. It is strictly necessary. Vontry uses no
+  advertising or analytics cookies. Stripe's checkout page, which Stripe runs on its own website,
+  uses its own cookies to process payment and prevent fraud, under
+  <a href="https://stripe.com/privacy">Stripe's privacy policy</a>.</p>
 
   <h2>How long we keep it</h2>
   <ul>
-    <li>While your business has an account.</li>
-    <li>Invoice photos until their delivery is received, plus {{ photo_days }} days, or
-      {{ unreceived_photo_days }} days after upload if it never is; what was read from them stays as
-      the delivery's record.</li>
-    <li>An Owner can delete the business from Settings. After {{ window_days }} days, during which
-      any Owner can cancel, everything it holds is erased.</li>
-    <li>A business left read-only for {{ retention_days }} days, after its trial or subscription
-      ends, is deleted the same way, with {{ window_days }} days' notice to its Owners. Subscribing
-      again stops it.</li>
-    <li>Database backups kept by our host expire on their own after a few days.</li>
+    <li><strong>A business's records:</strong> while the business has an account, then deleted as
+      described below.</li>
+    <li><strong>Invoice photos:</strong> deleted {{ photo_days }} days after their delivery is
+      received, or {{ unreceived_photo_days }} days after upload if it never is. What was read from
+      them stays as part of the delivery's record.</li>
+    <li><strong>When an Owner deletes the business:</strong> any Owner can cancel within
+      {{ window_days }} days. After that, everything the business holds is erased, except an emptied
+      record that the business existed and the billing and tax records described below.</li>
+    <li><strong>When a workspace stays read-only for {{ retention_days }} days</strong>, after its
+      trial or subscription ends or because a payment is unpaid: it is deleted the same way, after at
+      least {{ window_days }} days' notice to its Owners. Subscribing again stops it.</li>
+    <li><strong>When a business disconnects Square:</strong> the data copied from Square (its
+      locations, catalog and orders) is deleted {{ legal.square_delete_days }} days later, unless the
+      business reconnects first. The business's own records keep the Square identifiers that link
+      its products and locations to Square, so reconnecting restores its setup.</li>
+    <li><strong>A member's own account:</strong> erased on request, once the member no longer belongs
+      to any business. The member is then shown as &ldquo;A former member&rdquo; in the records they
+      made, which belong to the business and stay.</li>
+    <li><strong>Backups:</strong> our host's database backups expire within
+      {{ legal.backup_days }} days, so deleted information can remain in a backup for up to
+      {{ legal.backup_days }} days.</li>
+    <li><strong>Billing and tax records:</strong> Stripe keeps payment records under its own policy.
+      We keep invoices and records of charges and taxes for as long as tax and accounting law
+      requires, generally up to seven years.</li>
+    <li><strong>Support emails:</strong> deleted {{ legal.support_email_months }} months after the
+      conversation ends.</li>
+    <li><strong>Request logs and error reports:</strong> kept by our providers for up to
+      {{ legal.provider_log_days }} days.</li>
   </ul>
 
   <h2>Security</h2>
-  <p>Connections are encrypted. Point-of-sale access tokens and two-step sign-in secrets are
-  encrypted at rest; passwords are stored only as salted hashes. Every account can turn on two-step
-  sign-in. Each business's data is kept apart from every other's. When you ask us to look into a
-  problem, we open your business read-only, for a limited time, and that access is recorded in its
-  history.</p>
+  <p>Connections to Vontry are encrypted. Passwords are stored only as salted hashes. Point-of-sale
+  access tokens and two-step sign-in secrets are encrypted at rest. Every member can turn on two-step
+  sign-in, and the accounts we use to run Vontry are protected with two-step sign-in<mark> [OWNER:
+  confirm for every provider account]</mark>. Each business's data is kept apart from every other's,
+  and automated tests check that. No system is perfectly secure: if a breach affects your
+  information, we will notify the affected business within {{ legal.breach_notice_hours }} hours of
+  becoming aware of it, and notify affected people and authorities as the law requires.</p>
 
-  <h2>Your rights</h2>
-  <p>You can export everything your business holds from Settings at any time, correct it in the
-  app, or delete the business. Depending on the state you live in (California, for example), you
-  may also have the right to know what personal information we hold about you, to have it
-  corrected or deleted, and not to be treated differently for asking. Ask us by email; we answer
-  within the time your state's law requires. If you are a member of a business's workspace, we may
-  pass your request to that business, which decides what it records.</p>
+  <h2>Your rights and choices</h2>
+  <ul>
+    <li><strong>Businesses</strong> can export everything they hold from Settings at any time,
+      correct it in Vontry, or delete the business.</li>
+    <li><strong>Members</strong> can change their password and two-step sign-in in Vontry, and ask us
+      to erase their account. For the business's records, ask the business's Owners; if you ask us
+      instead, we will pass your request to the business and tell you we have.</li>
+    <li><strong>Anyone</strong> can ask us what personal information we hold about them, for a copy
+      of it, or to correct or delete it, by emailing
+      <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. We will confirm
+      the request comes from you, usually by writing to the email address on the account, and answer
+      within {{ legal.request_response_days }} days, or tell you within that time if we need up to
+      {{ legal.request_response_days }} more days and why. An authorized agent may ask for you with
+      your written permission. If we decline, we will say why; you can ask us to reconsider by
+      replying, and we will answer within {{ legal.request_response_days }} days. We will not treat
+      you differently for asking.</li>
+  </ul>
+  <p>We honor these requests for everyone, whichever state you live in. Because we do not sell or
+  share personal information or use it for targeted advertising, an opt-out signal such as Global
+  Privacy Control has nothing to turn off; if that ever changes, we will honor those signals.</p>
 
-  <h2>Children</h2>
-  <p>Vontry is for businesses and is not directed to children under 16.</p>
+  <h2>Children and young workers</h2>
+  <p>Vontry is a tool for businesses and is not directed to children. Businesses must not invite
+  anyone under {{ legal.min_member_age }}, and we do not knowingly collect personal information from
+  children under {{ legal.min_member_age }}; if we learn we have, we delete it. A business that
+  invites a member under 18 is responsible for any permission the law requires. We do not sell or
+  share anyone's personal information, whatever their age.</p>
+
+  <h2>Where information is kept</h2>
+  <p>In the United States, except where our <a href="/subprocessors">sub-processor list</a> says
+  otherwise. Cloudflare, which runs our domain's DNS and forwards email sent to our support address,
+  operates a global network.</p>
 
   <h2>Changes to this policy</h2>
-  <p>We will tell you by email or in the app before a material change takes effect, and the date at
-  the top of this page shows when it last changed.</p>
+  <p>We will tell businesses by email at least {{ legal.terms_notice_days }} days
+  before a material change takes effect. The date at the top of this page shows when it last
+  changed.</p>
 
   <h2>Contact</h2>
-  <p style="margin-bottom:0;">{{ legal.company }}:
-  <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></p>
+  <p style="margin-bottom:0;">{{ legal.company }},
+  {{ legal.notice_address }}
+  &middot; <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. For a
+  security problem, write to the same address with &ldquo;Security&rdquo; in the subject.</p>
 </div>
 {% endblock %}

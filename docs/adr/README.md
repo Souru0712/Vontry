@@ -138,3 +138,4 @@ Task status and the record of work follow the roadmap's
 | [ADR-0104](0104-forgetting-a-person.md) | A person's own account is erased by a founder command; the business's records stay | none | Accepted |
 | [ADR-0105](0105-requests-admitted-to-the-connection-pool.md) | Requests are admitted only as far as the database pool reaches | none | Accepted |
 | [ADR-0106](0106-frontend-layouts-components-and-tokens.md) | Frontend structure: four layouts, a macro library and one token system, still server-rendered | C-80 | Accepted |
+| [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) | What was copied from a POS is deleted 30 days after a disconnect; a mapping keeps its ids | none | Accepted |

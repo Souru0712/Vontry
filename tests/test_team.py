@@ -35,7 +35,15 @@ def mailbox(monkeypatch):
 def signup(business: str, email: str) -> TestClient:
     client = TestClient(app)
     client.__enter__()
-    client.post("/signup", data={"business_name": business, "email": email, "password": PASSWORD})
+    client.post(
+        "/signup",
+        data={
+            "accept_terms": "on",
+            "business_name": business,
+            "email": email,
+            "password": PASSWORD,
+        },
+    )
     confirm_email(email)
     return client
 

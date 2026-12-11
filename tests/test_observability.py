@@ -50,7 +50,15 @@ def access_line(lines: list[dict], path: str) -> dict:
 
 
 def test_a_sign_in_leaves_no_password_or_email_in_the_logs(client, logs):
-    client.post("/signup", data={"business_name": "Rosewood", "email": EMAIL, "password": PASSWORD})
+    client.post(
+        "/signup",
+        data={
+            "accept_terms": "on",
+            "business_name": "Rosewood",
+            "email": EMAIL,
+            "password": PASSWORD,
+        },
+    )
     client.post("/logout")
     client.post("/login", data={"email": EMAIL, "password": PASSWORD + "-wrong"})
     client.post("/login", data={"email": EMAIL, "password": PASSWORD})
@@ -74,7 +82,15 @@ def test_each_request_carries_its_id_in_the_response_and_in_its_lines(client, lo
 
 
 def test_a_signed_in_request_names_its_tenant_and_user(client, logs):
-    client.post("/signup", data={"business_name": "Rosewood", "email": EMAIL, "password": PASSWORD})
+    client.post(
+        "/signup",
+        data={
+            "accept_terms": "on",
+            "business_name": "Rosewood",
+            "email": EMAIL,
+            "password": PASSWORD,
+        },
+    )
 
     client.get("/app")
 

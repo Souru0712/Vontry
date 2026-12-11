@@ -26,6 +26,11 @@ implementation sessions; the detail lives in `docs/`.
 - Update any affected doc in the same change. Technical decisions → a new ADR in `docs/adr/` from
   `0000-template.md`, added to its index (the docs checker enforces the index and one ADR per ID).
 - Never change product scope silently: stop, record the finding, propose a decision.
+- Contract notices (C-84, `docs/RUNBOOKS.md` §7): when a change touches a plan's price, the Terms or
+  Privacy text, `SUBPROCESSORS` or a feature a plan relies on, or the owner mentions a security
+  incident, a privacy request, a charge query, a breach notice, a complaint or a legal demand, tell
+  the owner in that turn which notice to send, to whom and by when, or the deadline to answer
+  (before the pages are published, say that none is owed yet). The owner relies on this reminder.
 
 ## Architecture rules (do not break)
 - Only the ledger posting service writes stock movements and balances (DR-01..07):
@@ -133,10 +138,11 @@ implementation sessions; the detail lives in `docs/`.
 - POS connections are written only by `app/connections.py` (ADR-0076): one active connection
   per merchant across businesses, tokens through `credentials()` (refreshed, encrypted), a
   provider's 401 or revocation webhook → `mark_revoked()` (critical `sync_failure`, Owners
-  emailed); `disconnect()` revokes at the provider and keeps history.
+  emailed); `disconnect()` revokes at the provider, keeps history and emails the Owners. Both
+  set `ended_at`; `connect()` clears it.
 - What a POS reports is written only by `app/pos_catalog.py` (ADR-0077): external locations,
   products (per variation) and modifiers, unique per (connection, external id), never deleted
-  (unlisted → inactive). The sync never creates a location: a POS location is tracked by one of
+  while connected (unlisted → inactive). The sync never creates a location: a POS location is tracked by one of
   the business's locations (`provider_location_id`) through `track_location()`. The catalog is
   read only through the adapter by `refresh_catalog()`: a catalog event or the hourly
   `queue_catalog_refresh` queues it as a job, and `run_sync` ("Sync now", connecting) forces it.
@@ -157,6 +163,13 @@ implementation sessions; the detail lives in `docs/`.
 - Provider webhooks are stored once by event id before anything acts on them, only through
   `app/webhook_events.py` (ADR-0080); the route answers at once: order and catalog events queue
   `ingest_orders` / `refresh_catalog`, which mark their events processed when they succeed.
+- What was copied from a POS is deleted 30 days after its connection ended, unless the business
+  reconnects (C-82, ADR-0107; `POS_COPIES_KEPT`, which the legal pages read): the daily
+  `queue_pos_copy_deletions` queues `delete_pos_copies` → `delete_copies()`, and each owning
+  module deletes its own rows (`forget_catalog()`, `forget_orders()`, `webhook_events.forget()`).
+  A product or modifier a mapping names keeps only its ids, inactive, until a reconnect's catalog
+  read fills it in. Sales, stock, mappings and `provider_location_id` stay. A new table of what a
+  POS reports joins `delete_copies()`.
 - POS refunds are sales returns (`record_pos_refund()`, ADR-0081): linked to the sale and its
   lines, never restocking (DR-26); a completed order voided at the POS goes through
   `void_sale()`; net sales money is read through `sales_money()`.

@@ -35,7 +35,7 @@ def owner():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     client = browser()
-    client.post("/signup", data={"business_name": "Corner Cafe", **OWNER})
+    client.post("/signup", data={"accept_terms": "on", "business_name": "Corner Cafe", **OWNER})
     confirm_email(OWNER["email"])
     yield client
     client.__exit__(None, None, None)
@@ -234,7 +234,12 @@ def test_support_can_turn_it_off_for_a_locked_out_person(owner):
 
 def test_an_invitation_never_signs_in_an_enrolled_account_by_password(owner):
     other = browser()
-    baker = {"business_name": "Bakery", "email": "baker@x.test", "password": OWNER["password"]}
+    baker = {
+        "accept_terms": "on",
+        "business_name": "Bakery",
+        "email": "baker@x.test",
+        "password": OWNER["password"],
+    }
     other.post("/signup", data=baker)
     confirm_email("baker@x.test")
     baker_secret, _ = turn_on(other)

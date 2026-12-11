@@ -27,7 +27,9 @@ def client():
     Base.metadata.create_all(engine)
     with TestClient(app) as test_client:
         test_client.post(
-            "/signup", data={"business_name": "Corner", **OWNER}, follow_redirects=False
+            "/signup",
+            data={"accept_terms": "on", "business_name": "Corner", **OWNER},
+            follow_redirects=False,
         )
         confirm_email(OWNER["email"])
         yield test_client

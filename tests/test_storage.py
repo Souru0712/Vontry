@@ -179,6 +179,7 @@ def test_an_invoice_photo_uploaded_through_the_app_is_served_back_from_storage(c
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood",
             "email": "o@rosewood.test",
             "password": "a-good-password",

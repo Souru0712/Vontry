@@ -144,7 +144,8 @@ The automated audit passes on every page. What it cannot judge is a real person 
       field says what it is, each button what it does, each status in words
       (2026-12-06: the names those readers are given were checked on every Employee page and
       the gaps fixed; what is left is hearing them read aloud and moving through a page).
-      FE-2 no longer waits for it (C-91); it waits for T4.12's template edits (C-88).
+      FE-2 no longer waits for it (C-91); T4.12's template edits are merged too (C-88), so FE-2
+      is ready.
       Step by step, with a results table to fill in: `docs/SCREEN_READER_PASS.md`
 - [x] PD-61 approved (C-64): axe runs in Chromium on every page in CI and passes
 - [x] The CI job "Accessibility in a browser (axe)" is a required check of the "Protect main"

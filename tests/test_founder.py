@@ -27,7 +27,7 @@ def founder(corner, monkeypatch):  # noqa: F811
         "app.support.check_code", lambda db, user, code: "totp" if code == "123456" else None
     )
     client = browser()
-    client.post("/signup", data={"business_name": "Vontry HQ", **FOUNDER})
+    client.post("/signup", data={"accept_terms": "on", "business_name": "Vontry HQ", **FOUNDER})
     with SessionLocal() as db:
         user = db.scalars(select(User).where(User.email == FOUNDER["email"])).one()
         user.mfa_enabled_at = datetime.now(UTC)

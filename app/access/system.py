@@ -127,6 +127,22 @@ def connections_with_tokens(db: Session) -> list[ProviderConnection]:
     )
 
 
+def ended_connections(db: Session, ended_by: datetime) -> list[ProviderConnection]:
+    """Connections, of any business, that ended by the given moment and still hold what was copied
+    from the POS, for the deletion sweep (C-82, ADR-0107)."""
+    return list(
+        db.scalars(
+            select(ProviderConnection)
+            .where(
+                ProviderConnection.status != "active",
+                ProviderConnection.ended_at <= ended_by,
+                ProviderConnection.copies_deleted_at.is_(None),
+            )
+            .order_by(ProviderConnection.id)
+        )
+    )
+
+
 def users_with_two_step(db: Session) -> list[User]:
     """Every account holding a two-step sign-in secret, for re-encrypting it (C-75)."""
     return list(db.scalars(select(User).where(User.mfa_secret_enc.is_not(None)).order_by(User.id)))

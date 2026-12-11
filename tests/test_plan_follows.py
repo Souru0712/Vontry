@@ -291,7 +291,12 @@ def signed_in(monkeypatch):
     client.__enter__()
     client.post(
         "/signup",
-        data={"business_name": "Pier", "email": "o@pier.test", "password": "a-good-password"},
+        data={
+            "accept_terms": "on",
+            "business_name": "Pier",
+            "email": "o@pier.test",
+            "password": "a-good-password",
+        },
     )
     with SessionLocal() as db:
         tenant = db.query(Tenant).one()

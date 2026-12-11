@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from app.access import OrgContext
 from app.access.system import memberships_of, user_by_email
+from app.audit import record_audit
 from app.db import get_db
 from app.entitlements import start_trial
 from app.mfa import start_challenge
@@ -26,11 +28,13 @@ from app.security import (
 )
 from app.throttle import LOGIN_ACCOUNT, LOGIN_IP, clear, client_ip, hit, locked_for, retry_after
 from app.web.accounts import send_link
+from app.web.marketing import LEGAL
 from app.web.templating import templates
 
 router = APIRouter()
 
 TOO_MANY = "Too many attempts. Wait a few minutes and try again, or reset your password."
+UNAGREED = "Tick the box to agree to the Terms of Service before creating the workspace."
 
 
 @router.get("/signup", response_class=HTMLResponse)
@@ -50,17 +54,23 @@ def signup(
     email: str = Form(...),
     password: str = Form(...),
     plan: str = Form(""),
+    accept_terms: str = Form(""),
     db: Session = Depends(get_db),
 ):
     email = email.strip().lower()
     chosen = sellable(db, plan)
-    if len(password) < MIN_PASSWORD_LENGTH:
+    problem = None
+    if accept_terms != "on":  # C-85; the form's `required` alone is not relied on
+        problem = UNAGREED
+    elif len(password) < MIN_PASSWORD_LENGTH:
+        problem = f"Use at least {MIN_PASSWORD_LENGTH} characters for your password."
+    if problem is not None:
         return templates.TemplateResponse(
             request,
             "auth/signup.html",
             {
                 "title": "Start free",
-                "error": f"Use at least {MIN_PASSWORD_LENGTH} characters for your password.",
+                "error": problem,
                 "business_name": business_name,
                 "email": email,
                 "plan": chosen.code if chosen else "",
@@ -95,6 +105,17 @@ def signup(
     db.flush()
     # Whoever creates a business owns it (WF-01).
     db.add(Membership(tenant_id=tenant.id, user_id=user.id, role="owner"))
+    # The proof of agreement (C-85): who accepted which Terms, when, and from where.
+    record_audit(
+        db,
+        OrgContext(tenant_id=tenant.id, user_id=user.id),
+        "legal.terms_accepted",
+        f"Accepted the Terms of Service of {LEGAL.updated} and confirmed authority to bind "
+        f"{tenant.name}",
+        subject_type="tenant",
+        subject_id=tenant.id,
+        ip=client_ip(request),
+    )
     login_user(request, db, user)
     db.flush()
     send_link(db, user, "verify_email")

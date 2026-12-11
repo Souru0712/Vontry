@@ -80,7 +80,12 @@ def owner():
     client.__enter__()
     client.post(
         "/signup",
-        data={"business_name": "Corner", "email": "o@corner.test", "password": "a-good-password"},
+        data={
+            "accept_terms": "on",
+            "business_name": "Corner",
+            "email": "o@corner.test",
+            "password": "a-good-password",
+        },
     )
     confirm_email("o@corner.test")
     with SessionLocal() as db:

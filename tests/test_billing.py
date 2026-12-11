@@ -630,6 +630,7 @@ def client_for(monkeypatch):
         test_client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Rosewood",
                 "email": "owner@rosewood.test",
                 "password": "a-good-password",
@@ -657,6 +658,19 @@ def test_choosing_a_plan_in_the_app_goes_to_stripe_with_our_price(client_for, st
     assert stripe.created["mode"] == "subscription"
 
 
+def test_checkout_requires_the_terms_and_states_the_renewal(client_for, stripe):
+    """C-85: Stripe records the acceptance with the payment, beside the renewal terms; no amount
+    is written in Vontry (DR-36)."""
+    client = client_for(SubscriptionStatus.TRIALING)
+    client.post("/billing/checkout", data={"plan": "complete"}, follow_redirects=False)
+
+    assert stripe.created["consent_collection"] == {"terms_of_service": "required"}
+    message = stripe.created["custom_text"]["submit"]["message"]
+    assert "Renews automatically every month" in message and "until you cancel" in message
+    assert "not refunded except as our Terms of Service say" in message
+    assert "$" not in message and len(message) <= 1200  # Stripe's limit for the text
+
+
 def test_a_visitor_who_picks_a_plan_signs_up_first_then_pays(stripe):
     """Account creation comes before checkout, so nothing is orphaned in Stripe."""
     Base.metadata.drop_all(engine)
@@ -672,6 +686,7 @@ def test_a_visitor_who_picks_a_plan_signs_up_first_then_pays(stripe):
         page = client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Rosewood",
                 "email": "o@rosewood.test",
                 "password": "a-good-password",

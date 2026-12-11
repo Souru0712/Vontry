@@ -189,7 +189,7 @@ def owner():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     client = browser()
-    client.post("/signup", data={"business_name": "Corner Cafe", **OWNER})
+    client.post("/signup", data={"accept_terms": "on", "business_name": "Corner Cafe", **OWNER})
     confirm_email(OWNER["email"])
     yield client
     client.__exit__(None, None, None)
@@ -224,6 +224,7 @@ def test_ac_pos_01_connecting_asks_for_product_scopes_and_stores_tokens_encrypte
     second.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Harbor Bakery",
             "email": "o@harbor.test",
             "password": OWNER["password"],
@@ -239,7 +240,8 @@ def test_ac_pos_01_connecting_asks_for_product_scopes_and_stores_tokens_encrypte
 def test_disconnecting_revokes_at_square_stops_ingestion_and_keeps_history(owner, square):
     connect_through_square(owner)
     page = owner.post("/app/connection/disconnect").text
-    assert "Square is disconnected. Your history is kept." in page
+    assert "Square is disconnected. Your history is kept;" in page
+    assert "copied from Square is deleted in 30 days unless you reconnect" in page  # C-82
     assert "Reconnect Square" in page
     assert square.revoked == ["access-c"]
     with SessionLocal() as db:

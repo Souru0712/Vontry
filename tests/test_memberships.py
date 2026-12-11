@@ -56,6 +56,7 @@ def two_businesses():
         client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Rosewood",
                 "email": "sam@rosewood.test",
                 "password": "a-good-password",

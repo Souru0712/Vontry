@@ -9,6 +9,7 @@ catalogue shows without a code change (E-03).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -16,10 +17,13 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
+from app.exports import KEEP as EXPORT_KEPT
 from app.models import BillingPlan, User
 from app.plans import public_plans
 from app.security import current_user, require_org
+from app.support import LONGEST, SHORTEST
 from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
+from app.transform.retention import POS_COPIES_KEPT
 from app.web.templating import money, templates
 
 router = APIRouter()
@@ -123,20 +127,66 @@ def pricing(
 @dataclass(frozen=True)
 class LegalTerms:
     company: str
+    entity: str
+    notice_address: str  # the registered agent's business address service: mailed notices
     governing_law: str
     venue: str
     liability_months: int
+    liability_floor_usd: int
     updated: str
+    # Periods the contract promises; nothing in the code acts on them, so they live here rather
+    # than in settings. Periods the code does act on come from settings and the services.
+    price_notice_days: int
+    terms_notice_days: int
+    feature_notice_days: int
+    subprocessor_notice_days: int
+    breach_notice_hours: int
+    backup_days: int
+    charge_query_days: int
+    cure_days: int
+    termination_notice_days: int
+    dispute_talk_days: int
+    claim_limit_years: int
+    request_response_days: int
+    min_member_age: int
+    provider_log_days: int
+    # C-82: what Vontry copied from Square is deleted this long after a disconnect. Not built yet:
+    # the deletion job takes it from here when it is.
+    square_delete_days: int
+    support_email_months: int
 
 
-# The business terms the owner set for the drafts (C-68, 2026-12-02); the wording is still for a
-# lawyer to review before the first paying customer (T4.12).
+# How long support access may last (ADR-0094), as the pages promise it.
+SUPPORT_MINUTES = (SHORTEST // timedelta(minutes=1), LONGEST // timedelta(minutes=1))
+
+# The business terms the owner set for the drafts (C-68, 2026-12-02) and the periods of the counsel
+# draft of 2026-12-08 (C-84). Each notice and deadline they create is in RUNBOOKS §7. The wording is
+# published without an attorney's review (C-86).
 LEGAL = LegalTerms(
     company="Synchro Labs LLC",
+    entity="a New York limited liability company",
+    notice_address="418 Broadway, Ste R, Albany, NY 12207",
     governing_law="New York",
     venue="New York County, New York",
     liability_months=12,
-    updated="2 December 2026",
+    liability_floor_usd=100,
+    updated="10 December 2026",
+    price_notice_days=30,
+    terms_notice_days=30,
+    feature_notice_days=30,
+    subprocessor_notice_days=15,
+    breach_notice_hours=72,
+    backup_days=7,
+    charge_query_days=60,
+    cure_days=15,
+    termination_notice_days=30,
+    dispute_talk_days=30,
+    claim_limit_years=1,
+    request_response_days=45,
+    min_member_age=13,
+    provider_log_days=90,
+    square_delete_days=POS_COPIES_KEPT // timedelta(days=1),
+    support_email_months=24,
 )
 
 
@@ -151,6 +201,9 @@ def terms(request: Request):
             "trial_days": settings.trial_days,
             "grace_days": settings.grace_days,
             "retention_days": settings.retention_days,
+            "window_days": settings.deletion_window_days,
+            "export_days": EXPORT_KEPT.days,
+            "support_minutes": SUPPORT_MINUTES,
             "legal": LEGAL,
         },
     )
@@ -170,6 +223,7 @@ def privacy(request: Request):
             # C-48 and PD-63, as the photo sweep applies them.
             "photo_days": KEEP_AFTER_RECEIVED.days,
             "unreceived_photo_days": KEEP_UNRECEIVED.days,
+            "support_minutes": SUPPORT_MINUTES,
         },
     )
 
@@ -218,12 +272,15 @@ SUBPROCESSORS = (
     Subprocessor(
         "Anthropic",
         "Reading the invoice and packaging photos you upload",
-        "The photo and what is read from it; not used to train models",
+        "The photo and what is read from it; kept by Anthropic for a limited time and not used to "
+        "train models",
         "United States",
         "Only when a photo is uploaded to be read",
     ),
+    # Not a sub-processor (the business's own provider, read at its direction); listed so the
+    # business sees where its data comes from.
     Subprocessor(
-        "Square",
+        "Square (your point-of-sale provider, if you connect it)",
         "Your point-of-sale system: Vontry reads its locations, catalog and orders",
         "What your Square account holds about those",
         "United States",
@@ -236,6 +293,14 @@ SUBPROCESSORS = (
         "Global network",
         "When you email support",
     ),
+    # Called by no code: it holds what Cloudflare forwards to the support address.
+    Subprocessor(
+        "Google",
+        "Our support mailbox (Gmail): receives and stores email sent to our support address",
+        "The messages you send to support and your email address",
+        "United States and other countries where Google keeps data",
+        "When you email support",
+    ),
 )
 
 
@@ -244,7 +309,7 @@ def subprocessors(request: Request):
     return templates.TemplateResponse(
         request,
         "marketing/subprocessors.html",
-        {"title": "Sub-processors", "subprocessors": SUBPROCESSORS},
+        {"title": "Sub-processors", "subprocessors": SUBPROCESSORS, "legal": LEGAL},
     )
 
 

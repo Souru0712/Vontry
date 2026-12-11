@@ -159,7 +159,13 @@ def client():
 
 def signed_up_with_risk(client, name="Rosewood", email="o@rosewood.test") -> int:
     client.post(
-        "/signup", data={"business_name": name, "email": email, "password": "a-good-password"}
+        "/signup",
+        data={
+            "accept_terms": "on",
+            "business_name": name,
+            "email": email,
+            "password": "a-good-password",
+        },
     )
     with SessionLocal() as db:
         tenant = db.query(Tenant).filter(Tenant.name == name).one()

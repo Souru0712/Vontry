@@ -17,11 +17,14 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
+from sqlalchemy import Delete, Update, delete, select
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
+from app.access.scoped import scope_filter, update_scoped
 from app.audit import record_audit
 from app.connections import ACTIVE, credentials, mark_revoked, name_of
 from app.models import (
@@ -30,6 +33,7 @@ from app.models import (
     ExternalModifier,
     ExternalProduct,
     Location,
+    ProductMapping,
     ProviderConnection,
     SyncRun,
     SyncStatus,
@@ -101,6 +105,58 @@ def _upsert(
             stats["deactivated"] += 1
     db.flush()
     return stats
+
+
+def _rows(db: Session, statement: Delete | Update) -> int:
+    return cast("CursorResult[Any]", db.execute(statement)).rowcount
+
+
+def forget_catalog(db: Session, org: OrgContext, connection: ProviderConnection) -> dict[str, int]:
+    """Delete what the POS reported through this connection once it has been gone 30 days (C-82,
+    ADR-0107): its locations, and every product and modifier no mapping names. One a mapping names
+    keeps only its POS ids, inactive: the reconnect's first catalog read fills it in again, so the
+    mapping holds. A business's location keeps its own `provider_location_id`."""
+    mapped_products = select(ProductMapping.external_product_id).where(
+        *scope_filter(org, ProductMapping), ProductMapping.external_product_id.is_not(None)
+    )
+    mapped_modifiers = select(ProductMapping.external_modifier_id).where(
+        *scope_filter(org, ProductMapping), ProductMapping.external_modifier_id.is_not(None)
+    )
+    own = {
+        model: (*scope_filter(org, model), model.connection_id == connection.id)
+        for model in (ExternalLocation, ExternalProduct, ExternalModifier)
+    }
+    gone = {
+        "locations": _rows(db, delete(ExternalLocation).where(*own[ExternalLocation])),
+        "products": _rows(
+            db,
+            delete(ExternalProduct).where(
+                *own[ExternalProduct], ExternalProduct.id.not_in(mapped_products)
+            ),
+        ),
+        "products_kept_as_ids": _rows(
+            db,
+            update_scoped(org, ExternalProduct)
+            .where(*own[ExternalProduct], ExternalProduct.id.in_(mapped_products))
+            .values(
+                name="", variation_name="", category=None, price_cents=None, unit=None, active=False
+            ),
+        ),
+        "modifiers": _rows(
+            db,
+            delete(ExternalModifier).where(
+                *own[ExternalModifier], ExternalModifier.id.not_in(mapped_modifiers)
+            ),
+        ),
+        "modifiers_kept_as_ids": _rows(
+            db,
+            update_scoped(org, ExternalModifier)
+            .where(*own[ExternalModifier], ExternalModifier.id.in_(mapped_modifiers))
+            .values(list_name="", name="", active=False),
+        ),
+    }
+    db.expire_all()
+    return gone
 
 
 def store_locations(

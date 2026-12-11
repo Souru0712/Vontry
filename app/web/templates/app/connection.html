@@ -16,6 +16,12 @@
     <p><strong>Not connected.</strong> Connect {{ provider }} to bring in your catalog and sales. Vontry asks only to read your business profile, catalog and orders.</p>
   {% endif %}
 
+  {% if copies_due %}
+    <p class="small">What Vontry copied from {{ provider }} (its locations, catalog and orders) is deleted on {{ copies_due|local("%d %b %Y") }} unless you reconnect. Your sales, stock and the links between your products and {{ provider }} stay.</p>
+  {% elif connection and connection.copies_deleted_at %}
+    <p class="small">What Vontry copied from {{ provider }} was deleted on {{ connection.copies_deleted_at|local("%d %b %Y") }}. Reconnecting reads the catalog and the last 7 days of orders again, and your products link up as before.</p>
+  {% endif %}
+
   {% if connection %}
   <p class="small"><a href="/app/connection/history">Sync history</a></p>
   <ul class="small">

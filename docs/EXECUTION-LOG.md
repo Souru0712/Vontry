@@ -5,6 +5,40 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — T4.12's template edits merged with `main`; FE-2 Ready (C-88 met)
+
+**Implemented**
+- `main` merged into `feat/t4.12-legal-pages` at the owner's request ("Yes, merge T4.12"), so
+  the branch can merge to `main`: Track F, C-79 and C-88..C-91 come in; the four conflicts were
+  appends on both sides (ADR index, decisions, task index, this log), kept in number or date
+  order, PD-76 as decided (C-79), T4.12's own status kept with the 2026-12-08 handoff note.
+- Once merged, T4.12's template edits (sign-up, terms, privacy, support, sub-processors, the
+  connection page and its emails) are on `main`, which is C-88's last condition: FE-2 → Ready;
+  FE-4 and FE-6 wait only on the stages before them. C-88, FRONTEND_ARCHITECTURE_PLAN §11,
+  ADR-0106, the master roadmap's Track F row and NEEDS-YOU §3c say so.
+- T4.12 itself stays In progress: the owner's highlighted items, the host confirmed with T4.09
+  and publication on production are left.
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems; the full suite on SQLite, ruff and mypy (see the
+  PR).
+
+**Files changed**
+- The merge; then `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/product/PRODUCT_DECISIONS.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `NEEDS-YOU.md`, this log.
+
+**Open issues**
+- NEEDS-YOU and GATE_REVIEWS still list "the lawyer's review" among the owner's checks, where
+  C-86 publishes the pages without an attorney's review: to align when T4.12 next moves.
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- FE-2: `base.html` and `scan.html` styles into `app/web/static/css/`, 0 changed pixels.
+
 ## 2026-12-11 — FE-0, FE-1, FE-5 Completed: Track F's first stages merged (docs only)
 
 **Implemented**
@@ -199,6 +233,154 @@ issues · decisions · next task.
 **Next task**
 - None is permitted yet: FE-2 waits for the merges above and T4.13's screen-reader pass.
 
+## 2026-12-11 — T4.12 C-82 built: Square's copies deleted 30 days after a disconnect (ADR-0107)
+
+**Implemented**
+- A connection records when it ended: `disconnect()` and `mark_revoked()` set `ended_at`;
+  `connect()` clears it, which cancels a pending deletion (the same merchant reconnects on the
+  same row). The 30 days are `POS_COPIES_KEPT` (`app/transform/retention.py`); the legal pages'
+  `LEGAL.square_delete_days` reads it.
+- A disconnect now emails the Owners (`email/connection_disconnected`, once per disconnect through
+  `owners_told_at`). That email and the revocation email (AC-POS-09) give the deletion date in
+  the business's zone. The disconnect message and the connection page say it too, and after the
+  deletion the page says the copies were deleted.
+- The daily `queue_pos_copy_deletions` (01:50 UTC) queues `delete_pos_copies` for each
+  connection that ended 30 days ago. `delete_copies()` deletes the connection's external
+  locations, unmapped products and modifiers, orders, their lines, its cursor and the business's
+  webhook events from Square. If another Square account is connected, only events from before
+  the old connection ended are deleted. A revoked connection's kept tokens are cleared too. It
+  then audits `connection.copies_deleted` with the counts. A product or modifier a mapping names
+  keeps only its ids, inactive, so a reconnect's catalog read fills the same row in and the
+  mapping holds. Sales, stock movements, mappings and `provider_location_id` stay.
+- Migration `c9e4a7b2d5f8` (additive): `ended_at`, `copies_deleted_at`, `owners_told_at`, and the
+  new job kind. A connection that had already ended counts from the upgrade.
+- The "Not built yet (C-82)" highlights are gone from Terms §8.3 and the Privacy Policy.
+
+**Verified**
+- `tests/test_pos_copies.py` (new, 7 cases):
+  - the clock starts at a disconnect and at a revocation, and each email gives the date;
+  - nothing is deleted before 30 days;
+  - after 30 days the copies go and the business's records stay;
+  - a repeated run does nothing;
+  - a reconnect within the 30 days cancels the deletion;
+  - a reconnect after it fills the ids in, and a new order sells the mapped size;
+  - with another Square account connected, its events stay.
+- The disconnect test in `tests/test_connections.py` now checks the new message.
+- Full suite on SQLite: one failure,
+  `test_load.py::test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`. It fails
+  the same way on the unchanged base (03d75be): its 0.3-second window is too short for a sign-in on
+  a busy machine. Ruff, ruff format, mypy and `scripts/check_docs.py` pass. Not run on Postgres
+  (CI covers it).
+
+**Files changed**
+- Code: `app/connections.py`, `app/pos_catalog.py`, `app/order_ingestion.py`,
+  `app/webhook_events.py`, `app/access/system.py`, `app/jobs.py`, `app/transform/jobs.py`,
+  `app/transform/retention.py`, `app/orchestration/scheduler.py`, `app/models.py`,
+  `app/web/connections.py`, `app/web/marketing.py`.
+- Migration: `migrations/versions/c9e4a7b2d5f8_pos_copies_deletion.py`.
+- Templates: `app/web/templates/app/connection.html`,
+  `app/web/templates/email/connection_{revoked,disconnected}.{html,txt}`,
+  `app/web/templates/marketing/{terms,privacy}.html`.
+- Tests: `tests/test_pos_copies.py`, `tests/test_connections.py`.
+- Docs: ADR-0107 (new; numbered after the FE branch's ADR-0106), notes in ADR-0076, -0077, -0079
+  and -0080, the ADR index, CLAUDE.md, C-82, RUNBOOKS §7, the task breakdown, and this log.
+
+**Open issues**
+- Highlight left: two-step sign-in on every account used to run Vontry (the owner's, for later).
+- C-82 was subject to an attorney confirming Square's terms allow the 30 days and the kept ids.
+  With no attorney's review (C-86), the ids are kept as decided.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- Publication with T4.09.
+
+---
+
+## 2026-12-11 — T4.12 Mailed notices go to the registered agent; Resend and Anthropic confirmed
+
+**Implemented**
+- The owner chose the registered agent's address for notices by mail, through New York Registered
+  Agent LLC's free business address service, which forwards the business's mail (the owner's
+  paperwork already arrives this way). The owner checked the suite: R, not the Y first sent.
+  `LEGAL.notice_address` is "418 Broadway, Ste R, Albany, NY 12207", addressed to the company itself
+  as a business address service expects (no "c/o"); Terms §21.1 and §22 and the Privacy Policy's
+  contact show it, so no postal-address highlight is left.
+- **Resend** (owner): open and click tracking are off on `vontry.app`, so the Privacy Policy's "no
+  tracking pixels or tracked links" is no longer highlighted.
+- **Anthropic** (owner): the Claude Console allows US inference only, so the sub-processor list
+  gives "United States" without a highlight.
+- `LEGAL`'s comment no longer says an attorney reviews the wording (C-86).
+
+**Verified**
+- `tests/test_legal_pages.py` (new: the address on all three places), `tests/test_accessibility.py`,
+  `tests/test_docs_contract.py`; ruff; mypy; `scripts/check_docs.py`.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy}.html`,
+  `tests/test_legal_pages.py`, this log.
+
+**Open issues**
+- Highlights left: two-step sign-in on every account used to run Vontry, left for later by the
+  owner (2026-12-11): it stays highlighted, and the banner with it, until it is on or the
+  sentence changes; C-82 not built.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- C-82, then publication with T4.09.
+
+---
+
+## 2026-12-10 — T4.12 Notices by email only, no attorney's review (C-86, C-87); three highlights resolved
+
+**Implemented**
+- **C-86** (owner): no attorney's review. The banner on the Terms, Privacy Policy and sub-processor
+  list now reads "Draft — not in effect until it is published" instead of asking for a lawyer, and
+  stays while any highlight is open (the existing test).
+- **C-87** (owner): notice of a change goes by email only: Terms §19.1 and §21.1 and the Privacy
+  Policy's "Changes to this policy" no longer promise a notice in Vontry. Closes the 2026-12-09 open
+  issue (nothing in the app shows announcements).
+- **Providers' logs:** highlight removed. "Up to 90 days" holds on every plan: Render keeps logs 7,
+  14 or 30 days by workspace plan, Sentry keeps errors 30 days (Developer) or 90 (paid plans).
+- **Support mailbox:** named as Google (Gmail), the inbox Cloudflare forwards `support@vontry.app`
+  to (NEEDS-YOU §2); where, as Google's own policy says: the United States and other countries.
+- **Anthropic's location:** the highlight now says what makes "United States" true. Anthropic
+  stores API data in the US (a workspace's geo is set at creation, "us" the only one offered), but
+  by default inference may run in any geography; allowing only US inference in the Claude Console
+  (the workspace's allowed and default inference geo) keeps it there, at 1.1× the token price on
+  Claude 4.6 and later, which includes `claude-opus-5`. No code change.
+- `LEGAL.updated`: 10 December 2026.
+
+**Verified**
+- `tests/test_legal_pages.py`, `tests/test_billing.py`, `tests/test_audit.py`,
+  `tests/test_accessibility.py`, `tests/test_docs_contract.py`; ruff; mypy;
+  `scripts/check_docs.py`.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy,subprocessors}.html`,
+  `tests/test_legal_pages.py`, `docs/product/PRODUCT_DECISIONS.md` (C-86, C-87),
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (T4.12's remaining work), this log.
+
+**Open issues**
+- Highlights left: the postal address for notices (Terms §21.1 and §22, the Privacy Policy's
+  contact), Resend's open and click tracking off, two-step sign-in on every account used to run
+  Vontry, Anthropic's US-only inference; and C-82, not built.
+- A personal Gmail account comes with no data processing terms from Google; Google Workspace
+  does. Worth moving the support inbox before the first customer.
+
+**Decisions for the owner**
+- C-86 and C-87 decided.
+- The postal address for notices: the page and the public repository publish it, so a registered
+  agent's or mail service's address rather than a home address.
+
+**Next task**
+- C-82 (Square's copies deleted 30 days after a disconnect), then publication with T4.09.
+
+---
+
 ## 2026-12-09 — FE-5 Component library: macros equal to today's markup (no page changed)
 
 **Implemented**
@@ -345,6 +527,104 @@ issues · decisions · next task.
 - FE-1 (safety net) and FE-5 (component library), both permitted now.
 - FE-2, FE-3, FE-4 and FE-6 wait for T4.12 and T4.13 (C-81 D-6).
 
+## 2026-12-09 — T4.12 The counsel draft on the legal pages; C-82..C-85 decided, acceptance recorded
+
+**Implemented**
+- **Terms of Service** (`marketing/terms.html`): the counsel draft of 2026-12-08, sections 1–22
+  (automatic renewal, taxes, the business's data and Square, the processor terms of §9, document
+  reading, the figures' limits, indemnity, suspension, disputes with a jury waiver and individual
+  claims). The draft is not an attorney's review: the "Draft for review" banner stays.
+- **Privacy Policy** (`marketing/privacy.html`): the draft's Part 3, with its `[DEV]` blanks
+  answered from the code: the history is seen by Owners, Administrators and Managers
+  (`audit.view`); members have no display name; sessions keep times and the throttle hashes, no
+  browser is stored anywhere, and the history of changes keeps the address a change came from
+  (corrected with C-85 below); one session cookie.
+- **Sub-processors and support:** the 15-day notice on the list, Anthropic's retention, Square
+  named as the business's own provider, a support-mailbox row (provider and place for the owner);
+  the support page's "when we look inside" as the draft words it, and an accessibility statement
+  (WCAG 2.1 AA, UX-01, checked by axe on every page).
+- **Every period on the pages comes from what acts on it:** trial, grace, retention and the
+  deletion window from settings; photos from the sweep's rule; the export's 3 days from
+  `app/exports.py`; support access's 5–60 minutes from `app/support.py`. The contract's own periods
+  (notices, breach hours, cure, claims) are `LEGAL` in `app/web/marketing.py`, since no code acts
+  on them; the draft's 14 settings were not added.
+- **Choices still the owner's are highlighted** (`<mark>`, "[OWNER: …]"): Anthropic's region, the
+  support mailbox, the providers' log retention, the postal address, Resend's tracking and two-step
+  sign-in on the provider accounts. Terms §4.2 allows the shared floor device (PD-14, ADR-0073)
+  instead of the draft's "one sign-in per person".
+- **PD-78 decided → C-82** (owner, same day): Square's copies are deleted 30 days after a
+  disconnect unless the business reconnects; its own records keep the bare Square ids, so a
+  reconnect needs no re-mapping and no order read beyond the usual 7 days. Terms §8.3 and the
+  Privacy Policy say so (`LEGAL.square_delete_days`), highlighted "Not built yet (C-82)" until the
+  deletion is built.
+- **PD-79 decided → C-83** (owner, same day, amends C-68): Terms §7.2 refunds the unused part of a
+  paid period only when Vontry ends the agreement or stops the service (not for a breach) or the
+  law requires it; §9.5 and §19.2 let a business that rejects a change cancel (§7.1), without a
+  refund. The draft's 30-day refund window is gone from `LEGAL`.
+- **PD-80 decided → C-84** (owner, same day, amends C-68): the draft's periods as written (72-hour
+  breach notice), liability capped at the greater of 12 months' fees before the event and $100,
+  support emails deleted after 24 months (`LEGAL.support_email_months`).
+- **Reminders for every notice and deadline** (the owner's request with C-84): `docs/RUNBOOKS.md`
+  §7 lists what must be sent before a change (price, Terms, features, sub-processors, ending,
+  suspending, looking inside) and what must be answered by when after something arrives (breach
+  72 h, privacy request 45 days, charge query, breach notice 15 days, complaint 30 days, legal
+  demand); CLAUDE.md tells every session to raise the notice and its date when a trigger comes up.
+- **PD-81 decided → C-85, built** (owner, same day): sign-up has an unticked "I agree to the Terms
+  of Service" box, refused on the server without it; the business's history records
+  `legal.terms_accepted` (a new "Terms and policies" category) with the person, the Terms' date
+  (`LEGAL.updated`), the time and the address. Checkout requires Stripe's Terms box
+  (`consent_collection`) and states the renewal and refund terms beside the button, with no amount
+  (DR-36). The confirmation is Stripe's own receipt. Every test that signs up now ticks the box
+  (45 posts in 36 files, formatting included).
+- **A correction found while building it:** the business's history keeps the IP address each
+  change came from (`audit_events.ip`, in the full export too); the Privacy Policy said Vontry's
+  records keep no IP address. It now says the history does, and Terms §4.4 tells the business so.
+
+**Verified**
+- `tests/test_legal_pages.py` (15): the pages render the acting periods, bill the plans as built
+  (Complete per POS-connected location, Standalone per business), name the roles that hold
+  `audit.view`, say the history keeps where a change came from, and keep every open choice and
+  unbuilt promise highlighted, with the banner on while one is; C-68's assertions carry C-83 and
+  C-84; sign-up offers an unticked box, creates nothing without it, and records the acceptance.
+  `tests/test_billing.py`: Checkout requires the Terms and states the renewal, with no amount.
+- Accessibility and docs-contract tests; ruff; mypy; `scripts/check_docs.py`.
+- Full suite on SQLite on the commit's own tree (`origin/main` plus this change): 1,623 passed,
+  37 skipped, none failed. One load-script test depends on timing on this machine:
+  `test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away` (`tests/test_load.py`)
+  failed in two earlier runs, the same way on a clean copy of `346b997`, and passed in this one.
+  Postgres not run locally.
+
+**Files changed**
+- `app/web/marketing.py`, `app/web/templates/marketing/{terms,privacy,subprocessors,support}.html`,
+  `tests/test_legal_pages.py`, `docs/product/PRODUCT_DECISIONS.md` (PD-78..81, C-82..85),
+  `docs/RUNBOOKS.md` §7, `CLAUDE.md`, this log.
+- C-85: `app/web/auth.py`, `app/web/templates/auth/signup.html`, `app/audit.py`,
+  `app/web/billing.py`, `tests/test_billing.py`, and the sign-up posts in 35 other test files.
+
+**Open issues**
+- C-82 is not built: the deletion job, its ADR (how a mapping keeps its Square id once the
+  catalog copy is gone) and the Owners' email, before the pages are published; ADR-0076 and
+  ADR-0077 ("keeps history", "never deleted") change with it.
+- Already true, no work: deleting a business cancels its Stripe subscription; Sentry is set
+  with `send_default_pii=False` and a scrubber (no DSN configured yet).
+- Terms §19.1 and the Privacy Policy promise notice of a change "by email and in Vontry"; nothing
+  shows an announcement in the app yet. Before publication: build one, or say "by email" only.
+- The draft and its memo hold the LLC's and the owner's details: kept out of the repository.
+
+**Decisions for the owner**
+- PD-78 (C-82), PD-79 (C-83), PD-80 (C-84) and PD-81 (C-85) decided.
+- Stripe's dashboard, test and live, before anyone subscribes: the Terms URL (Checkout fails
+  without it), payment receipts and upcoming-renewal emails (RUNBOOKS §7).
+- The owner's actions from the draft's memo §1.5: New York sales-tax registration at least 20
+  days before the first charge, the operating agreement and IP assignment, Stripe live in the
+  LLC's name, a postal address, the support mailbox, Resend tracking off, two-step sign-in on the
+  provider accounts, the New York attorney's sign-off.
+
+**Next task**
+- T4.12 stays open: the attorney's review, the decisions above, publication with T4.09.
+
+---
+
 ## 2026-12-08 — T4.12, T4.13, T4.17 Owner items: secret scanning, axe required, the lawyer's handoff
 
 **Implemented**
@@ -382,6 +662,7 @@ issues · decisions · next task.
 
 **Next task**
 - The owner's: the lawyer's review, the screen-reader pass. Code work waits on T4.09.
+
 
 ## 2026-12-08 — T4.14 The recorded run on Postgres: two hotspots fixed, a capacity gap for the owner
 

@@ -25,6 +25,7 @@ def signed_in(client):
     client.post(
         "/signup",
         data={
+            "accept_terms": "on",
             "business_name": "Rosewood",
             "email": "o@rosewood.test",
             "password": "a-good-password",

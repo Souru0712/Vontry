@@ -23,11 +23,14 @@ import logging
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from typing import Any, cast
 
-from sqlalchemy import func
+from sqlalchemy import Delete, delete, func, select
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
+from app.access.scoped import scope_filter
 from app.connections import ACTIVE, credentials, mark_revoked, name_of
 from app.exceptions import apply_findings, clear, record_exception
 from app.models import (
@@ -391,6 +394,41 @@ def ingest_orders(db: Session, org: OrgContext, now: datetime | None = None) -> 
     ):
         totals.update(_ingest_connection(db, org, connection, now))
     return dict(totals)
+
+
+def _deleted(db: Session, statement: Delete) -> int:
+    return cast("CursorResult[Any]", db.execute(statement)).rowcount
+
+
+def forget_orders(db: Session, org: OrgContext, connection: ProviderConnection) -> dict[str, int]:
+    """Delete the connection's orders as the POS told them, their lines and its read cursor, once
+    it has been gone 30 days (C-82, ADR-0107). The sales they became are the business's own and
+    stay; a reconnect starts a new cursor 7 days back, as a first connection does."""
+    orders = select(ExternalOrder.id).where(
+        *scope_filter(org, ExternalOrder), ExternalOrder.connection_id == connection.id
+    )
+    gone = {
+        "order_lines": _deleted(
+            db,
+            delete(ExternalOrderLine).where(
+                *scope_filter(org, ExternalOrderLine), ExternalOrderLine.order_id.in_(orders)
+            ),
+        ),
+        "orders": _deleted(
+            db,
+            delete(ExternalOrder).where(
+                *scope_filter(org, ExternalOrder), ExternalOrder.connection_id == connection.id
+            ),
+        ),
+        "cursors": _deleted(
+            db,
+            delete(OrderCursor).where(
+                *scope_filter(org, OrderCursor), OrderCursor.connection_id == connection.id
+            ),
+        ),
+    }
+    db.expire_all()
+    return gone
 
 
 def order_summary(db: Session, org: OrgContext, connection: ProviderConnection) -> OrderSummary:

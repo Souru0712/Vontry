@@ -73,6 +73,7 @@ async def test_a_slow_extraction_does_not_hold_up_other_requests(monkeypatch):
         await client.post(
             "/signup",
             data={
+                "accept_terms": "on",
                 "business_name": "Rosewood",
                 "email": "o@rosewood.test",
                 "password": "a-good-password",
