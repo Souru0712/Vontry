@@ -5,14 +5,19 @@ issues · decisions · next task.
 
 ---
 
-## 2026-12-11 — T4.12 Mailed notices go to the registered agent
+## 2026-12-11 — T4.12 Mailed notices go to the registered agent; Resend and Anthropic confirmed
 
 **Implemented**
-- The owner chose the registered agent's address for notices by mail: "c/o New York Registered
-  Agent LLC, 418 Broadway, Ste Y, Albany, NY 12207", from the agent's details the owner sent. The
-  counsel draft had found two versions in the owner's records (the other "Registered Agents Inc.,
-  Ste R"). `LEGAL.notice_address` holds it; Terms §21.1 and §22 and the Privacy Policy's contact
-  show it, so no postal-address highlight is left.
+- The owner chose the registered agent's address for notices by mail, through New York Registered
+  Agent LLC's free business address service, which forwards the business's mail (the owner's
+  paperwork already arrives this way). The owner checked the suite: R, not the Y first sent.
+  `LEGAL.notice_address` is "418 Broadway, Ste R, Albany, NY 12207", addressed to the company itself
+  as a business address service expects (no "c/o"); Terms §21.1 and §22 and the Privacy Policy's
+  contact show it, so no postal-address highlight is left.
+- **Resend** (owner): open and click tracking are off on `vontry.app`, so the Privacy Policy's "no
+  tracking pixels or tracked links" is no longer highlighted.
+- **Anthropic** (owner): the Claude Console allows US inference only, so the sub-processor list
+  gives "United States" without a highlight.
 - `LEGAL`'s comment no longer says an attorney reviews the wording (C-86).
 
 **Verified**
@@ -24,10 +29,9 @@ issues · decisions · next task.
   `tests/test_legal_pages.py`, this log.
 
 **Open issues**
-- Highlights left: Resend's open and click tracking off, two-step sign-in on every account used to
-  run Vontry, Anthropic's US-only inference; C-82 not built.
-- Ordinary mail reaches the business at that address only if the agent's plan forwards it (many
-  plans take only legal papers): the owner's to confirm with the agent.
+- Highlights left: two-step sign-in on every account used to run Vontry, left for later by the
+  owner (2026-12-11): it stays highlighted, and the banner with it, until it is on or the
+  sentence changes; C-82 not built.
 
 **Decisions for the owner**
 - None new.

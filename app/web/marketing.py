@@ -127,7 +127,7 @@ def pricing(
 class LegalTerms:
     company: str
     entity: str
-    notice_address: str  # the registered agent's: where mailed notices go
+    notice_address: str  # the registered agent's business address service: mailed notices
     governing_law: str
     venue: str
     liability_months: int
@@ -164,7 +164,7 @@ SUPPORT_MINUTES = (SHORTEST // timedelta(minutes=1), LONGEST // timedelta(minute
 LEGAL = LegalTerms(
     company="Synchro Labs LLC",
     entity="a New York limited liability company",
-    notice_address="New York Registered Agent LLC, 418 Broadway, Ste Y, Albany, NY 12207",
+    notice_address="418 Broadway, Ste R, Albany, NY 12207",
     governing_law="New York",
     venue="New York County, New York",
     liability_months=12,
@@ -273,7 +273,7 @@ SUBPROCESSORS = (
         "Reading the invoice and packaging photos you upload",
         "The photo and what is read from it; kept by Anthropic for a limited time and not used to "
         "train models",
-        "United States [OWNER: true once the Claude Console allows US inference only]",
+        "United States",
         "Only when a photo is uploaded to be read",
     ),
     # Not a sub-processor (the business's own provider, read at its direction); listed so the
