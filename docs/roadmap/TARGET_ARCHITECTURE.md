@@ -174,10 +174,22 @@ failure: job retries with back-off → dead letter → `sync_failure` exception 
 
 ## 7. Frontend
 
-Server-rendered Jinja with the existing design system (`app/web/static/`, redesign `22ee0b5`).
-Floor screens (waste, counts, production, receiving lines, daily sales) are mobile-first and use
-small progressive enhancement; **HTMX is allowed for those screens only** if approved (ID-07). No
-SPA framework, no CSS framework swap (baseline audit 03).
+Server-rendered Jinja (ID-07, confirmed by C-80: no SPA framework, no separate frontend
+application, no JSON API for the existing workflows). Floor screens (waste, counts, production,
+receiving lines, daily sales) are mobile-first and use small progressive enhancement; **HTMX is
+allowed for those screens only** if approved (ID-07). No SPA framework, no CSS framework swap
+(baseline audit 03).
+
+Structure (ADR-0106, Track F, [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE_PLAN.md)):
+
+- **Layouts.** Each page extends one of four layouts under `app/web/templates/layouts/`:
+  marketing, auth, app and founder, all built on `_document.html`. Chrome pieces live in
+  `partials/`, and macros in `components/`. Page templates keep their paths.
+- **Stylesheets.** Files under `app/web/static/css/`: brand and semantic tokens, base, layout,
+  components, utilities, one file per surface and per page. They are linked through
+  content-versioned URLs.
+- **Status, 2026-12-09.** The application's stylesheet is still inline in `base.html` (redesign
+  `22ee0b5`), and the landing page uses `app/web/static/landing.css`. They move in FE-2 and FE-3.
 
 ## 8. API surface
 

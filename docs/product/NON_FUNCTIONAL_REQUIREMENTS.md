@@ -83,7 +83,7 @@ everything below follows from that.
 
 | ID | Requirement |
 |---|---|
-| UX-01 | WCAG 2.1 AA for all screens; Employee workflows tested with keyboard and screen reader |
+| UX-01 | WCAG 2.1 AA for all screens; Employee workflows tested with keyboard and screen reader (the screen-reader test on a phone after launch, C-91; until then the names a screen reader is given are checked in Chromium) |
 | UX-02 | Mobile-first for Employees workflows (375 px); tablet for counts and receiving; desktop for reports |
 | UX-03 | Touch targets ≥ 44 px; works with gloves/wet hands assumptions (large controls on line screens) |
 | UX-04 | Consistent terminology per [PRODUCT_GLOSSARY](PRODUCT_GLOSSARY.md); no implementation jargon in UI |

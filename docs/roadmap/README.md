@@ -32,7 +32,7 @@ Phase 2 (C-34 wording) with no requirement change.
 | 1 | This README | Overview, governance, handoff |
 | 2 | [IMPLEMENTATION_DECISIONS](IMPLEMENTATION_DECISIONS.md) | ID-01..ID-23, approved 2026-11-05 (C-43); open questions |
 | 3 | [MASTER_DEVELOPMENT_ROADMAP](MASTER_DEVELOPMENT_ROADMAP.md) | Stages, milestones, priorities, exit criteria |
-| 4 | [DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md) | 87 detailed tasks (Stages 0–4) + outline tasks (4B–8); **status index** |
+| 4 | [DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md) | 87 detailed tasks (Stages 0–4) + outline tasks (4B–8) + Track F (FE-0–FE-7); **status index** |
 | 5 | [GAP_ANALYSIS](GAP_ANALYSIS.md) | Requirement groups → class, impact, action, stage |
 | 6 | [TARGET_ARCHITECTURE](TARGET_ARCHITECTURE.md) | Components, data flows, integration architecture, deployment |
 | 7 | [TARGET_DOMAIN_AND_DATA_ARCHITECTURE](TARGET_DOMAIN_AND_DATA_ARCHITECTURE.md) | Tables, ledger strategy, transaction boundaries, retention |
@@ -45,6 +45,8 @@ Phase 2 (C-34 wording) with no requirement change.
 | 14 | [CUSTOMER_VALIDATION_PLAN](CUSTOMER_VALIDATION_PLAN.md) | Hypotheses, interviews, experiments, evidence log (Track V) |
 | 15 | [JUJU_VALIDATION_PLAN](JUJU_VALIDATION_PLAN.md) | JuJu reference tenant and parity scenarios (Stage 5) |
 | 16 | [GATE_REVIEWS](GATE_REVIEWS.md) | Evidence for each stage gate, and the owner's sign-off |
+| 17 | [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE_PLAN.md) | Layouts, components, tokens and stylesheets; Track F stages with their acceptance criteria (C-80, C-81, ADR-0106) |
+| 18 | [REDESIGN_BRIEF](REDESIGN_BRIEF.md) | The visual redesign after FE-6, before the first customer: brand, navigation by role, receiving, copy, steps; the owner's notes mapped to R1 (C-89; approved as C-90) |
 
 ## 4. Governance
 

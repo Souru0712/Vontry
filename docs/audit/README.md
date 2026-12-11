@@ -81,3 +81,9 @@ APP_BASE_URL=http://localhost:8000 .venv/Scripts/python.exe -m pytest -q -p no:c
 - JuJu UI components and some migrations were read by name/grep only ([JuJu audit §11](JUJU_TECHNICAL_AUDIT.md#11-limitations-of-this-audit)).
 - The JuJu audit was drafted by a delegated agent and spot-checked by the lead auditor (ledger
   write rules, Square token model, webhook HMAC, migration count, post-CI diff).
+
+## 8. Later audits
+
+| Date | Audit | Outcome |
+|---|---|---|
+| 2026-12-09 | [UI_REDESIGN_REPOSITORY_AUDIT](UI_REDESIGN_REPOSITORY_AUDIT.md): the repository before the UI redesign (read-only; structure, stack, frontend, backend, styling, integrations, risks) | The frontend stays server-rendered and is restructured inside the app (C-80); plan and decisions in [FRONTEND_ARCHITECTURE_PLAN](../roadmap/FRONTEND_ARCHITECTURE_PLAN.md) (C-81), built as Track F |

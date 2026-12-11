@@ -1,0 +1,20 @@
+{#- Data (FE-5, ADR-0106): tables and figures. Import without context. Money stays behind the
+    page's own `can(request, "inventory.view_costs")` check around the call. -#}
+
+{#- data_table(), called as a block for the table's head, body and foot.
+    Writes: div.table-wrap > table, so a wide table scrolls inside its wrapper on a phone
+    instead of widening the page. -#}
+{% macro data_table() -%}
+<div class="table-wrap">
+<table>
+{{ caller() }}
+</table>
+</div>
+{%- endmacro %}
+
+{#- stat(label, value), optionally called as a block for a note under the figure.
+    Writes: div.card > div.stat-label (the words first, so they are read before the figure) and
+    div.stat, then the caller's note when there is one. -#}
+{% macro stat(label, value) -%}
+<div class="card"><div class="stat-label">{{ label }}</div><div class="stat">{{ value }}</div>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{%- endmacro %}

@@ -36,6 +36,7 @@ Stage 6  Multi-location ───────────── M8   (gate: payi
 Stage 7  Advanced ─────────────────── M9   (gate: ≥ 3 paying customers asking, PD-34)
 Stage 8  Native POS feasibility ───── M10 go/no-go   (gate: $1,000 MRR C-26 + PD-35 evidence)
 Track V  Customer validation, in parallel from now (TR-31; CUSTOMER_VALIDATION_PLAN)
+Track F  Frontend architecture FE-0–FE-7, outside G-R1 (C-80, C-81; FRONTEND_ARCHITECTURE_PLAN)
 ```
 
 The task index records each task's milestone ([DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md#index)).
@@ -119,6 +120,17 @@ recommendation); ≥ 60 days of ledger history for forecasting.
 T8.01–T8.04: evaluation only, ending in a build / partner / integrate / defer recommendation.
 **Gate to even start:** $1,000 MRR (C-26) and PD-35 evidence. No implementation without the owner's
 explicit approval.
+
+### Track F — Frontend architecture (P2), outside G-R1
+
+| | |
+|---|---|
+| Why | Separate the marketing site, application, sign-in and founder layouts; one component library and one design token system, so the user experience can be redesigned without touching the backend (C-80) |
+| Tasks | FE-0–FE-7 ([plan](FRONTEND_ARCHITECTURE_PLAN.md), ADR-0106) |
+| Order | FE-0, FE-1 and FE-5 from now; FE-2, FE-3, FE-4 and FE-6 after T4.12's template edits are merged (C-88; T4.13 completed with its screen-reader pass moved after launch, C-91); FE-7 after the migration, once legacy references are verified (C-81); the visual redesign after FE-6, from an approved brief, merged before the first customer is onboarded, with the production environment (T4.09) last (C-89) |
+| Exit criteria | Every page on one of the four layouts and on the shared components and tokens; no inline styles; the final parity report lists only approved differences |
+
+Not on the critical path: G-R1 does not wait for it.
 
 ## 4. Critical path
 

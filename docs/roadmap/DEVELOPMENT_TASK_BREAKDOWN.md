@@ -114,21 +114,29 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T4.06 | Account deletion and retention | P1 | M | M6 | T4.05 | Completed (2026-11-27; Owner request with password, 7-day cancellable window, banner; retention sweep after 90 days read-only; the due job cancels Stripe, revokes the POS, deletes files and every business row and its sole members, keeps a tombstone, confirms; AC-ADM-05; PD-59 proposed) |
 | T4.07 | Founder console and audited support access | P1 | M | M6 | T1.12, T1.20 | Completed (2026-11-27; FOUNDER_EMAILS with two-step sign-in and a fresh code per session; find a business, its health, retry dead jobs; read-only support access with a reason, 5-60 min, in the business's history as support, ending by itself; PD-60 proposed) |
 | T4.08 | Plan and entitlements view | P1 | S | M6 | T4.01 | Completed (2026-11-27; /app/subscription: plan, status, billed or would-be quantity, what it includes, locations and invoices read against the limits, portal; `subscription.view` for Owners and Administrators) |
-| T4.09 | Production environment, backups, email | P1 | M | M6 | T0.09 | Deferred (C-56: until a first customer is lined up; what is left in the 2026-11-27 execution-log entry) |
+| T4.09 | Production environment, backups, email | P1 | M | M6 | T0.09 | Deferred (C-56: until a first customer is lined up; C-89: the last step, after the redesign is merged; what is left in the 2026-11-27 execution-log entry) |
 | T4.10 | Monitoring and alerting | P1 | M | M6 | T4.09 | In progress (2026-11-27; integrity metrics per business and OBS-06 thresholds on /founder/health; hourly founder alert email, deduplicated; scheduler heartbeat in /readyz. Left: Sentry alert rule, uptime monitor with phone alerts, backup-failure alert (with T4.09)) |
 | T4.11 | Rebrand to Vontry | P1 | S | M6 | — | Completed (2026-11-26; pages, emails, senders and marketing say Vontry since C-55; grep test on templates, app strings and public pages; the project name stays an internal identifier) |
-| T4.12 | Legal and support pages | P1 | S | M6 | owner content | In progress (2026-11-27: /support and /subprocessors, links, the drafts' facts corrected; 2026-12-02: full Terms and Privacy drafts on the owner's business terms (C-68: Synchro Labs LLC, New York law, 12-month cap, no refunds, US only); left: the lawyer's review, the host confirmed with T4.09, publication on production) |
-| T4.13 | Accessibility review and fixes | P1 | M | M6 | Stage 2 UI | In progress (2026-11-27; every page an Owner and an Employee see passes an automated audit: language, one heading, named fields, buttons and links, image alt, unique ids, pills with words; 44px touch targets; 14 fixes; 2026-11-29: axe-core in Chromium on every Owner and Employee page in a CI job of its own (C-64, ADR-0098), two contrast failures fixed; 2026-12-02: keyboard-only pass on the demo (waste, a count, a delivery, a day's sales) with four fixes: a visible focus ring on fields, every row's button named after its row, messages announced as a status or alert, count fields named after their item; 2026-12-06: Chromium's computed names checked on the Employee's pages, the invoice review's fields named after their product with problems listed in the alert, Expiring's buttons named after their item, a refused delivery line kept as typed, jump links on the waste page. Left: the screen-reader pass on a phone and the axe required check (owner)) |
-| T4.14 | Load test at design headroom | P1 | M | M6 | T4.09 | In progress (2026-12-08; the recorded run on Postgres at 500 businesses: the pool starvation it found fixed (ADR-0105) and sale consumption 4× faster (23.4 sales/s); PERF-04 and -07 pass and every screen meets its target alone, but at C-69's profile the laptop's server kept up 63 of about 100 pages/s, so PERF-01, -02, -03 and -05 miss at headroom. Left: the owner's PD-76) |
+| T4.12 | Legal and support pages | P1 | S | M6 | owner content | In progress (2026-11-27: /support and /subprocessors, links, the drafts' facts corrected; 2026-12-02: full Terms and Privacy drafts on the owner's business terms (C-68: Synchro Labs LLC, New York law, 12-month cap, no refunds, US only); 2026-12-08: the lawyer's handoff prepared, kept outside git for the LLC's own details; left: the lawyer's review, the host confirmed with T4.09, publication on production) |
+| T4.13 | Accessibility review and fixes | P1 | M | M6 | Stage 2 UI | Completed (2026-12-11, C-91: the screen-reader pass on a phone moved after launch as work of its own; 2026-11-27: every page an Owner and an Employee see passes an automated audit: language, one heading, named fields, buttons and links, image alt, unique ids, pills with words; 44px touch targets; 14 fixes; 2026-11-29: axe-core in Chromium on every Owner and Employee page in a CI job of its own (C-64, ADR-0098), two contrast failures fixed; 2026-12-02: keyboard-only pass on the demo (waste, a count, a delivery, a day's sales) with four fixes: a visible focus ring on fields, every row's button named after its row, messages announced as a status or alert, count fields named after their item; 2026-12-06: Chromium's computed names checked on the Employee's pages, the invoice review's fields named after their product with problems listed in the alert, Expiring's buttons named after their item, a refused delivery line kept as typed, jump links on the waste page. 2026-12-08: axe a required check on `main`) |
+| T4.14 | Load test at design headroom | P1 | M | M6 | T4.09 | In progress (2026-12-08; the recorded run on Postgres at 500 businesses: the pool starvation it found fixed (ADR-0105) and sale consumption 4× faster (23.4 sales/s); PERF-04 and -07 pass and every screen meets its target alone, but at C-69's profile the laptop's server kept up 63 of about 100 pages/s, so PERF-01, -02, -03 and -05 miss at headroom. PD-76 decided (C-79): the run is repeated on T4.09's host, which it sizes. Left: that run) |
 | T4.15 | Invoice extraction trial on real invoices | P1 | S | M6 | T2.11, OA-4 | Completed (2026-12-03; each reading's tokens kept on its invoice (`documents.extract_usage`, migration `d6f1b8e3a5c7`), `extraction-quality` reports tokens and cost per invoice beside per-field accuracy; the trial runs locally while staging waits (C-56). Run on four real invoices (JFC and Hadson, 16 pages, 284 lines), kept out of the repository: quantities, prices and amounts right on every line, 57 of 59 dates; receiving's piece count fixed for ounces written Z, pieces times a pack size and bracketed packs; 23¢ to 65¢ an invoice; a reading the API refuses now points to receiving by hand. PD-25's cap kept at 40 (C-70); the photo draft against the owner's purpose (C-71) is PD-70, with PD-67 and PD-68, OPEN) |
 | T4.16 | Contract migration (DM-16) | P1 | L | M6 | T1.05, T1.13, T1.18, T3.12 | Completed (2026-12-02; C-65, ADR-0099: `users.tenant_id`, `tenants.plan` and `stock_items` with its `qty_base` projection dropped; stock is held on `item_locations`, its quantity the ledger's balance; eight references re-pointed, history kept; migrations `d1f4a8c3e6b2`, `f2b6d8a4c1e9`, `a3c7e1f5b9d2`, `b5d9f3a7c2e4`, `c8e2a4f6d1b3`) |
 | T4.18 | The photo draft to the owner's purpose (C-71) | P1 | L | M6 | T4.15 | Completed (2026-12-04; C-72: a new item made from an invoice line, invoiced, arrived and kept a line with discrepancies (AC-RCV-06), several pages read as one invoice (ADR-0101); C-73: a counted item received in single pieces unless its own case is a group the notation prints (PD-68)) |
-| T4.17 | Launch gate review | P1 | S | M6 | all P1, incl. T4.16, T4.18 | In progress (2026-12-06; G-R1 evidence prepared in GATE_REVIEWS, gate by gate, ahead of its deferred and in-progress dependencies: not passed; `scripts/trace_criteria.py` traces every R1 criterion, kept by a test; `docs/RUNBOOKS.md` written; PD-71..75 decided as C-74..C-78 and built where they are code: the encryption key ring, a request-size cap with upload limits, `forget-person`. Left: secret scanning turned on (owner), hosting, monitoring, the owner's checks, onboarding sessions, pilots, the load run, sign-off) |
+| T4.17 | Launch gate review | P1 | S | M6 | all P1, incl. T4.16, T4.18 | In progress (2026-12-06; G-R1 evidence prepared in GATE_REVIEWS, gate by gate, ahead of its deferred and in-progress dependencies: not passed; `scripts/trace_criteria.py` traces every R1 criterion, kept by a test; `docs/RUNBOOKS.md` written; PD-71..75 decided as C-74..C-78 and built where they are code: the encryption key ring, a request-size cap with upload limits, `forget-person`. 2026-12-08: secret scanning and push protection on. Left: hosting, monitoring, the owner's checks, onboarding sessions, pilots, the load run, sign-off) |
 | T4B.01–13 | R1.1 increment (outline) | P2 | — | M7 | G-R1 | Not started |
 | T5.01–04 | JuJu validation (outline; plan in JUJU_VALIDATION_PLAN) | P2 | — | M3, M4, M7 | M3/M4/M7 | Not started |
 | T6.01–05 | Multi-location (outline) | P3 | — | M8 | Stage 6 gate | Not started |
 | T7.01–07 | Advanced (outline) | P3 | — | M9 | Stage 7 gate | Not started |
 | T8.01–04 | Native POS feasibility (outline) | Deferred | — | M10 | Stage 8 gate | Deferred |
+| FE-0 | Frontend decision recorded (Track F) | P2 | S | Track F | C-80 | In review (2026-12-09; C-80, C-81, ADR-0106, this track, indexes; on `feat/frontend-architecture`, not merged) |
+| FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | In review (2026-12-09; two captures of `346b997` identical, ratchets at today's counts, nothing under `app/` changed; on `feat/frontend-architecture`, not merged) |
+| FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Blocked (C-88: waits for T4.12's template edits merged; T4.13 is completed, C-91) |
+| FE-3 | One design token system | P2 | M | Track F | FE-2 | Blocked (after FE-2) |
+| FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (C-88; PD-77 open) |
+| FE-5 | Component and macro library | P2 | M | Track F | FE-1 | In review (2026-12-09; five modules, 16 macros, each equal to the markup of a current page; no page uses them yet; on `feat/frontend-architecture`, not merged) |
+| FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (C-88) |
+| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9) |
 ---
 
 ## Stage 0 — Stabilize and foundation
@@ -1297,6 +1305,15 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
   in table rows and inline forms, a footer link the business-settings pages blanked). Touch
   screens get 44px controls (UX-03). axe in Playwright needs a new dependency (PD-61); the
   manual keyboard and screen-reader pass on Employee workflows is the owner's (NEEDS-YOU).
+- **Progress (2026-12-11):** the screen-reader pass written up step by step for the owner in
+  [SCREEN_READER_PASS](../SCREEN_READER_PASS.md): the phone's setup, the demo reached through
+  the owner's tunnel, the four workflows, what to listen for and a results table. Since C-91
+  (below) it is the procedure for the pass after launch, no longer a condition of T4.13.
+- **Completed (2026-12-11, C-91):** the owner closed T4.13 on what is built and verified (the
+  automated audit, axe required on `main`, 44px targets, the keyboard pass with its fixes, the
+  computed names on every Employee page). The screen-reader pass on a phone becomes work of its
+  own after launch, following SCREEN_READER_PASS; until then UX-01's screen-reader test and the
+  "manual checklist" in this task's acceptance are a deviation the owner accepted (gate R-13).
 
 ### T4.14 Load test at design headroom · P1 · M
 - **Objective:** evidence that PERF-01..07 hold at the A-03 headroom (SCL-01).
@@ -1339,7 +1356,8 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
   and batching the posting service's reads and inserts. PERF-04 and PERF-07 pass; each screen
   meets its target on its own; at C-69's profile the laptop's server kept up 63 of about 100
   pages a second (6 workers; 39 with 2), so PERF-01, -02, -03 and -05 miss at 500 businesses.
-  Left: the owner's PD-76.
+  PD-76 decided (C-79, 2026-12-08): the run is repeated on T4.09's host, driven from another
+  computer, and its numbers size the host. Left: that run, when T4.09 is built.
 
 ### T4.15 Invoice extraction trial on real invoices · P1 · S
 - **Objective:** measure extraction accuracy and cost on the owner's real invoices (U3, TR-28).
@@ -1484,3 +1502,29 @@ needs ≥ 60 days of ledger history.
 | T8.02 | Build vs partner vs white-label vs integrate study | Costed options incl. processing, hardware, support |
 | T8.03 | Compliance, payments, hardware and support assessment | Risks and obligations per option |
 | T8.04 | Go/no-go recommendation | Owner decision recorded as a C-entry |
+
+## Track F — Frontend architecture (P2, outside the launch gate)
+
+Plan, acceptance criteria per stage and the decisions behind them:
+[FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE_PLAN.md) (C-80, C-81, ADR-0106).
+
+- **Outside G-R1.** Nothing in T4.17 depends on this track (C-81 D-4).
+- **Why P2.** R1 runs on today's pages; the track makes the coming redesign safe.
+- **Rules for every stage:**
+  - one stage, or one FE-6 wave, per pull request, and each one revertible;
+  - CI green;
+  - no route, service, model, migration, permission key or context key changes;
+  - no wording changes and no test weakened;
+  - a parity report attached;
+  - the owner approves each commit.
+
+| ID | Task | Objective | Depends on | Acceptance (plan §7.3) | Size |
+|---|---|---|---|---|---|
+| FE-0 | Decision recorded | C-80, C-81, ADR-0106, this track, the indexes | C-80 | `scripts/check_docs.py` clean; only documents change | S |
+| FE-1 | Safety net | HTML and pixel parity harness (marker `parity`), layout-contract and style-ratchet tests, founder pages in the HTML accessibility audit | FE-0 | Two runs on one commit report zero differences; ratchets hold at today's counts; nothing under `app/` changes | M |
+| FE-2 | Stylesheets out of templates | `base.html` and `scan.html` styles into `app/web/static/css/`, linked through `asset_url()` (BE-1) | FE-1, T4.12, T4.13 | 0 changed pixels; HTML parity except the link lines | M |
+| FE-3 | One token system | Brand and semantic tokens; landing on the shared tokens; the five clashing classes renamed `mk-` | FE-2 | 0 changed pixels; no literal colour or font family outside `tokens/brand.css` | M |
+| FE-4 | Layouts and navigation | `_document` and four layouts, partials, data-driven application nav, `data-surface`; D-2, D-3 and PD-77 | FE-3, T4.12, T4.13 | HTML parity except approved differences; contract tests enforce the layouts | M |
+| FE-5 | Component library | Five macro modules producing today's markup, each render-tested | FE-1 | Every macro tested and equal to the markup it replaces; no page changes | M |
+| FE-6 | Page migration, waves A–F | Pages onto components; inline styles out, wave by wave | FE-3, FE-4, FE-5 | Per wave: no `style=""` left; every visual difference documented and reviewed (D-5); copy-reading tests unmodified | L |
+| FE-7 | Retire and tighten | Legacy files removed once unreferenced and without planned use (D-9); ratchets at zero; TARGET_ARCHITECTURE and CLAUDE.md | FE-6 | Final parity report lists only approved differences | S |
