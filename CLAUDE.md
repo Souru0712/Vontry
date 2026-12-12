@@ -246,6 +246,8 @@ implementation sessions; the detail lives in `docs/`.
 - Stylesheets are files in `app/web/static/css/` (FE-2, ADR-0106), linked through
   `asset_url()`, whose URL changes with the file's content (BE-1); templates hold no `<style>`
   block (`tests/test_style_rules.py`). A page's own sheet goes in `pages/`, via `{% block head %}`.
+  Literal colours and font families only in `tokens/brand.css`; every other sheet uses the roles
+  in `tokens/semantic.css` (FE-3), and every token it uses must be defined (a test enforces both).
 - Routes are plain `def` (FastAPI runs them in its threadpool); a route that needs the raw
   body or a dynamic form takes it from `app/web/inputs.py`. `async def` routes would run the
   synchronous database and API calls on the event loop and stall the worker (C8; a test enforces it).

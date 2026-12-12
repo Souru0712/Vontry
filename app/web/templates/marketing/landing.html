@@ -11,12 +11,17 @@
 <meta property="og:description" content="Photograph the delivery note. Vontry reads it, dates every batch, keeps Square in step, and emails you what to sell first.">
 <meta property="og:url" content="{{ settings.app_base_url }}/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/static/landing.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/tokens/semantic.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/surfaces/marketing.css') }}">
 </head>
 <body>
 
 <header class="site-head">
-  <div class="wrap">
+  <div class="mk-wrap">
     <a class="mark" href="/"><i></i><b>Vontry</b></a>
     <nav class="site-nav">
       <a href="#dimensions">How it works</a>
@@ -33,21 +38,21 @@
   <section class="hero">
     <div class="hero-glow"></div>
     <div class="grain"></div>
-    <div class="wrap">
+    <div class="mk-wrap">
       <div class="hero-lede">
         <div class="eyebrow"><s></s><span class="lbl">For small businesses on Square</span></div>
         <h1 class="d1">Stock that<br>counts itself.</h1>
         <p class="body">Connect Square once. Bags, grams and millilitres stay current &mdash; and you
           are told what runs out next.</p>
         <div class="hero-cta">
-          <a class="pill" href="/signup">See it on your own stock</a>
+          <a class="mk-pill" href="/signup">See it on your own stock</a>
           <a class="link" href="#receiving">Watch a delivery get received</a>
         </div>
-        <p class="small hero-note">30 days free, on the full product. No card required.</p>
+        <p class="mk-small hero-note">30 days free, on the full product. No card required.</p>
       </div>
 
       <div class="panel" aria-hidden="true">
-        <div class="card">
+        <div class="mk-card">
           <div class="card-head">
             <div>
               <div class="lbl">Live stock</div>
@@ -92,7 +97,7 @@
   {# ---- 2. trust --------------------------------------------------- #}
   <section class="trust on-dark" id="trust">
     <div class="grain"></div>
-    <div class="wrap">
+    <div class="mk-wrap">
       <div class="lbl">Works with the Square account you already have</div>
       <p class="trust-lead">Square stays the source of truth.<br>Vontry keeps it honest.</p>
       <div class="facts">
@@ -120,7 +125,7 @@
   <section class="dims" id="dimensions">
     <div class="grain"></div>
     <div class="dims-rail" aria-hidden="true"><em></em><span>01 &mdash; How quantity stays true</span></div>
-    <div class="wrap">
+    <div class="mk-wrap">
       <div class="dims-head">
         <div class="lbl">Count &middot; Weight &middot; Volume</div>
         <h2 class="h2">Businesses do not hold stock<br>one way. So we don't count it one way.</h2>
@@ -148,7 +153,7 @@
           <p class="how">One latte takes 220 ml of milk out of stock. Automatically.</p>
         </div>
       </div>
-      <p class="small dims-support">Stock is shown in whatever unit you actually think in. Every
+      <p class="mk-small dims-support">Stock is shown in whatever unit you actually think in. Every
         physical count and every delivery re-anchors the item, so error cannot accumulate.</p>
     </div>
   </section>
@@ -201,7 +206,7 @@
   {# ---- 5. the loop ------------------------------------------------ #}
   <section class="loop" id="loop">
     <div class="grain"></div>
-    <div class="wrap">
+    <div class="mk-wrap">
       <div class="scale" aria-hidden="true">
         <div class="ticks"></div><div class="base"></div>
         <div class="mk" style="left:9%">
@@ -233,7 +238,7 @@
   {# ---- 6. pricing ------------------------------------------------- #}
   <section class="price" id="pricing">
     <div class="grain"></div>
-    <div class="wrap">
+    <div class="mk-wrap">
       <div class="price-head">
         <div class="lbl">04 &mdash; Pricing</div>
         <h2 class="h2">One product,<br>two ways to feed it sales.</h2>
@@ -258,7 +263,7 @@
         {% endfor %}
       </div>
       <div class="price-close">
-        <p class="small">30 days free on the plan you pick, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
+        <p class="mk-small">30 days free on the plan you pick, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
         <div class="cluster">
           <a class="link" href="/pricing">See what each plan includes</a>
         </div>
@@ -269,7 +274,7 @@
 </main>
 
 <footer class="site-foot on-dark">
-  <div class="wrap">
+  <div class="mk-wrap">
     <div class="mark"><i></i><b>Vontry</b></div>
     <nav>
       <a href="/pricing">Pricing</a>

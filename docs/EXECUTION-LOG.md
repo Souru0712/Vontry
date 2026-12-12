@@ -5,6 +5,82 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — FE-3 Completed: one token system (Track F)
+
+**Implemented**
+- `app/web/static/css/tokens/brand.css`: every literal colour and font stack the sheets used,
+  as primitives (warm neutrals, vermilion, the signal and dimension colours, the camera's, the
+  translucent tints, four font stacks). Today's values are kept exact, near-duplicates
+  included, so no pixel moves; the redesign can merge them.
+- `tokens/semantic.css`: the roles of plan §6.2 (text, surfaces, lines, brand, status,
+  dimensions, depth, shape, type), plus the scanner's camera and the landing page's invoice
+  scene, each pointing at a primitive; the spacing (`--space-1`…`--space-10`) and measure
+  scales defined, not applied yet. Today's names (`--ink`, `--bg`, `--card`, `--paper`,
+  `--white`, …) are aliases of the roles until FE-6 moves each rule.
+- Every literal colour and font family in `base.css`, `components.css`, `surfaces/app.css`
+  and `pages/scan.css` became a token; `base.css` lost its `:root` block. `base.html` links
+  the two token sheets first.
+- The landing page: `landing.css` copied to `surfaces/marketing.css` on the shared tokens, its
+  fonts loaded by `<link>` like the application's instead of an `@import`, and the five
+  classes that collided with the application's (`.pill`, `.card`, `.small`, `.num`, `.wrap`)
+  renamed `mk-` in the sheet and in `landing.html`. It links the token sheets and
+  `marketing.css` only. `landing.css` is no longer linked and stays until FE-7 (D-9); its
+  unused `--graphite` was not carried over.
+- One computed difference, on purpose: the brand name, figures (`.stat`, the health score) and
+  the landing page's display lines named `'Inter Tight', sans-serif`, the headings
+  `'Inter Tight', 'Inter', sans-serif`; both are now `--font-display`, the second. It differs
+  only if Inter Tight fails to load while Inter loads.
+- Tests (`tests/test_style_rules.py`): no colour or font family outside `tokens/brand.css`;
+  the token files define tokens only; every token a page's sheets use is defined in the sheets
+  it links (a misspelt token fails silently in a browser); the marketing sheet shares no class
+  with the shared sheets (`components.css` among them). Each fails when its fault is planted.
+  `tests/test_asset_url.py` also follows the landing page's links; the component gallery
+  links the token sheets.
+
+**Verified**
+- Parity against `main` (`eafbe84`), both captured on one date, 127 pages as four people see
+  them at 375 and 1280 px: 0 of 254 screenshots changed. The 127 HTML differences are the two
+  token links on each application page (with the new versions of the sheets that changed) and,
+  on the landing page as three people see it, its new links and the five renamed classes.
+- Computed styles, which also cover hover, focus and active (pixels show none of them):
+  every rendered element and its `::before` and `::after`, on the same 127 pages at both
+  widths in the plain, hover, focus and active states (102,008 element-states; pseudo-classes
+  rewritten to classes of the same specificity, transitions stilled on both sides), read
+  through `getComputedStyle` in Chromium: identical, apart from the display font's fallback
+  above (on `.brand`, `.stat`, `.health-number`, `.trust-lead` and what inherits from them)
+  and the two-step QR code, a new secret in each capture.
+- Cascade layers (plan §6.1) checked before adopting them: put into their layers as the files
+  stand, three rules change winner (the header's small buttons 14 → 13 px; the brand name and
+  floor tiles lose their accent hover). The files therefore stay unlayered, in today's order,
+  and join their layers in FE-4 with those three resolved (plan §6.1, §7.3).
+- The full suite on SQLite: 1724 passed, 37 skipped, 1 failed: the load test's sign-in window
+  (`test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`), the same known
+  failure as FE-2's, which fails on unmodified `main` on this machine and passes in CI. Ruff,
+  ruff format, mypy and `scripts/check_docs.py` clean.
+
+**Files changed**
+- `app/web/static/css/tokens/` (new: `brand.css`, `semantic.css`),
+  `app/web/static/css/surfaces/marketing.css` (new), `base.css`, `components.css`,
+  `surfaces/app.css`, `pages/scan.css`; `app/web/templates/base.html`,
+  `app/web/templates/marketing/landing.html`; `tests/test_style_rules.py`,
+  `tests/test_asset_url.py`, `tests/test_components.py`; `CLAUDE.md`; the task index (FE-3
+  Completed; FE-4 waits on PD-77 alone, FE-6 on FE-4), FRONTEND_ARCHITECTURE_PLAN §6.1, §7.3
+  and §11, ADR-0106, TARGET_ARCHITECTURE §7, the master roadmap's Track F row, this log.
+
+**Open issues**
+- The cascade layers move to FE-4 (above).
+- The parity harness still does not mask weekday names or "in N days" (FE-2's open issue).
+
+**Decisions for the owner**
+- None. The layer move is a technical sequencing recorded in the plan and ADR-0106; it changes
+  no product scope.
+
+**Next task**
+- FE-4: layouts and navigation, once PD-77 (the founder header on the founder console pages) is
+  decided.
+
+---
+
 ## 2026-12-11 — C-92: FE-7 right after FE-6, before the redesign's step 1 (docs only)
 
 **Implemented**
