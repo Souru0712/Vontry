@@ -1,0 +1,11 @@
+{#- The business application: app/*, the "Not on your plan" page and /billing/success (FE-4,
+    plan §4.2; C-81 D-2).
+    Requires: request; request.state.permissions, set by require_org().
+    Reads: tenant (absent only on the "Not on your plan" page, where the business notices stay
+    hidden), request.state.businesses, email_verified, mfa_prompt, support, tz; subscription(),
+    can(). Must not read: settings beyond PublicSettings. -#}
+{% extends "layouts/_document.html" %}
+{% block surface %}app{% endblock %}
+{% block header %}{% include "partials/app/header.html" %}{% endblock %}
+{% block notices %}{% include "partials/shared/session_notices.html" %}{% include "partials/app/business_notices.html" %}{% endblock %}
+{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

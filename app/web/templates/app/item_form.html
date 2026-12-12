@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% macro unit_options(selected) %}
   {% for dimension, choices in units.items() %}
     <optgroup label="{{ {'count': 'Counted', 'weight': 'Weighed', 'volume': 'Measured by volume'}[dimension] }}">

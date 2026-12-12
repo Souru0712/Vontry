@@ -113,7 +113,7 @@ app/web/templates/
 │   ├── app.html                   business application chrome: app nav, business switcher, notices
 │   └── founder.html               founder console chrome; no app navigation, no business notices
 ├── partials/                      NEW: chrome pieces, included only by layouts
-│   ├── shared/                    brand_mark, footer, session_notices (email verification), confirm_script
+│   ├── shared/                    brand_mark, footer, session_notices, log_out, confirm_script
 │   ├── marketing/                 header, nav
 │   ├── app/                       header, nav (data-driven list), business_switcher, business_notices
 │   └── founder/                   header, nav
@@ -244,7 +244,29 @@ Context keys keep their names (`title`, `tenant`, `message`, …), so routes do 
   for mouse users.
 
 If any of these is declined, that page is pointed at a layout that reproduces today's output.
-The founder console's other three pages (N-12) are PD-77, open; FE-4 needs its answer.
+- N-12: the founder console's other three pages (console, health, two-step check) would get
+  the founder header too (Console, Health, Log out) instead of the public one: decided as
+  C-93 (PD-77 (A), 2026-12-12).
+
+### 4.6 As built in FE-4 (2026-12-12)
+
+- **Session notices.** The two-step prompt and the support notice are set by `require_org()`,
+  which `/pricing` also calls to decide whether its reader may choose a plan (N-9). So that
+  `/pricing` keeps showing them, they sit in `partials/shared/session_notices.html` with the two
+  email notices; `partials/app/business_notices.html` holds the deletion and subscription notices.
+  Each notice still shows only where the route resolved the person, as before.
+- **Stylesheets.** The header and footer rules are in `surfaces/app.css`, so the marketing (other
+  than the landing page), auth and founder layouts link the same set as the application.
+  `_document.html`'s `stylesheets` block holds it and the landing page overrides it;
+  `surfaces/auth.css` and `surfaces/founder.css` are created when one of them needs a rule of
+  its own.
+- **Log out** is one partial (`partials/shared/log_out.html`) in the application's and the
+  founder's headers.
+- **`base.html`** is extended by nothing. Until FE-7 confirms it unused (D-9) it builds its old
+  chrome from the partials, so no second copy of the chrome remains, and marks its body
+  `data-surface="legacy"`, which the contract tests refuse.
+- **The landing page's skip link** (D-3) is `.mk-skip` in `surfaces/marketing.css`, the
+  landing page linking no shared sheet.
 
 ---
 
@@ -336,6 +358,12 @@ specific rule in an earlier one:
 
 The order is also fixed by the first sheet that names a layer, so the statement goes in the first
 sheet linked, `tokens/brand.css`, rather than `semantic.css`.
+
+Done in FE-4 (2026-12-12): every rule sits in a layer (`base.css` in `reset` and `base`), the
+order statement is in `tokens/brand.css`, and a test refuses a rule outside a layer. The three
+findings are resolved with no visible change: the header's buttons no longer carry `small`
+(`header.site .btn` sizes them), and `.brand:hover` and `.floor-task:hover` give the accent colour
+`a:hover` gave them.
 
 ### 6.2 Token tiers
 
@@ -743,7 +771,7 @@ No other Python change is needed:
 - FE-2, FE-3, FE-4 and FE-6 wait until T4.12 and T4.13 are complete. Amended 2026-12-11 (C-88,
   PD-82): complete here means T4.12's template edits merged and T4.13's screen-reader pass done
   with its fixes merged (T4.13 completed 2026-12-11 without the pass, which moved after launch,
-  C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready; FE-2 and FE-3 completed 2026-12-11), so that the redesign can come before the first customer. The visual
+  C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready; FE-2 and FE-3 completed 2026-12-11; FE-4 ready 2026-12-12, PD-77 decided as C-93; FE-4 completed 2026-12-12), so that the redesign can come before the first customer. The visual
   redesign itself goes on now, from a brief the owner approves, as tasks after FE-6 and FE-7 (C-92); the first
   customer is onboarded only once it is merged, and the production environment comes last
   (C-89, PD-83).

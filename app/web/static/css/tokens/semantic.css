@@ -2,6 +2,7 @@
    until FE-6 moves them, today's names aliased at the end); a surface may adjust a role, never a
    raw value. Breakpoints cannot be custom properties; today's are 480, 720, 760, 1080 and
    1240 px. */
+@layer tokens {
 :root {
   /* Text */
   --color-text: var(--ink-950);
@@ -165,4 +166,5 @@
   --accent-ink: var(--color-text-on-accent);
   --r-chip: var(--radius-chip);
   --r-panel: var(--radius-md);
+}
 }

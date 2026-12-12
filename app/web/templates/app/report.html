@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% block content %}
 <h1>Week of {{ report.period_start.strftime("%d %b") }} &ndash; {{ report.period_end.strftime("%d %b %Y") }}</h1>
 <p class="lede">This is what goes out by email every week. <a href="/app/reports">All reports →</a></p>

@@ -192,6 +192,10 @@ Structure (ADR-0106, Track F, [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE
   (FE-2). Both surfaces are on the tokens in `tokens/brand.css` and `tokens/semantic.css`, and the
   landing page links `surfaces/marketing.css`; `app/web/static/landing.css` is no longer linked
   and goes in FE-7 once confirmed unused (D-9) (FE-3).
+- **Status, 2026-12-12.** Every page extends its area's layout, which marks the body with its
+  `data-surface`; the chrome is in `partials/`, the application's navigation one list; every
+  stylesheet rule is in a cascade layer (FE-4). `base.html` is extended by nothing and goes in
+  FE-7 (D-9).
 
 ## 8. API surface
 

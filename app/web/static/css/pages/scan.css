@@ -1,4 +1,5 @@
 /* The barcode scanner (app/scan.html): camera viewport, reticle and result. */
+@layer page {
 .scan-wrap { max-width: 560px; }
 .viewport { position: relative; background: var(--color-camera-bg); border-radius: 14px; overflow: hidden;
             aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; }
@@ -20,3 +21,4 @@
 .pack-toggle button { flex: 1; }
 .pack-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--color-text-inverse); border-color: var(--accent); }
 .steps { display: grid; gap: 14px; }
+}

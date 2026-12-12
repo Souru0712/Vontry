@@ -1,0 +1,29 @@
+{#- The application's navigation in one list: (href, label, permission), in the order and with the
+    checks it has always had; a link with no permission is every member's. -#}
+{% set links = [
+  ("/app/floor", "Today", "inventory.view"),
+  ("/app", "Inventory", "inventory.view"),
+  ("/app/catalog", "Items", "inventory.view"),
+  ("/app/products", "Products", "recipe.view"),
+  ("/app/scan", "Scan", "inventory.view"),
+  ("/app/receiving", "Receiving", "receiving.record"),
+  ("/app/deliveries", "Deliveries", "receiving.record"),
+  ("/app/counts", "Counts", "inventory.view"),
+  ("/app/expiring", "Expiring", "inventory.view"),
+  ("/app/sales/daily", "Sales", "sales.record"),
+  ("/app/sales/import", "Import", "sales.import"),
+  ("/app/usage", "Usage", "sales.record"),
+  ("/app/production", "Production", "production.record"),
+  ("/app/waste", "Waste", "waste.record"),
+  ("/app/exceptions", "Exceptions", "exception.view"),
+  ("/app/promotions", "Promotions", "reports.financial"),
+  ("/app/reorder", "Reorder", "reorder.view"),
+  ("/app/suppliers", "Suppliers", "reorder.view"),
+  ("/app/reports", "Reports", "reports.operational"),
+  ("/app/settings", "Settings", none),
+] %}
+{% set path = request.url.path %}
+{% for href, label, permission in links if permission is none or can(request, permission) %}
+  {% set on = path == href or (href != "/app" and path.startswith(href ~ "/")) %}
+  <a href="{{ href }}"{% if on %} class="here" aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}

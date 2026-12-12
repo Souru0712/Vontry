@@ -5,6 +5,134 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-12 — FE-4 Completed: layouts, partials and navigation (Track F)
+
+**Implemented**
+- `app/web/templates/layouts/`: `_document.html` (head, stylesheets, skip link,
+  `<main id="content">`, the `data-confirm` script, `<body data-surface>`) and the four layouts
+  `marketing`, `auth`, `app` and `founder`, each with its contract in a header comment
+  (plan §4.3). Every page's `extends` line names its area's layout (79 pages); the landing page,
+  standalone until now, extends the marketing layout and overrides its head, header, footer and
+  stylesheets with its own until FE-6 wave B.
+- `app/web/templates/partials/`: the chrome that was in `base.html`, split by surface: `shared/`
+  (brand mark, footer, session notices, Log out, confirm script), `marketing/` (header and nav:
+  Pricing, Log in, Start free), `app/` (header, nav, business switcher, business notices) and
+  `founder/` (header and nav: Console, Health). The application's navigation is one list of
+  (href, label, permission) in `partials/app/nav.html`, with the order, labels and checks it had.
+- Approved visible differences only: the "Not on your plan" page has the application's header
+  and Log out (N-1, C-81 D-2); the founder's four pages have the founder header (Console,
+  Health, Log out) instead of the application's (the business page, N-2, D-2) or the public one
+  (the other three, N-12, C-93), and the business page shows none of that business's notices;
+  the landing page has a skip link, off-screen until focused (N-3, D-3).
+- Cascade layers (plan §6.1): `@layer reset, tokens, base, layout, components, surface, page,
+  utilities;` stated in `tokens/brand.css`, the first sheet every page links; every sheet's
+  rules sit in their layer (`base.css` in `reset` and `base`). FE-3's three findings are resolved
+  so that nothing moves: the header's Switch, Log out and Start free buttons no longer carry
+  `small` (`header.site .btn` sizes them, as before), and `.brand:hover` and
+  `.floor-task:hover` give the accent colour that `a:hover` gave them.
+- Found while building, kept for parity (plan §4.6): `/pricing` calls `require_org()`, so the
+  two-step prompt and the support notice can show there; they stay in the shared session notices
+  rather than the application's alone. The auth and founder layouts link the application's
+  sheets, which hold the header and footer rules; `surfaces/auth.css` and `founder.css` wait for
+  a rule of their own. `base.html` is extended by nothing: until FE-7 (D-9) it builds its old
+  chrome from the partials and marks its body `data-surface="legacy"`.
+- Tests: `tests/test_layout_contracts.py` switches from record to enforce (plan §8.3): each
+  template extends its area's layout, nothing extends `base.html`, layouts reach only their own
+  partials and the shared ones, pages include no chrome, every page an Owner or a visitor opens
+  names the surface and header of its URL's area, the 402 page has the application's header, the
+  four founder pages the founder's, and an Owner and an Employee see the navigation they saw
+  before. `tests/test_style_rules.py`: the token files may hold only their `@layer tokens`
+  block, and a new test refuses a rule outside its layer or the order stated anywhere but
+  `brand.css`. Each new test was checked by planting its fault (eight template faults, two
+  stylesheet faults): every one fails.
+
+**Verified**
+- Parity against `main` (`ba78de5`), both captured 2026-12-12 06:28-06:33 UTC, 127 pages for
+  an Owner, an Employee, a visitor and a founder, at 375 and 1280 px: 381 files, 137
+  differences. Screenshots: 10, all on the five founder captures (the console, its search, health,
+  the business page and the two-step check; C-93, D-2); 0 of the other 244 changed. HTML: 119
+  pages differ only in the stylesheets' versions, the `data-surface` attribute and the header
+  buttons' `small`; the landing page (as visitor, Employee and Owner) adds its skip link, its
+  `<main id="content">` and the confirm script; the five founder captures show the founder
+  header.
+- The "Not on your plan" page (not in the harness, a POST's answer) rendered on both commits and
+  screenshotted: the application's header and Log out replace the public one; its notices
+  unchanged.
+- Computed styles of every rendered element and its `::before`/`::after`, plain, hover, focus
+  and active, at both widths, elements aligned between the two captures (100,992
+  element-states): identical apart from the founder header (C-93, D-2), the two-step QR code (a
+  new secret in each capture), and one case FE-3's analysis foresaw: the skip link's colour while
+  hovered but not focused (`a:hover` no longer beats `.skip`). That link is off-screen
+  (top: -48px) unless focused, and focused it keeps its colours, so no one can see it. The brand
+  name and the floor tiles hover exactly as before. Aligned by tag alone (101,976 element-states), the header's Start
+  free and Log out buttons, which no longer carry `small`, compute exactly as before; the business
+  switcher's button (not in the captures) takes the same rules.
+- axe (WCAG 2.1 AA) on every visitor and founder page of both captures at both widths, which the
+  CI axe test does not visit: the same single finding on both, on `main` already:
+  `/subprocessors` at 375 px, `scrollable-region-focusable` on its table's card. The founder
+  header and the landing page's skip link add none.
+- `tests/test_layout_contracts.py`, `tests/test_style_rules.py`, `tests/test_sessions.py`
+  (CSRF on every form), `tests/test_security_headers.py` (nonces, no inline handlers),
+  `tests/test_accessibility.py` (the HTML audit of Owner, Employee and founder pages),
+  `tests/test_brand.py`, `tests/test_components.py`, `tests/test_asset_url.py`: pass. The CI
+  axe check (`-m browser`) passes. Ruff, ruff format, mypy (210 files) and
+  `scripts/check_docs.py` clean. The full suite runs in CI on SQLite and PostgreSQL 16.
+
+**Files changed**
+- `app/web/templates/layouts/` (5, new), `app/web/templates/partials/` (13, new),
+  `app/web/templates/base.html`, the 80 page templates' `extends` line (and the landing page's
+  blocks).
+- `app/web/static/css/`: every sheet into its layer; `surfaces/app.css` (the two hover rules),
+  `surfaces/marketing.css` (`.mk-skip`), `utilities.css`'s comment.
+- `tests/test_layout_contracts.py`, `tests/test_style_rules.py`, `tests/test_components.py`
+  (a comment).
+- `CLAUDE.md`, `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md` (§3.1, §4.6, §6.1, §11),
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (FE-4 Completed, FE-6 Ready),
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/TARGET_ARCHITECTURE.md` §7,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`, this log.
+
+**Open issues**
+- `/subprocessors` at 375 px: axe's `scrollable-region-focusable` (serious) on the table's card,
+  already on `main`; the CI axe test visits only an Owner's and an Employee's pages, so it was
+  not reported. Not changed here (out of FE-4's scope); a small accessibility fix for the owner
+  to schedule.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- FE-6: page migration in waves A-F (FE-3, FE-4 and FE-5 completed).
+
+---
+
+## 2026-12-12 — C-93: the founder header on all four founder pages (docs only)
+
+**Implemented**
+- The owner decided PD-77 as recommended (A): in FE-4 the founder console, health and two-step
+  check pages take the founder layout with its header (Console, Health, Log out) instead of the
+  public one, as the business page does under C-81 D-2. Recorded as C-93; PD-77 closed. The
+  task index (FE-4 Ready, its objective citing C-93), FRONTEND_ARCHITECTURE_PLAN §4.5 (N-12 among
+  the approved visible differences) and §11, and ADR-0106's status say so.
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`, this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- C-93 decided. No decision remains open before FE-4.
+
+**Next task**
+- FE-4: layouts and navigation, with the cascade layers (plan §6.1, §7.3).
+
+---
+
 ## 2026-12-11 — FE-3 Completed: one token system (Track F)
 
 **Implemented**

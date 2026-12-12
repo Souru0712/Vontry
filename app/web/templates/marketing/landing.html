@@ -1,25 +1,21 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title or "Vontry" }} &mdash; stock that counts itself</title>
+{#- The landing page keeps its own header, footer and stylesheet until FE-6 wave B (plan §4.2). -#}
+{% extends "layouts/marketing.html" %}
+{% block meta %}<title>{{ title or "Vontry" }} &mdash; stock that counts itself</title>
 <meta name="description" content="Vontry connects to Square and keeps inventory current by count, weight and volume. Photograph a delivery invoice and the counts update themselves.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315140F'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23C24326'/%3E%3C/svg%3E">
-<meta property="og:type" content="website">
+{% endblock %}
+{% block social %}<meta property="og:type" content="website">
 <meta property="og:title" content="Vontry — stock that counts itself">
 <meta property="og:description" content="Photograph the delivery note. Vontry reads it, dates every batch, keeps Square in step, and emails you what to sell first.">
 <meta property="og:url" content="{{ settings.app_base_url }}/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+{% endblock %}
+{% block stylesheets %}
 <link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/tokens/semantic.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/marketing.css') }}">
-</head>
-<body>
-
+{% endblock %}
+{% block skip_class %}mk-skip{% endblock %}
+{% block header %}
 <header class="site-head">
   <div class="mk-wrap">
     <a class="mark" href="/"><i></i><b>Vontry</b></a>
@@ -31,8 +27,10 @@
     <a class="ghost" href="/login">Sign in</a>
   </div>
 </header>
-
-<main>
+{% endblock %}
+{% block main_class %}{% endblock %}
+{% block notices %}{% endblock %}
+{% block content %}
 
   {# ---- 1. hero ---------------------------------------------------- #}
   <section class="hero">
@@ -271,8 +269,8 @@
     </div>
   </section>
 
-</main>
-
+{% endblock %}
+{% block footer %}
 <footer class="site-foot on-dark">
   <div class="mk-wrap">
     <div class="mark"><i></i><b>Vontry</b></div>
@@ -287,6 +285,4 @@
     </nav>
   </div>
 </footer>
-
-</body>
-</html>
+{% endblock %}

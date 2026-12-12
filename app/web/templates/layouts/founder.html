@@ -1,0 +1,9 @@
+{#- The founder console: founder/* (FE-4, plan §4.2; C-81 D-2, C-93).
+    Requires: request; a founder's session. Reads: public; the session notices.
+    Must not read: tenant for the chrome. The business page shows the business it is about in
+    its content only: no application navigation and none of that business's notices. -#}
+{% extends "layouts/_document.html" %}
+{% block surface %}founder{% endblock %}
+{% block header %}{% include "partials/founder/header.html" %}{% endblock %}
+{% block notices %}{% include "partials/shared/session_notices.html" %}{% endblock %}
+{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

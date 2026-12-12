@@ -1,4 +1,5 @@
 /* Shared components: skip link, card, stat, table frame, pill, button, field, notice. */
+@layer components {
 .skip { position: absolute; left: 12px; top: -48px; z-index: 60; background: var(--ink); color: var(--card);
   padding: 10px 16px; border-radius: var(--r-sm); font-size: 14px; font-weight: 500; text-decoration: none;
   transition: top .18s ease; }
@@ -63,3 +64,4 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 .notice.ok { background: var(--green-wash); color: var(--green); border-color: var(--color-success-line); }
 .notice.warn { background: var(--warn-wash); color: var(--warn); border-color: var(--color-warning-line); }
 .notice a { color: inherit; font-weight: 500; }
+}

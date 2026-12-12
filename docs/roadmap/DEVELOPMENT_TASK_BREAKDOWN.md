@@ -133,9 +133,9 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | Completed (2026-12-11, merged with PR #73; 2026-12-09: two captures of `346b997` identical, ratchets at today's counts, nothing under `app/` changed) |
 | FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Completed (2026-12-11: `base.html`'s styles in five layer files and `scan.html`'s in `pages/scan.css` under `app/web/static/css/`, rules unchanged, linked through `asset_url()` (BE-1); 0 changed pixels against `main`; earlier: C-88 met, T4.12's template edits merged; T4.13 completed, C-91) |
 | FE-3 | One design token system | P2 | M | Track F | FE-2 | Completed (2026-12-11: 0 changed pixels against `main`; the cascade layers move to FE-4) |
-| FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (PD-77 open; FE-3 completed 2026-12-11) |
+| FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Completed (2026-12-12: the screenshots differ only where D-2, D-3 and C-93 approved) |
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
-| FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (after FE-4) |
+| FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Ready (FE-4 completed 2026-12-12) |
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9; before the redesign's step 1, C-92) |
 ---
 
@@ -1524,7 +1524,7 @@ Plan, acceptance criteria per stage and the decisions behind them:
 | FE-1 | Safety net | HTML and pixel parity harness (marker `parity`), layout-contract and style-ratchet tests, founder pages in the HTML accessibility audit | FE-0 | Two runs on one commit report zero differences; ratchets hold at today's counts; nothing under `app/` changes | M |
 | FE-2 | Stylesheets out of templates | `base.html` and `scan.html` styles into `app/web/static/css/`, linked through `asset_url()` (BE-1) | FE-1, T4.12, T4.13 | 0 changed pixels; HTML parity except the link lines | M |
 | FE-3 | One token system | Brand and semantic tokens; landing on the shared tokens; the five clashing classes renamed `mk-` | FE-2 | 0 changed pixels; no literal colour or font family outside `tokens/brand.css` | M |
-| FE-4 | Layouts and navigation | `_document` and four layouts, partials, data-driven application nav, `data-surface`; D-2, D-3 and PD-77 | FE-3, T4.12, T4.13 | HTML parity except approved differences; contract tests enforce the layouts | M |
+| FE-4 | Layouts and navigation | `_document` and four layouts, partials, data-driven application nav, `data-surface`; D-2, D-3 and C-93 (PD-77) | FE-3, T4.12, T4.13 | HTML parity except approved differences; contract tests enforce the layouts | M |
 | FE-5 | Component library | Five macro modules producing today's markup, each render-tested | FE-1 | Every macro tested and equal to the markup it replaces; no page changes | M |
 | FE-6 | Page migration, waves A–F | Pages onto components; inline styles out, wave by wave | FE-3, FE-4, FE-5 | Per wave: no `style=""` left; every visual difference documented and reviewed (D-5); copy-reading tests unmodified | L |
 | FE-7 | Retire and tighten | Legacy files removed once unreferenced and without planned use (D-9); ratchets at zero; TARGET_ARCHITECTURE and CLAUDE.md | FE-6 | Final parity report lists only approved differences | S |
