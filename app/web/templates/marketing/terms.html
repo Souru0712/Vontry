@@ -1,11 +1,12 @@
 {% extends "layouts/marketing.html" %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Terms of Service</h1>
-<p class="lede">Last updated {{ legal.updated }}.
-Draft &mdash; not in effect until it is published.</p>
+{% set lede %}Last updated {{ legal.updated }}.
+Draft &mdash; not in effect until it is published.{% endset %}
+{{ structure.page_header("Terms of Service", lede) }}
 
 <div class="card small">
-  <h2 style="margin-top:0;">1. Who these terms are between</h2>
+  <h2 class="u-mt-0">1. Who these terms are between</h2>
   <p><strong>1.1</strong> These terms are a contract between {{ legal.company }}, {{ legal.entity }}
   that operates Vontry (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;), and the business that
   creates or uses a Vontry workspace (&ldquo;you&rdquo;, &ldquo;your&rdquo;).</p>
@@ -334,7 +335,7 @@ Draft &mdash; not in effect until it is published.</p>
   without limitation&rdquo;.</p>
 
   <h2>22. Contact</h2>
-  <p style="margin-bottom:0;">{{ legal.company }},
+  <p class="u-mb-0">{{ legal.company }},
   {{ legal.notice_address }}
   &middot; <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></p>
 </div>

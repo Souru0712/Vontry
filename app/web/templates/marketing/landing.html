@@ -1,4 +1,5 @@
-{#- The landing page keeps its own header, footer and stylesheet until FE-6 wave B (plan §4.2). -#}
+{#- The landing page keeps its own header, footer and stylesheet until the redesign replaces it
+    (step 6, C-90 B-3); FE-6 wave B took its inline styles out (plan §4.2). -#}
 {% extends "layouts/marketing.html" %}
 {% block meta %}<title>{{ title or "Vontry" }} &mdash; stock that counts itself</title>
 <meta name="description" content="Vontry connects to Square and keeps inventory current by count, weight and volume. Photograph a delivery invoice and the counts update themselves.">
@@ -60,7 +61,7 @@
           </div>
           <div class="stock-row head">
             <span>Item</span><span>Track</span><span>On hand</span>
-            <span style="text-align:right">Cover</span>
+            <span class="mk-end">Cover</span>
           </div>
           <div class="stock-row">
             <div class="it"><i class="dot low"></i>Oat milk 1L</div>
@@ -207,20 +208,20 @@
     <div class="mk-wrap">
       <div class="scale" aria-hidden="true">
         <div class="ticks"></div><div class="base"></div>
-        <div class="mk" style="left:9%">
-          <div class="k">Sync</div><div class="cap"></div><div class="stem" style="height:6.5rem"></div>
+        <div class="mk mk-at-sync">
+          <div class="k">Sync</div><div class="cap"></div><div class="stem"></div>
           <p class="c">Catalog, counts and orders, on the cadence you set.</p>
         </div>
-        <div class="mk" style="left:36%">
-          <div class="k">Draw down</div><div class="cap"></div><div class="stem" style="height:10.5rem"></div>
+        <div class="mk mk-at-draw">
+          <div class="k">Draw down</div><div class="cap"></div><div class="stem"></div>
           <p class="c">Recipes consume stock as the orders land.</p>
         </div>
-        <div class="mk" style="left:63%">
-          <div class="k">Alert</div><div class="cap"></div><div class="stem" style="height:8rem"></div>
+        <div class="mk mk-at-alert">
+          <div class="k">Alert</div><div class="cap"></div><div class="stem"></div>
           <p class="c">Below the reorder point &mdash; once per cooldown, not endlessly.</p>
         </div>
-        <div class="mk" style="left:90%">
-          <div class="k">Re-anchor</div><div class="cap"></div><div class="stem" style="height:12.5rem"></div>
+        <div class="mk mk-at-anchor">
+          <div class="k">Re-anchor</div><div class="cap"></div><div class="stem"></div>
           <p class="c">A delivery or a physical count resets the drift to zero.</p>
         </div>
       </div>

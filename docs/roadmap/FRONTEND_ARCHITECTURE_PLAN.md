@@ -200,7 +200,7 @@ flowchart TB
 | Layout | Serves | Chrome | Stylesheets | `data-surface` |
 |---|---|---|---|---|
 | `_document` | Every layout | `<html lang>`, head, skip link to `#content`, `<main id="content">` slot, the delegated `data-confirm` script (nonce) | Slot filled by each layout | Set by each layout |
-| `marketing` | `/`, `/pricing`, `/terms`, `/privacy`, `/subprocessors`, `/support` | Marketing header and nav, shared footer. The landing page overrides header and footer with its own until wave B | tokens, then marketing surface (landing), or today's app set (the other five, until wave B) | `marketing` |
+| `marketing` | `/`, `/pricing`, `/terms`, `/privacy`, `/subprocessors`, `/support` | Marketing header and nav, shared footer. The landing page overrides header and footer with its own until the redesign replaces it (step 6, C-90 B-3; kept in wave B) | tokens, then marketing surface (landing), or today's app set (the other five, until wave B) | `marketing` |
 | `auth` | `auth/*` | Today's public header (Pricing, Log in, Start free) and footer, kept for parity; the redesign may reduce it | tokens, base, layout, components, auth | `auth` |
 | `app` | `app/*`, including the 402 page and `/billing/success` | App header, data-driven nav filtered by `can()`, business switcher, Log out, session and business notices, shared footer | tokens, base, layout, components, utilities, app; page stylesheets by block | `app` |
 | `founder` | `founder/*` | Founder header (Console, Health), Log out, session notices; **no** app nav and no business notices | tokens, base, layout, components, founder | `founder` |
@@ -432,7 +432,8 @@ classes. What is left becomes a small set of `u-` utilities. A ratchet test pins
 Wave A (2026-12-12) added the widths `l-measure-xs`, `-md`, `-lg` and `-xl` and `l-center`
 (`layout.css`), and nine utilities on the space scale (`utilities.css`): `u-m-0`, `u-mt-0`,
 `u-mb-0`, `u-mb-2`, `u-mb-3`, `u-my-5`, `u-my-10`, `u-pl-5` and `u-text-center`. Later waves
-reuse these before adding any. A migrated folder may not take a `style=""` again (`MIGRATED`
+reuse these before adding any. Wave B (2026-12-12) added `u-mt-2`, `u-scroll-x`, `.grid.cols-2`
+(R-06) and the landing page's `mk-at-*` and `mk-end` in `surfaces/marketing.css`. A migrated folder may not take a `style=""` again (`MIGRATED`
 in `tests/test_style_rules.py`, extended by each wave).
 
 ### 6.6 Caching and CSP
