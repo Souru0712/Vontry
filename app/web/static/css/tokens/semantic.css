@@ -91,6 +91,9 @@
   /* Type */
   --font-body: var(--font-inter);
   --font-display: var(--font-inter-tight);
+  /* The brand name, figures and the landing page's display lines fall back to the system
+     sans-serif, not Inter, as before FE-3; the redesign can merge the two. */
+  --font-display-plain: var(--font-inter-tight-plain);
   --font-mono: var(--font-plex-mono);
   --font-code: var(--font-system-mono);
 

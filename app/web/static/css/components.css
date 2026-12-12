@@ -7,7 +7,7 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 
 .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r-lg);
   padding: 22px; box-shadow: var(--shadow-sm); }
-.stat { font-family: var(--font-display); font-size: 28px; font-weight: 500; letter-spacing: -0.03em;
+.stat { font-family: var(--font-display-plain); font-size: 28px; font-weight: 500; letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums; }
 .stat-label { font-family: var(--font-mono); color: var(--muted); font-size: 11px;
   text-transform: uppercase; letter-spacing: .16em; }

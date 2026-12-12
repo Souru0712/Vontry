@@ -10,7 +10,7 @@ issues · decisions · next task.
 **Implemented**
 - `app/web/static/css/tokens/brand.css`: every literal colour and font stack the sheets used,
   as primitives (warm neutrals, vermilion, the signal and dimension colours, the camera's, the
-  translucent tints, four font stacks). Today's values are kept exact, near-duplicates
+  translucent tints, five font stacks). Today's values are kept exact, near-duplicates
   included, so no pixel moves; the redesign can merge them.
 - `tokens/semantic.css`: the roles of plan §6.2 (text, surfaces, lines, brand, status,
   dimensions, depth, shape, type), plus the scanner's camera and the landing page's invoice
@@ -26,10 +26,12 @@ issues · decisions · next task.
   renamed `mk-` in the sheet and in `landing.html`. It links the token sheets and
   `marketing.css` only. `landing.css` is no longer linked and stays until FE-7 (D-9); its
   unused `--graphite` was not carried over.
-- One computed difference, on purpose: the brand name, figures (`.stat`, the health score) and
-  the landing page's display lines named `'Inter Tight', sans-serif`, the headings
-  `'Inter Tight', 'Inter', sans-serif`; both are now `--font-display`, the second. It differs
-  only if Inter Tight fails to load while Inter loads.
+- Both display stacks kept exact: headings use `--font-display` (`'Inter Tight', 'Inter',
+  sans-serif`); the brand name, figures (`.stat`, the health score) and the landing page's
+  display lines use `--font-display-plain` (`'Inter Tight', sans-serif`), as before. The first
+  commit merged them into the first stack; at the owner's review (2026-12-12: "restore the
+  original fallback stack … so FE-3 preserves the exact existing fallback behavior") the second
+  commit restores it.
 - Tests (`tests/test_style_rules.py`): no colour or font family outside `tokens/brand.css`;
   the token files define tokens only; every token a page's sheets use is defined in the sheets
   it links (a misspelt token fails silently in a browser); the marketing sheet shares no class
@@ -46,9 +48,8 @@ issues · decisions · next task.
   every rendered element and its `::before` and `::after`, on the same 127 pages at both
   widths in the plain, hover, focus and active states (102,008 element-states; pseudo-classes
   rewritten to classes of the same specificity, transitions stilled on both sides), read
-  through `getComputedStyle` in Chromium: identical, apart from the display font's fallback
-  above (on `.brand`, `.stat`, `.health-number`, `.trust-lead` and what inherits from them)
-  and the two-step QR code, a new secret in each capture.
+  through `getComputedStyle` in Chromium: identical, apart from the two-step QR code, a new
+  secret in each capture (rerun after the fallback was restored).
 - Cascade layers (plan §6.1) checked before adopting them: put into their layers as the files
   stand, three rules change winner (the header's small buttons 14 → 13 px; the brand name and
   floor tiles lose their accent hover). The files therefore stay unlayered, in today's order,

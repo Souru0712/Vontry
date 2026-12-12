@@ -34,7 +34,7 @@ ul{margin:0;padding:0;list-style:none}
 .mark{display:inline-flex;align-items:center;gap:.55rem}
 .mark i{width:1.05rem;height:1.05rem;border-radius:2px;background:var(--ink);position:relative;flex:none}
 .mark i::after{content:'';position:absolute;left:.3rem;top:.3rem;width:.45rem;height:.45rem;background:var(--accent)}
-.mark b{font-family:var(--font-display);font-weight:600;font-size:1.12rem;letter-spacing:-.02em}
+.mark b{font-family:var(--font-display-plain);font-weight:600;font-size:1.12rem;letter-spacing:-.02em}
 .on-dark .mark i{background:var(--paper)}
 .mk-pill{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);
   color:var(--accent-ink);border-radius:var(--r-pill);padding:.95rem 1.85rem;font-size:1rem;
@@ -106,7 +106,7 @@ ul{margin:0;padding:0;list-style:none}
 .trust{position:relative;background:var(--ink);padding-block:var(--sec)}
 .trust .mk-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
 .trust .lbl{margin-bottom:2.4rem}
-.trust-lead{font-family:var(--font-display);font-weight:500;
+.trust-lead{font-family:var(--font-display-plain);font-weight:500;
   font-size:clamp(1.6rem,2.55vw,2.55rem);line-height:1.24;letter-spacing:-.028em;
   text-align:center;max-width:56rem}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin-top:clamp(3rem,6vw,6.4rem);
@@ -157,7 +157,7 @@ ul{margin:0;padding:0;list-style:none}
   box-shadow:0 2.6rem 5rem var(--color-scene-shadow)}
 .doc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;
   border-bottom:1.5px solid var(--color-invoice-rule);padding-bottom:1rem;margin-bottom:1.3rem}
-.doc-head b{font-family:var(--font-display);font-weight:600;font-size:1.3rem;
+.doc-head b{font-family:var(--font-display-plain);font-weight:600;font-size:1.3rem;
   letter-spacing:-.02em;color:var(--color-invoice-title)}
 .doc-head em{font-family:var(--font-mono);font-style:normal;font-size:.62rem;
   letter-spacing:.16em;text-transform:uppercase;color:var(--color-invoice-meta);white-space:nowrap}
@@ -226,7 +226,7 @@ ul{margin:0;padding:0;list-style:none}
   text-transform:uppercase;color:var(--muted);margin-bottom:1.4rem}
 .plan.lead .pn{color:var(--accent)}
 .plan .amt{display:flex;align-items:baseline;gap:.45rem;margin-bottom:1rem}
-.plan .amt b{font-family:var(--font-display);font-weight:500;
+.plan .amt b{font-family:var(--font-display-plain);font-weight:500;
   font-size:clamp(2.2rem,3.1vw,3.1rem);letter-spacing:-.035em;line-height:1}
 .plan .amt s{text-decoration:none;font-family:var(--font-mono);font-size:.7rem;
   letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}

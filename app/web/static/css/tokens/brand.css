@@ -87,6 +87,7 @@
   /* Font stacks. The families load from Google Fonts (R-18 decides self-hosting). */
   --font-inter: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-inter-tight: 'Inter Tight', 'Inter', sans-serif;
+  --font-inter-tight-plain: 'Inter Tight', sans-serif;
   --font-plex-mono: 'IBM Plex Mono', monospace;
   --font-system-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
