@@ -1,11 +1,12 @@
 {% extends "layouts/founder.html" %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<p class="small"><a href="/founder">&larr; Founder console</a></p>
-<h1>Health</h1>
-<div class="card" style="max-width:860px;">
-  <p style="margin:0;">Scheduler: {% if scheduler %}<span class="pill critical">{{ scheduler }}</span>{% else %}<span class="pill ok">reporting</span>{% endif %}</p>
-</div>
-<div class="card" style="max-width:860px;">
+{{ structure.page_header("Health", back_href="/founder", back_label="Founder console") }}
+{% call structure.card("l-measure-xl") %}
+  <p class="u-m-0">Scheduler: {% if scheduler %}{{ feedback.status_pill("critical", scheduler) }}{% else %}{{ feedback.status_pill("ok", "reporting") }}{% endif %}</p>
+{% endcall %}
+{% call structure.card("l-measure-xl") %}
   <table class="small">
     <tr><th>Business</th><th>Last good sync</th><th>Waiting events</th><th>Failed jobs</th><th>Drift</th><th>Invoices today</th><th>Needs you</th></tr>
     {% for health, found in rows %}
@@ -16,9 +17,9 @@
       <td>{{ health.dead_jobs }}</td>
       <td>{{ health.drift }}</td>
       <td>{{ health.invoices_today }}</td>
-      <td>{% if found %}<span class="pill critical">{{ found|join("; ") }}</span>{% else %}<span class="pill ok">nothing</span>{% endif %}</td>
+      <td>{% if found %}{{ feedback.status_pill("critical", found|join("; ")) }}{% else %}{{ feedback.status_pill("ok", "nothing") }}{% endif %}</td>
     </tr>
     {% else %}<tr><td colspan="7" class="muted">No businesses.</td></tr>{% endfor %}
   </table>
-</div>
+{% endcall %}
 {% endblock %}

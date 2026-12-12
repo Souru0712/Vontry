@@ -8,4 +8,10 @@ main.wrap { padding-top: 34px; padding-bottom: 76px; }
 .grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
 .row > * { flex: 1 1 160px; }
+/* FE-6: widths on the measure scale (tokens/semantic.css), and a column centred in the page. */
+.l-measure-xs { max-width: var(--measure-xs); }
+.l-measure-md { max-width: var(--measure-md); }
+.l-measure-lg { max-width: var(--measure-lg); }
+.l-measure-xl { max-width: var(--measure-xl); }
+.l-center { margin-inline: auto; }
 }

@@ -129,6 +129,7 @@
   --measure-sm: 620px;
   --measure-md: 680px;
   --measure-lg: 760px;
+  --measure-xl: 860px;  /* FE-6: the founder's health table */
   --container-app: 1180px;
   --container-marketing: 1680px;
 

@@ -1,31 +1,29 @@
 {% extends "layouts/auth.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<div style="max-width: 420px; margin: 20px auto;">
-  <h1>Start free</h1>
-  <p class="lede">Create your workspace, then connect Square.</p>
-  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
-  <form class="card" method="post" action="/signup">{{ csrf_field(request) }}
+<div class="l-measure-xs l-center u-my-5">
+  {{ structure.page_header("Start free", "Create your workspace, then connect Square.") }}
+  {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
+  {% call actions.post_form(request, "/signup", "card") %}
     {% if plan %}<input type="hidden" name="plan" value="{{ plan }}">{% endif %}
-    <div class="field">
-      <label for="business_name">Business name</label>
-      <input id="business_name" name="business_name" value="{{ business_name or '' }}" required autofocus>
-    </div>
-    <div class="field">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" value="{{ email or '' }}" required>
-    </div>
+    {{ forms.field("Business name", "business_name", value=business_name or "", required=true, autofocus=true) }}
+    {{ forms.field("Email", "email", type="email", value=email or "", required=true) }}
+    {# Written out, not forms.field(help=...): its hint keeps 6 px under the field (owner, wave A review). #}
     <div class="field">
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" minlength="10" required>
-      <p class="small muted" style="margin: 6px 0 0;">At least 10 characters.</p>
+      <input id="password" name="password" type="password" required minlength="10">
+      <div class="small muted field-hint">At least 10 characters.</div>
     </div>
     <div class="field">
       <label class="small"><input type="checkbox" name="accept_terms" value="on" required> I agree to
         the <a href="/terms">Terms of Service</a> for this business and confirm I may bind it. Our
         <a href="/privacy">Privacy Policy</a> explains how we handle personal information.</label>
     </div>
-    <button class="btn" type="submit">Create workspace</button>
-  </form>
+    {{ actions.button("Create workspace") }}
+  {% endcall %}
   <p class="small muted">Already have an account? <a href="/login">Log in</a>.</p>
 </div>
 {% endblock %}

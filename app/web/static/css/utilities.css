@@ -6,4 +6,14 @@
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
+/* FE-6: spacing on the space scale (tokens/semantic.css), where no layout primitive fits. */
+.u-m-0 { margin: 0; }
+.u-mt-0 { margin-top: 0; }
+.u-mb-0 { margin-bottom: 0; }
+.u-mb-2 { margin-bottom: var(--space-2); }
+.u-mb-3 { margin-bottom: var(--space-3); }
+.u-my-5 { margin-block: var(--space-5); }
+.u-my-10 { margin-block: var(--space-10); }
+.u-pl-5 { padding-left: var(--space-5); }
+.u-text-center { text-align: center; }
 }
