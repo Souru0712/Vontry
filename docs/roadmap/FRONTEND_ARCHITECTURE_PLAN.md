@@ -729,7 +729,7 @@ No other Python change is needed:
 - FE-2, FE-3, FE-4 and FE-6 wait until T4.12 and T4.13 are complete. Amended 2026-12-11 (C-88,
   PD-82): complete here means T4.12's template edits merged and T4.13's screen-reader pass done
   with its fixes merged (T4.13 completed 2026-12-11 without the pass, which moved after launch,
-  C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready), so that the redesign can come before the first customer. The visual
+  C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready; FE-2 completed 2026-12-11), so that the redesign can come before the first customer. The visual
   redesign itself goes on now, from a brief the owner approves, as tasks after FE-6; the first
   customer is onboarded only once it is merged, and the production environment comes last
   (C-89, PD-83).

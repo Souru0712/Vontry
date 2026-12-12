@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
@@ -29,6 +31,7 @@ from app.units import (
 from app.web.csrf import csrf_field, csrf_token
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,20 @@ def public_settings() -> PublicSettings:
 
 
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+
+
+def versioned(root: Path, path: str) -> str:
+    """`/static/<path>?v=<12 hex of its SHA-256>`; a path outside `root` or missing raises."""
+    file = (root / path).resolve()
+    if not file.is_relative_to(root.resolve()) or not file.is_file():
+        raise FileNotFoundError(f"no static file {path!r} under {root}")
+    return f"/static/{path}?v={hashlib.sha256(file.read_bytes()).hexdigest()[:12]}"
+
+
+@cache
+def asset_url(path: str) -> str:
+    """BE-1 (ADR-0106): a URL that changes with the file, so no page meets stale CSS (N-6)."""
+    return versioned(STATIC_DIR, path)
 
 
 def money(cents: int | Decimal | None, currency: str = "USD") -> str:
@@ -139,6 +156,7 @@ def can(request, key: str) -> bool:
 
 
 templates.env.globals.update(
+    asset_url=asset_url,
     can=can,
     csrf_field=csrf_field,
     csrf_token=csrf_token,

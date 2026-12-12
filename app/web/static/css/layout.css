@@ -1,0 +1,9 @@
+/* Layout primitives: the page container and the grid and row helpers. */
+header.site, main.wrap, footer.site { position: relative; z-index: 1; }
+header.site .inner, main.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+main.wrap { padding-top: 34px; padding-bottom: 76px; }
+.grid { display: grid; gap: 18px; }
+.grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+.row > * { flex: 1 1 160px; }

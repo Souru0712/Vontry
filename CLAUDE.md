@@ -243,6 +243,9 @@ implementation sessions; the detail lives in `docs/`.
 - Every response carries CSP and the other security headers (`app/web/headers.py`). Inline
   `<script>` tags need `nonce="{{ request.state.csp_nonce }}"`; no inline event handlers or
   `javascript:` URLs (a test enforces both). Templates see only `PublicSettings`, never secrets.
+- Stylesheets are files in `app/web/static/css/` (FE-2, ADR-0106), linked through
+  `asset_url()`, whose URL changes with the file's content (BE-1); templates hold no `<style>`
+  block (`tests/test_style_rules.py`). A page's own sheet goes in `pages/`, via `{% block head %}`.
 - Routes are plain `def` (FastAPI runs them in its threadpool); a route that needs the raw
   body or a dynamic form takes it from `app/web/inputs.py`. `async def` routes would run the
   synchronous database and API calls on the event loop and stall the worker (C8; a test enforces it).
