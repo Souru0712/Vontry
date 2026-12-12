@@ -136,7 +136,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (after FE-3; PD-77 open) |
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (after FE-3 and FE-4) |
-| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9) |
+| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9; before the redesign's step 1, C-92) |
 ---
 
 ## Stage 0 — Stabilize and foundation

@@ -5,6 +5,39 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — C-92: FE-7 right after FE-6, before the redesign's step 1 (docs only)
+
+**Implemented**
+- The owner ordered the two pieces of work that both followed FE-6 (C-81's FE-7, C-89's
+  redesign): FE-3 to FE-6 with each wave reviewed, then FE-7, then the redesign's step 1.
+  Recorded as C-92, with FE-7 kept narrow (D-9, ratchets to zero, nothing else) and its final
+  parity report and remaining exceptions recorded before step 1. C-89 cites it; the task index
+  (FE-7), FRONTEND_ARCHITECTURE_PLAN §11, ADR-0106, the master roadmap's Track F row, the
+  roadmap index and REDESIGN_BRIEF (§1.1, §6, §8) say "after FE-6 and FE-7".
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/README.md`,
+  `docs/roadmap/REDESIGN_BRIEF.md`, this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- C-92 decided. Raised with it, not changed: a review suggested Claude Design be free to propose
+  a new palette and fonts; C-90 B-1 keeps the current visual system, so that would need its own
+  decision.
+
+**Next task**
+- FE-3: one token system, 0 changed pixels.
+
+---
+
 ## 2026-12-11 — FE-2 Completed: stylesheets out of the templates (Track F, BE-1)
 
 **Implemented**

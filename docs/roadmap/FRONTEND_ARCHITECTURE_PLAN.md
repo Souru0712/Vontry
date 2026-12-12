@@ -730,10 +730,11 @@ No other Python change is needed:
   PD-82): complete here means T4.12's template edits merged and T4.13's screen-reader pass done
   with its fixes merged (T4.13 completed 2026-12-11 without the pass, which moved after launch,
   C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready; FE-2 completed 2026-12-11), so that the redesign can come before the first customer. The visual
-  redesign itself goes on now, from a brief the owner approves, as tasks after FE-6; the first
+  redesign itself goes on now, from a brief the owner approves, as tasks after FE-6 and FE-7 (C-92); the first
   customer is onboarded only once it is merged, and the production environment comes last
   (C-89, PD-83).
-- FE-7 happens only after the migration is complete and the legacy references are verified.
+- FE-7 happens only after the migration is complete and the legacy references are verified. It
+  comes right after FE-6 and before the redesign's step 1 (C-92, 2026-12-11).
 - Every stage stays independently reviewable and reversible.
 - No existing test is weakened to make the migration pass.
 - Authentication, permissions, CSRF, financial calculations, form behaviour and business logic are

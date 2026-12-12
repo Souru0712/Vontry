@@ -80,6 +80,7 @@ services, models, permissions or behaviour:
     T4.12's template edits merged 2026-12-11: FE-2 may start.
   - FE-2 completed 2026-12-11: the stylesheets are files in `app/web/static/css/`, linked
     through `asset_url()` (BE-1), with 0 changed pixels.
-  - The visual redesign follows FE-6, from a brief the owner approves, on these layouts,
+  - The visual redesign follows FE-6 and FE-7 (C-92), from a brief the owner approves, on these layouts,
     components and tokens, and is merged before the first customer is onboarded (C-89).
-  - FE-7 comes only after the migration, once the legacy references are verified.
+  - FE-7 comes only after the migration, once the legacy references are verified, and before the
+    redesign's step 1 (C-92).
