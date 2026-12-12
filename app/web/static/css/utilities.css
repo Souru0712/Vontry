@@ -43,4 +43,19 @@
 .u-nowrap { white-space: nowrap; }
 .u-semibold { font-weight: 600; }
 .u-wrap { flex-wrap: wrap; }
+.u-min-col-md { min-width: var(--column-md); }
+.u-min-col-sm { min-width: var(--column-sm); }
+.u-mt-1 { margin-top: var(--space-1); }
+.u-mt-7 { margin-top: var(--space-7); }
+.u-my-0 { margin-block: 0; }
+.u-my-4 { margin-block: var(--space-4); }
+.u-pre-line { white-space: pre-line; }
+.u-flex-1 { flex: 1; }
+.u-gap-1 { gap: var(--space-1); }
+.u-leading-relaxed { line-height: 1.6; }
+.u-text-warn { color: var(--warn); }
+.u-w-ctl-lg { width: var(--control-lg); }
+.u-w-ctl-md { width: var(--control-md); }
+.u-w-ctl-sm { width: var(--control-sm); }
+.u-basis-col-md { flex-basis: var(--column-md); }
 }

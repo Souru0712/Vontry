@@ -41,6 +41,71 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-6 wave D: catalog, products and recipes without inline styles (Track F)
+
+**Implemented**
+- 16 pages, 114 `style=""` out: the catalog and its filter, an item's form and page, categories,
+  the import and quick-add screens, an item's recipes, products, a product and its form, a
+  recipe, its edit and apply screens, the stock adjustment and the stock history.
+- Every declaration is mapped as in wave C, plus these:
+  - short inputs (quantities, prices, codes) take `u-w-ctl-*` on `--control-*` (64 to 140 px);
+  - a row's grown field takes `l-grow` or `l-grow-2`.
+- The catalog's search field and a recipe's ingredient keep their narrower start,
+  `u-basis-col-md` (180 px). Without it, the catalog filter's Show button wrapped onto a second
+  line; the first capture showed this, and it was fixed before this entry.
+- Its three fieldsets (an item's locations, a product's sizes, a recipe's ingredients) take
+  `u-mx-0` with their margins, as wave C's do, so they keep no side margin.
+- Notices, plain forms, buttons and page headers with their back links move onto the macros. Four
+  FE-5 cases are now written in their pages as their own calls: the item's notes field, the
+  catalog's checkbox, the status pill and the product's header.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- These forms are 440 px wide (was 520): new category, and "Also stock it at" on an item's page
+  (shown when the item is not stocked everywhere).
+- These inputs are 120 px wide (was 110): an item's cost at a location, a product size's price
+  (its name field beside it is 10 px narrower) and a recipe's servings.
+- An item's page, a product's form and a recipe's edit screen: gaps of 6 or 10 px become 8 or
+  12 px, so they are 8, 2 and 2 px taller.
+- Headings set 28 px below what precedes them take 32 (products' Modifiers, a product's Details,
+  a recipe's Cost and Versions), and a recipe's two cost lines sit 12 px apart (were 10):
+  products and a product are 4 px taller, a recipe 12 (4 for an Employee, who sees no costs).
+- Categories: each rename and merge form's controls are 8 px apart (was 6).
+- The catalog filter row is unchanged at both widths: its search field starts from 180 px
+  (`u-basis-col-md`, was 200), which moves nothing.
+
+**Verified**
+- Parity against wave C as approved (captured 2026-12-13 00:05-00:07 UTC) and wave D (`1f4eccd`,
+  00:41-00:43 UTC): 381 files and 142 differences:
+  - 105 pages differ only in stylesheet versions;
+  - 19 captures of wave D pages have markup changes, ten of them identical on screen (the
+    catalog filtered by category for an Owner and an Employee, an item for an Employee, an
+    adjustment, the history for both, a new item, the two import screens and quick add);
+  - 18 screenshots changed, all of wave D pages, as listed above.
+- The computed styles of every element of those 19 pages, before and after, show only the
+  changes above and the captures' times. An item's page with "Also stock it at", which the
+  capture does not reach, was rendered from both commits.
+- 541 tests across 34 suites passed for waves C and D together: settings, business settings,
+  two-step, team, locations, billing, subscription, history, exports, connections, mappings,
+  deletion, lifecycle, sales modes, alerts, catalog, item import, products, recipe screens,
+  recipes, adjustments, inventory, units and packages, web, isolation, permissions, sessions,
+  accessibility, security headers, recipe backdating, costs, item split, onboarding and
+  entitlements. 13 two-step tests first failed: they found the setup key by its inline style,
+  and wave C now finds it by its class (see that entry). Style, component and layout tests also
+  pass.
+- At wave D with its fieldsets fixed (`1f4eccd`): the adjustment, catalog, cost, inventory, item
+  import, product, recipe, recipe screen, recipe backdating, unit and package suites, with the
+  style, component, layout-contract, session and isolation tests, pass (345 tests).
+- At `4792720`, wave D as approved: ruff, mypy, the docs checker and axe in Chromium on every
+  page pass.
+
+**Decisions for the owner**
+- Wave D's visible differences under D-5 (C-81): approved by the owner on 2026-12-13 ("Wave D
+  visual review approved") at `48bd664`, after review of each before and after image and the
+  separately rendered "Also stock it at" form; no correction asked. That approval covers the
+  screenshots; the owner signs off the test and accessibility gates separately.
+
+---
+
 ## 2026-12-12 — FE-6 wave C: settings and administration without inline styles (Track F)
 
 **Implemented**

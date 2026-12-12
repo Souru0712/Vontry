@@ -14,8 +14,8 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
 
 # Counted 2026-12-09 at 346b997 (the FE-1 baseline): 507; 469 after FE-6 wave A (auth/ and
 # founder/, 38); 449 after wave B (marketing/, 20); 351 after wave C (settings and
-# administration, 98).
-MAX_STYLE_ATTRIBUTES = 351
+# administration, 98); 237 after wave D (catalog, products and recipes, 114).
+MAX_STYLE_ATTRIBUTES = 237
 MAX_STYLE_BLOCKS = 0  # FE-2 moved base.html's and app/scan.html's into app/web/static/css/
 MAX_COLOURS_IN_STYLE_ATTRIBUTES = 8
 MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES = 1
@@ -44,30 +44,17 @@ def test_style_attributes_do_not_grow():
     assert total <= MAX_STYLE_ATTRIBUTES, f"{total} style attributes: {detail}"
 
 
-# FE-6: the folders whose pages are on the components, wave by wave; none may take a style="" again.
+# FE-6: the folders and pages on the components, wave by wave; none may take a style="" again.
 MIGRATED = ("auth", "founder", "marketing") + tuple(
     f"app/{name}.html"
-    for name in (
-        # wave C: settings and administration
-        "settings",
-        "business_settings",
-        "alert_settings",
-        "mfa",
-        "deletion",
-        "locations",
-        "location_form",
-        "sales_source",
-        "team",
-        "connection",
-        "sync_history",
-        "mappings",
-        "mapping_reprocess",
-        "exports",
-        "audit",
-        "subscription",
-        "billing_success",
-        "not_entitled",
-    )
+    for name in """
+        settings business_settings alert_settings mfa deletion locations location_form
+        sales_source team connection sync_history mappings mapping_reprocess exports audit
+        subscription billing_success not_entitled
+        catalog item_form catalog_item categories item_import item_import_rows item_quick_add
+        item_recipes products product product_form recipe recipe_edit recipe_apply stock_adjust
+        stock_history
+    """.split()  # wave C: settings and administration; wave D: catalog, products and recipes
 )
 
 

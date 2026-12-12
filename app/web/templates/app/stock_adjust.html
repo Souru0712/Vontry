@@ -1,12 +1,14 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
 <p class="small"><a href="/app/catalog/{{ item.id }}/history?location={{ place.location.id }}">&larr; {{ item.name }} history</a></p>
 <h1>Adjust {{ item.name }}</h1>
 <p class="lede">A deliberate correction at {{ place.location.name }}, with its reason. For a delivery, a count or
 waste, use those instead. Now {{ place.stock.qty_base|qty(item.display_unit) }} on hand.</p>
-{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+{% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 
-<form method="post" action="/app/catalog/{{ item.id }}/adjust" class="card" style="max-width:620px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/adjust", "card l-measure-sm") %}
   <input type="hidden" name="location_id" value="{{ place.location.id }}">
   <div class="row">
     <div class="field">
@@ -44,6 +46,6 @@ waste, use those instead. Now {{ place.stock.qty_base|qty(item.display_unit) }} 
     <input name="override_reason" maxlength="300" placeholder="Why stock may go below zero" aria-label="Why stock may go below zero" value="{{ values.override_reason or '' }}">
   </div>
   {% endif %}
-  <button class="btn" type="submit">Post adjustment</button>
-</form>
+  {{ actions.button("Post adjustment") }}
+{% endcall %}
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
 {% block content %}
 <p class="small"><a href="/app/items/import">← Add items</a></p>
 <h1>{{ title }}</h1>
@@ -20,11 +21,11 @@
 
 {% if not imported %}
 {% if ready %}
-<form method="post" action="/app/items/import/{{ digest }}" style="margin:16px 0;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/items/import/" ~ digest, "u-my-4") %}
   <input type="hidden" name="location_id" value="{{ location }}">
   <button class="btn" type="submit">Add the {{ ready }} ready item{{ "s" if ready != 1 else "" }}</button>
   {% if refused %}<span class="small muted">The rows to fix are left out; fix them in the file and upload it again.</span>{% endif %}
-</form>
+{% endcall %}
 {% endif %}
 <h2>Ready</h2>
 <div class="table-wrap">
@@ -34,6 +35,6 @@
 </table>
 </div>
 {% else %}
-<p><a class="btn secondary" href="/app/catalog">See your items</a> <a class="small" href="/app">Back to the dashboard</a></p>
+<p>{{ actions.link_button("/app/catalog", "See your items", "secondary") }} <a class="small" href="/app">Back to the dashboard</a></p>
 {% endif %}
 {% endblock %}
