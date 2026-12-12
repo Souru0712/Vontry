@@ -323,7 +323,7 @@ def _id(case: Case) -> str:
 @pytest.mark.parametrize("case", CASES, ids=_id)
 def test_the_markup_is_written_so_in_its_page(case):
     page = squeeze((TEMPLATES / case.page).read_text(encoding="utf-8"))
-    if case.page.split("/")[0] in MIGRATED:
+    if case.page.split("/")[0] in MIGRATED or case.page in MIGRATED:
         assert squeeze(case.call) in page
     else:
         assert squeeze(case.markup) in page

@@ -65,4 +65,8 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 .notice.ok { background: var(--green-wash); color: var(--green); border-color: var(--color-success-line); }
 .notice.warn { background: var(--warn-wash); color: var(--warn); border-color: var(--color-warning-line); }
 .notice a { color: inherit; font-weight: 500; }
+/* FE-6: a checkbox beside its label and description, one per row (settings). */
+.check-row { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line); }
+.check-row > input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin: 3px 0 0; }
 }

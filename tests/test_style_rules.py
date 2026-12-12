@@ -13,8 +13,9 @@ from pathlib import Path
 TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
 
 # Counted 2026-12-09 at 346b997 (the FE-1 baseline): 507; 469 after FE-6 wave A (auth/ and
-# founder/, 38); 449 after wave B (marketing/, 20).
-MAX_STYLE_ATTRIBUTES = 449
+# founder/, 38); 449 after wave B (marketing/, 20); 351 after wave C (settings and
+# administration, 98).
+MAX_STYLE_ATTRIBUTES = 351
 MAX_STYLE_BLOCKS = 0  # FE-2 moved base.html's and app/scan.html's into app/web/static/css/
 MAX_COLOURS_IN_STYLE_ATTRIBUTES = 8
 MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES = 1
@@ -44,16 +45,56 @@ def test_style_attributes_do_not_grow():
 
 
 # FE-6: the folders whose pages are on the components, wave by wave; none may take a style="" again.
-MIGRATED = ("auth", "founder", "marketing")
+MIGRATED = ("auth", "founder", "marketing") + tuple(
+    f"app/{name}.html"
+    for name in (
+        # wave C: settings and administration
+        "settings",
+        "business_settings",
+        "alert_settings",
+        "mfa",
+        "deletion",
+        "locations",
+        "location_form",
+        "sales_source",
+        "team",
+        "connection",
+        "sync_history",
+        "mappings",
+        "mapping_reprocess",
+        "exports",
+        "audit",
+        "subscription",
+        "billing_success",
+        "not_entitled",
+    )
+)
 
 
 def test_pages_moved_onto_the_components_keep_no_style_attributes():
     found = {
         name: len(STYLE.findall(text))
         for name, text in pages().items()
-        if name.split("/")[0] in MIGRATED and STYLE.search(text)
+        if (name.split("/")[0] in MIGRATED or name in MIGRATED) and STYLE.search(text)
     }
     assert found == {}
+
+
+CSS = TEMPLATES.parent / "static" / "css"
+
+
+def test_every_layout_and_utility_class_a_template_uses_has_a_rule():
+    defined = set()
+    for sheet in CSS.rglob("*.css"):
+        defined |= set(re.findall(r"\.([lu]-[\w-]+)", sheet.read_text(encoding="utf-8")))
+    # Any quoted string: a class reaches a page in class="" and as a macro's argument alike.
+    used = {
+        (name, cls)
+        for name, text in pages().items()
+        for value in re.findall(r'"([^"\n]*)"|\'([^\'\n]*)\'', text)
+        for cls in re.findall(r"(?<![\w/.-])([lu]-[a-z][\w-]*)", "".join(value))
+    }
+    assert sorted(u for u in used if u[1] not in defined) == []
 
 
 def test_style_blocks_do_not_grow():

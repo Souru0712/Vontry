@@ -41,6 +41,87 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-6 wave C: settings and administration without inline styles (Track F)
+
+**Implemented**
+- 18 pages, 98 `style=""` out: settings, business and alert settings, two-step, deletion,
+  locations and the location form, sales source, team, connection, sync history, mappings and
+  their reprocessing, exports, history, subscription, `/billing/success` and the 402 page.
+- Each declaration becomes a class on the token scales:
+  - margins and padding use `u-` steps of `--space-*` (ties round up);
+  - widths use `l-measure-*` (the nearest one);
+  - a row's wider field uses `l-grow-2`.
+- The four shapes no utility fits become named classes with their values:
+  - `.check-row`, in `components.css`, for the email settings' checkbox rows;
+  - `.recovery-codes`, `.qr-frame` and `.setup-key`, in `surfaces/app.css`, for the two-step page.
+    The QR code's white is `--color-surface-qr`, and the codes use `--font-code`.
+- A fieldset whose style set its margin (`margin: 12px 0`) takes `u-mx-0` beside its `u-my-` or
+  `u-mt-`/`u-mb-` classes: `margin-block` alone gave back the browser's 2 px side margins, which
+  the review's computed styles showed (a location's days, a sales source's choices, the team's
+  locations).
+- A location's weekday checkboxes keep their 20 px a day: 8 px to the day's name and 12 px to the
+  next (were 6 and 14). Rounding both up would make 24 and push Thursday onto a phone's second
+  row.
+- The 402 page's message keeps the 514 px it had (`.refusal-message` in `surfaces/app.css`),
+  centred in the 620 px card, so it breaks where it did, as the owner asked at review.
+- Plain markup moves onto the macros: notices, POST forms opening with the session token,
+  buttons and link buttons with a plain label, and headings. The seven FE-5 cases taken from these
+  pages are now written there as the case's own call. Fields stay hand-written.
+- Tests:
+  - `MAX_STYLE_ATTRIBUTES` goes from 449 to 351, and `MIGRATED` names the wave's pages;
+  - a new test fails on any `l-` or `u-` class a template uses that no stylesheet defines. It
+    would have caught `l-measure-sm`, which this wave first used undefined; the parity screenshot
+    showed it;
+  - `tests/test_mfa.py` finds the setup key by its class (`<code class="setup-key">`), not by
+    its inline style. No words it reads change.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- `/app/locations/new` and a location's page: the form is 760 px wide (was 720); each weekday's
+  checkbox is 8 px from its name (was 6) and 12 px from the next day (was 14), so the days take
+  the width they did and break where they did on a phone.
+- `/billing/success` and the 402 page: 620 px wide (was 560). The 402 page's message keeps its
+  514 px, centred, so it breaks where it did.
+- Settings, two-step and deletion, and the 402 page: gaps of 10 or 18 px become 12 or 20 px, so
+  settings is 14 px taller for an Owner (6 for an Employee), two-step 6, the 402 card 4, and
+  deletion's button sits 2 px lower.
+- Settings and subscription: the plan's state ("trialing") and "What it includes" sit 8 px after
+  the words before them (was 6); the subscription's list is indented 20 px (was 18).
+- On the two-step page, the QR code's frame has 8 px of padding (was 6) and a 6 px radius (was 8).
+- Nothing else moves: the sales source, team, connection, exports, history and business settings
+  pages are pixel-identical.
+
+**Verified**
+- Parity against wave B as approved (captured 2026-12-12 22:53-22:55 UTC) and wave C as reviewed
+  (`b549175`, 23:24-23:26 UTC): 381 files and 144 differences:
+  - 112 pages differ only in stylesheet versions;
+  - 15 captures of wave C pages have markup changes, six of them identical on screen;
+  - 17 screenshots changed, all of wave C pages, as listed above.
+- The computed styles of every element of the changed pages, before and after, show only the
+  changes above. The 402 page, which the capture does not reach, was rendered from both commits.
+- The 402 message held at 514 px (`bc68593`): on a desktop it breaks as on wave B ("…cannot be
+  changed." / "Everything is still here to read."), centred in the card; the phone render is
+  identical to the one reviewed. axe finds nothing on the 402 page at either width. Every page
+  captured after midnight at the reviewed wave C (`b549175`, 00:02-00:04 UTC on 2026-12-13) and
+  at `bc68593` (00:05-00:07 UTC): 125 differences, 124 of them stylesheet versions, and the
+  receiving review's phone screenshot, whose table only the first of the two painted (`main` and
+  the FE-1 baseline capture it unpainted too).
+- At FE-7 with the 402 fix, the style, component, layout-contract, entitlement, lifecycle,
+  security-header and session tests pass (173), and axe on every page in Chromium passes.
+- At wave C and again at wave D, `test_style_rules.py`, `test_components.py`,
+  `test_layout_contracts.py`, `test_sessions.py`, `test_security_headers.py`, `test_mfa.py`,
+  `test_team.py` and `test_locations.py` pass (175 tests).
+- All templates compile. These pass: `tests/test_style_rules.py`, `test_components.py`,
+  `test_layout_contracts.py`, `test_sessions.py` (CSRF on every form) and
+  `test_security_headers.py`.
+
+**Decisions for the owner**
+- Wave C's visible differences under D-5 (C-81): approved by the owner on 2026-12-13 ("Wave C
+  approved") at `d31fbeb`, after review of each before and after image, with the fieldsets' side
+  margins and the weekdays' row break kept as they were, and the 402 message held at its 514 px
+  at the owner's request.
+
+---
+
 ## 2026-12-12 — FE-6 wave B: the marketing pages without inline styles (Track F)
 
 **Implemented**

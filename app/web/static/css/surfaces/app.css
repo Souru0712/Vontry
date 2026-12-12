@@ -77,4 +77,12 @@ footer.site a:hover { color: var(--ink); }
 .floor-select { min-height: 48px; font-size: 16px; flex: 1 1 200px; }
 .floor-button-small { min-height: 48px; }
 @media (max-width: 480px) { .floor-tasks { grid-template-columns: 1fr; } }
+/* FE-6 wave C: the 402 page's message keeps the width it had in the 560 px card (560 less 2 x 23
+   of padding and border), so it breaks where it did; the card is 620 (owner, wave C review). */
+.refusal-message { max-width: 514px; margin-inline: auto; }
+/* FE-6: the two-step setup page (app/mfa.html). */
+.recovery-codes { columns: 2; font-family: var(--font-code); font-size: 16px; line-height: 1.9; }
+.qr-frame { display: inline-block; background: var(--color-surface-qr); padding: var(--space-2);
+  border-radius: var(--radius-sm); }
+.setup-key { font-size: 15px; letter-spacing: 1px; }
 }

@@ -1,20 +1,22 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Your plan</h1>
+{{ structure.page_header("Your plan") }}
 
-<div class="card" style="max-width:680px;">
-  <p style="margin:0 0 4px;">
+<div class="card l-measure-md">
+  <p class="u-mt-0 u-mb-1">
     <strong>{{ plan.name }}</strong>
-    <span class="pill {{ 'ok' if not account.read_only else 'expired' }}" style="margin-left:6px;">{{ account.status.replace("_", " ") }}</span>
+    <span class="pill {{ 'ok' if not account.read_only else 'expired' }} u-ml-2">{{ account.status.replace("_", " ") }}</span>
   </p>
-  <p class="small muted" style="margin:0 0 12px;">
+  <p class="small muted u-mt-0 u-mb-3">
     {% if price %}{{ price }} {{ "per location" if plan.billing_basis == "per_location" else "for the business" }} a {{ plan.display_interval or "month" }}{% else %}Billed {{ "per location" if plan.billing_basis == "per_location" else "per business" }}{% endif %}.
     {% if account.trial_days_left is not none %}{{ account.trial_days_left }} day{{ "s" if account.trial_days_left != 1 else "" }} left of your trial.
     {% elif tenant.subscription_ends_at %}Cancelled: ends {{ tenant.subscription_ends_at|local("%d %b %Y") }}, with nothing more to pay.
     {% elif tenant.current_period_end and account.status == "active" %}Renews {{ tenant.current_period_end|local("%d %b %Y") }}.{% endif %}
   </p>
-  {% if account.message %}<p class="small" style="margin:0 0 12px;">{{ account.message }}</p>{% endif %}
-  <p class="small" style="margin:0;">
+  {% if account.message %}<p class="small u-mt-0 u-mb-3">{{ account.message }}</p>{% endif %}
+  <p class="small u-m-0">
     {% if subscribed %}Billed for <strong>{{ billed }}</strong> {{ "location" if billed == 1 else "locations" }}{% if plan.billing_basis == "per_location" %} taking sales from a POS{% endif %}.
     {% elif plan.billing_basis == "per_location" %}On subscribing, billed for <strong>{{ billed }}</strong> {{ "location" if billed == 1 else "locations" }}: those taking sales from a POS, at least one.
     {% else %}One subscription for the business.{% endif %}
@@ -22,8 +24,8 @@
 </div>
 
 <h2>What it includes</h2>
-<div class="card" style="max-width:680px;">
-  <ul class="small" style="padding-left:18px; margin:0;">
+<div class="card l-measure-md">
+  <ul class="small u-pl-5 u-m-0">
     <li>The whole core: stock, recipes and costs, receiving, counts, waste, batches, reorder suggestions, reports and export.</li>
     <li>Sales: {% for mode in granted.allowed_modes|sort %}{{ mode_words.get(mode, mode) }}{{ " or " if not loop.last }}{% endfor %}.</li>
     <li>Locations: {% if granted.max_locations is none %}as many as you have{% else %}{{ granted.max_locations }}{% endif %}.</li>
@@ -32,7 +34,7 @@
 </div>
 
 <h2>What you use</h2>
-<div class="card" style="max-width:680px;">
+<div class="card l-measure-md">
   <table class="small">
     <tr><td>Active locations</td><td><strong>{{ use.locations }}</strong>{% if granted.max_locations is not none %} of {{ granted.max_locations }}{% endif %}</td></tr>
     <tr><td>Taking sales from a POS</td><td><strong>{{ use.connected }}</strong></td></tr>
@@ -43,12 +45,12 @@
 </div>
 
 {% if can(request, "subscription.manage") and tenant.stripe_customer_id and billing_configured %}
-<form method="post" action="/billing/portal" style="margin-top:16px;">{{ csrf_field(request) }}
-  <button class="btn small" type="submit">Manage or cancel subscription</button>
-</form>
+{% call actions.post_form(request, "/billing/portal", "u-mt-4") %}
+  {{ actions.button("Manage or cancel subscription", size="small") }}
+{% endcall %}
 {% elif can(request, "subscription.manage") %}
-<p class="small" style="margin-top:16px;"><a href="/pricing">See the plans</a></p>
+<p class="small u-mt-4"><a href="/pricing">See the plans</a></p>
 {% else %}
-<p class="small muted" style="margin-top:16px;">The account owner manages the subscription.</p>
+<p class="small muted u-mt-4">The account owner manages the subscription.</p>
 {% endif %}
 {% endblock %}

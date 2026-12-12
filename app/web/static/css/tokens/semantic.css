@@ -10,6 +10,7 @@
   --color-text-muted: var(--ink-500);
   --color-text-on-accent: var(--vermilion-25);
   --color-text-inverse: var(--pure-white);
+  --color-surface-qr: var(--pure-white);  /* a QR code is read off white */
   --color-text-on-dark: var(--paper-100);
   --color-text-on-dark-secondary: var(--ink-300);
   --color-text-on-dark-muted: var(--ink-400);
@@ -97,6 +98,11 @@
   --font-display-plain: var(--font-inter-tight-plain);
   --font-mono: var(--font-plex-mono);
   --font-code: var(--font-system-mono);
+  /* FE-6: the sizes pages set by hand, as a scale (body 15px and .small 13px stay in base) */
+  --text-md: 16px;
+  --text-lg: 17px;
+  --text-xl: 18px;
+  --text-figure: 1.25em;
 
   /* Depth */
   --shadow-sm: 0 1px 2px var(--umber-a06);
@@ -125,11 +131,22 @@
   --space-8: 40px;
   --space-9: 48px;
   --space-10: 64px;
+  --measure-2xs: 320px;
   --measure-xs: 440px;
   --measure-sm: 620px;
   --measure-md: 680px;
   --measure-lg: 760px;
   --measure-xl: 860px;  /* FE-6: the founder's health table */
+  /* FE-6: the least width a table column or control keeps (from style=""), 40 px steps */
+  --column-sm: 140px;
+  --column-md: 180px;
+  --column-lg: 220px;
+  --column-xl: 260px;
+  /* FE-6: fixed widths of short controls (quantities, prices, codes) */
+  --control-xs: 64px;
+  --control-sm: 96px;
+  --control-md: 120px;
+  --control-lg: 140px;
   --container-app: 1180px;
   --container-marketing: 1680px;
 

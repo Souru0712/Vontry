@@ -1,7 +1,10 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% macro scope_fields(all_locations, chosen) %}
   {% if locations|length > 1 %}
-  <fieldset class="field" style="border:0; padding:0; margin:8px 0 0;">
+  <fieldset class="field u-border-0 u-p-0 u-mx-0 u-mt-2 u-mb-0">
     <legend class="small muted">Locations (Owners and Administrators always have all)</legend>
     <label><input type="radio" name="scope" value="all"{% if all_locations %} checked{% endif %}> All locations</label>
     <label><input type="radio" name="scope" value="some"{% if not all_locations %} checked{% endif %}> Only these:</label>
@@ -17,15 +20,15 @@
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 
-<h1>Team</h1>
+{{ structure.page_header("Team") }}
 <p class="lede">Invite the people who work here. Each person gets a role, which decides what they
 can see and change, and the locations they work at.</p>
 
 <h2>Invite someone</h2>
 {% if request.state.email_verified is sameas false %}
-  <div class="notice error">Confirm your email address first: use the link we sent, or ask for a new one from Settings.</div>
+  {% call feedback.notice("error") %}Confirm your email address first: use the link we sent, or ask for a new one from Settings.{% endcall %}
 {% else %}
-<form method="post" action="/app/team/invite" class="card" style="max-width:620px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/team/invite", "card l-measure-sm") %}
   <div class="field">
     <label for="invite_email">Email</label>
     <input id="invite_email" name="email" type="email" required autocomplete="off">
@@ -37,9 +40,9 @@ can see and change, and the locations they work at.</p>
     </select>
   </div>
   {{ scope_fields(true, []) }}
-  <p style="margin:12px 0 0;"><button class="btn" type="submit">Send invitation</button>
+  <p class="u-mt-3 u-mb-0">{{ actions.button("Send invitation") }}
   <span class="small muted">The link works once, for 7 days, and only for this address.</span></p>
-</form>
+{% endcall %}
 {% endif %}
 
 <h2>Members</h2>
@@ -57,17 +60,17 @@ can see and change, and the locations they work at.</p>
         {% if editable %}
         <details>
           <summary class="small">Change</summary>
-          <form method="post" action="/app/team/{{ membership.id }}/role" style="margin:8px 0;">{{ csrf_field(request) }}
+          {% call actions.post_form(request, "/app/team/" ~ membership.id ~ "/role", "u-my-2") %}
             <label class="small" for="role_{{ membership.id }}">Role</label>
             <select id="role_{{ membership.id }}" name="role">
               {% for key, label in roles.items() %}<option value="{{ key }}"{% if key == membership.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
             {{ scope_fields(membership.all_locations, membership.locations|map(attribute="location_id")|list) }}
-            <button class="btn small" type="submit">Save</button>
-          </form>
-          <form method="post" action="/app/team/{{ membership.id }}/remove" style="margin:0;">{{ csrf_field(request) }}
-            <button class="btn small secondary" type="submit">Remove from team</button>
-          </form>
+            {{ actions.button("Save", size="small") }}
+          {% endcall %}
+          {% call actions.post_form(request, "/app/team/" ~ membership.id ~ "/remove", "u-m-0") %}
+            {{ actions.button("Remove from team", "secondary", "small") }}
+          {% endcall %}
         </details>
         {% endif %}
       </td>
@@ -95,18 +98,18 @@ can see and change, and the locations they work at.</p>
       </td>
       <td>
         {% if invitation.role != "owner" or can_manage_owners %}
-        <form method="post" action="/app/team/invite" style="display:inline; margin:0;">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/team/invite", "u-inline u-m-0") %}
           <input type="hidden" name="email" value="{{ invitation.email }}">
           <input type="hidden" name="role" value="{{ invitation.role }}">
           <input type="hidden" name="scope" value="{{ 'all' if invitation.all_locations else 'some' }}">
           {% for link in invitation.locations %}<input type="hidden" name="location_ids" value="{{ link.location_id }}">{% endfor %}
-          <button class="btn small secondary" type="submit">Send again</button>
-        </form>
+          {{ actions.button("Send again", "secondary", "small") }}
+        {% endcall %}
         {% endif %}
         {% if status == "pending" %}
-        <form method="post" action="/app/team/invitations/{{ invitation.id }}/withdraw" style="display:inline; margin:0;">{{ csrf_field(request) }}
-          <button class="btn small secondary" type="submit">Withdraw</button>
-        </form>
+        {% call actions.post_form(request, "/app/team/invitations/" ~ invitation.id ~ "/withdraw", "u-inline u-m-0") %}
+          {{ actions.button("Withdraw", "secondary", "small") }}
+        {% endcall %}
         {% endif %}
       </td>
     </tr>
