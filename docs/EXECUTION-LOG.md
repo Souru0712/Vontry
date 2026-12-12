@@ -70,7 +70,10 @@ issues · decisions · next task.
   weekday or "in 8 days" differed by that text alone; recaptured on one date.
 - Each page's HTML is 15.6 KB smaller (median; 15.7 KB of CSS out, five or six links in).
 - CSP unchanged (`style-src 'self'` already covers `/static`).
-- SUITE_RESULT
+- The full suite on SQLite: 1720 passed, 37 skipped, 1 failed: the load test's sign-in window
+  (`test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`), which fails the
+  same way on unmodified `main` on this machine and passed in `main`'s CI. Ruff, ruff format,
+  mypy and `scripts/check_docs.py` clean.
 
 **Files changed**
 - `app/web/templating.py`, `app/web/templates/base.html`, `app/web/templates/app/scan.html`,
