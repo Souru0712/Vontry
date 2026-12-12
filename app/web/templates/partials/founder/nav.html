@@ -1,0 +1,5 @@
+{% set path = request.url.path %}
+{% for href, label in [("/founder", "Console"), ("/founder/health", "Health")] %}
+  {% set on = path == href or (href != "/founder" and path.startswith(href ~ "/")) %}
+  <a href="{{ href }}"{% if on %} class="here" aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}

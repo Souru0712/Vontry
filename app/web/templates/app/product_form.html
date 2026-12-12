@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% block content %}
 {% if values.error %}<div class="notice error">{{ values.error }}</div>{% endif %}
 {% set costs = can(request, "inventory.view_costs") %}

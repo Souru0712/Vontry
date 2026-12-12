@@ -1,0 +1,10 @@
+{#- The public site: /, /pricing, /terms, /privacy, /subprocessors, /support (FE-4, plan §4.2).
+    Requires: request. Reads: public (PublicSettings) and, kept for parity, the session notices:
+    only /pricing resolves the person, so only it can show them (N-9, D-10).
+    Must not read: tenant or membership state. The landing page overrides the header, footer,
+    notices and stylesheets with its own until FE-6 wave B. -#}
+{% extends "layouts/_document.html" %}
+{% block surface %}marketing{% endblock %}
+{% block header %}{% include "partials/marketing/header.html" %}{% endblock %}
+{% block notices %}{% include "partials/shared/session_notices.html" %}{% endblock %}
+{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

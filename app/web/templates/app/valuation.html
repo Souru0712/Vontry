@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% block content %}
 <h1>Inventory value</h1>
 {% if can(request, "data.export") %}<p class="small"><a href="/app/reports.csv?table=valuation{% if as_of %}&as_of={{ as_of.isoformat() }}{% endif %}{% if selected_location %}&location={{ selected_location }}{% endif %}">Download as CSV</a></p>{% endif %}

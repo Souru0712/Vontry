@@ -2,6 +2,11 @@
    A new brand changes these values; rules use the roles in semantic.css, never these names.
    Near-duplicates (#15140F/#16150F, #EFEADD/#EFEBE0, #CEC5B0/#CFC8B6) are today's values kept
    exact, so that FE-3 changes no pixel; the redesign can merge them. */
+/* The cascade's order (FE-4, ADR-0106; plan §6.1): stated in the first sheet every page links.
+   A later layer wins over an earlier one whatever their selectors, so utilities need no
+   !important. Every rule in static/css/ sits in one of these (a test checks it). */
+@layer reset, tokens, base, layout, components, surface, page, utilities;
+@layer tokens {
 :root {
   /* Warm neutrals, dark to light. */
   --ink-950: #15140F;
@@ -90,4 +95,5 @@
   --font-inter-tight-plain: 'Inter Tight', sans-serif;
   --font-plex-mono: 'IBM Plex Mono', monospace;
   --font-system-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
 }

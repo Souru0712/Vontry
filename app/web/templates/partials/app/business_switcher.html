@@ -1,0 +1,12 @@
+{% set businesses = request.state.businesses or [] %}
+{% if businesses|length > 1 %}
+  <form method="post" action="/app/organizations/switch" style="display:inline-flex; gap:6px; align-items:center; margin:0 6px;">{{ csrf_field(request) }}
+    <label for="switch-business" class="small muted">Business</label>
+    <select id="switch-business" name="membership_id">
+      {% for id, name, current in businesses %}
+        <option value="{{ id }}"{% if current %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn secondary" type="submit">Switch</button>
+  </form>
+{% endif %}

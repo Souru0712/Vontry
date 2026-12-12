@@ -1,7 +1,9 @@
-/* Small single-purpose helpers, linked after the components and surfaces so they win. */
+/* Small single-purpose helpers, in the last layer so they win. */
+@layer utilities {
 .num { font-variant-numeric: tabular-nums; }
 /* Read by a screen reader, not shown: context a sighted reader gets from the row. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
+}

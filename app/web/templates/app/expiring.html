@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% block content %}
 {% if request.query_params.get("labelled") %}
   <div class="notice ok">Dated. That stock will now be sold first-expired-first-out.</div>

@@ -1,0 +1,10 @@
+{#- Signing up, signing in, two-step, resetting a password, confirming an email, an invitation
+    and the checkout hand-off (FE-4, plan §4.2).
+    Requires: request. Reads: public; the session notices (request.state.email_verified,
+    ?verified). Must not read: tenant or membership state.
+    The header is the public site's, kept for parity (plan §4.2); the redesign may reduce it. -#}
+{% extends "layouts/_document.html" %}
+{% block surface %}auth{% endblock %}
+{% block header %}{% include "partials/marketing/header.html" %}{% endblock %}
+{% block notices %}{% include "partials/shared/session_notices.html" %}{% endblock %}
+{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

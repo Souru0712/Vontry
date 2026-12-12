@@ -1,4 +1,5 @@
 /* The chrome (header, nav, footer) and the app's own screens: health, floor tiles. */
+@layer surface {
 header.site { background: var(--color-surface-glass); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: var(--z-head); }
 header.site .inner { display: flex; align-items: center; gap: 24px; min-height: 64px; }
@@ -17,6 +18,8 @@ header.site nav a.here::after { content: ""; display: block; height: 2px; margin
   flex: none; margin-right: .5rem; }
 .brand i::after { content: ""; position: absolute; left: 5px; top: 5px; width: 7px; height: 7px; background: var(--accent); }
 .brand span { color: var(--accent); }
+/* Links turn accent on hover in base; .brand's own colour would win from this later layer. */
+.brand:hover { color: var(--color-accent-hover); }
 
 .findings { list-style: none; margin: 10px 0 0; padding: 0; }
 .findings li { position: relative; padding: 5px 0 5px 18px; font-size: 14px; }
@@ -70,6 +73,8 @@ footer.site a:hover { color: var(--ink); }
 .floor-task strong { font-size: 18px; }
 .floor-task span { font-size: 13px; color: var(--muted); }
 .floor-task:hover, .floor-task:focus-visible { border-color: var(--accent); background: var(--accent-wash); }
+.floor-task:hover { color: var(--color-accent-hover); }  /* as a:hover, from an earlier layer */
 .floor-select { min-height: 48px; font-size: 16px; flex: 1 1 200px; }
 .floor-button-small { min-height: 48px; }
 @media (max-width: 480px) { .floor-tasks { grid-template-columns: 1fr; } }
+}

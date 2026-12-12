@@ -64,7 +64,7 @@ def test_the_colour_pattern_tells_colours_from_entities_and_anchors():
 
 # FE-3 (ADR-0106): the stylesheets themselves.
 CSS = TEMPLATES.parent / "static" / "css"
-# Which sheets each kind of page links, in order (base.html; marketing/landing.html).
+# Which sheets each kind of page links, in order (layouts/_document.html; marketing/landing.html).
 LINKED = {
     "application": (
         "tokens/brand.css",
@@ -115,8 +115,9 @@ def test_colours_and_font_families_are_written_only_in_the_brand_file():
 def test_the_token_files_only_define_tokens():
     for name in ("tokens/brand.css", "tokens/semantic.css"):
         text = sheets()[name]
-        assert [p.strip() for p in re.findall(r"([^{};]+)\{", text)] == [":root"], name
-        body = text.split("{", 1)[1].rsplit("}", 1)[0]
+        preludes = [p.strip() for p in re.findall(r"([^{};]+)\{", text)]
+        assert preludes == ["@layer tokens", ":root"], name
+        body = text.split(":root", 1)[1].split("{", 1)[1].rsplit("}", 2)[0]
         declarations = [d.strip() for d in body.split(";") if d.strip()]
         assert declarations and all(d.startswith("--") for d in declarations), name
 
@@ -142,3 +143,46 @@ def test_the_marketing_surface_shares_no_class_with_the_shared_sheets():
     shared = set().union(*(selector_classes(texts[name]) for name in SHARED))
     assert selector_classes(texts["surfaces/marketing.css"]) & shared == set()
     assert {"pill", "card", "small", "num", "wrap"} <= shared  # still the application's
+
+
+# FE-4 (ADR-0106, plan §6.1): the cascade layers.
+ORDER = "reset, tokens, base, layout, components, surface, page, utilities"
+LAYERS = {
+    "tokens/brand.css": ["tokens"],
+    "tokens/semantic.css": ["tokens"],
+    "base.css": ["reset", "base"],
+    "layout.css": ["layout"],
+    "components.css": ["components"],
+    "surfaces/app.css": ["surface"],
+    "surfaces/marketing.css": ["surface"],
+    "pages/scan.css": ["page"],
+    "utilities.css": ["utilities"],
+}
+
+
+def top_level_blocks(text: str) -> list[str]:
+    """The prelude of every block at the top of a sheet (comments already removed)."""
+    preludes, depth, start = [], 0, 0
+    for i, char in enumerate(text):
+        if char == "{":
+            if depth == 0:
+                preludes.append(text[start:i].split(";")[-1].strip())
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                start = i + 1
+    assert depth == 0, "unbalanced braces"
+    return preludes
+
+
+def test_every_rule_sits_in_its_cascade_layer():
+    """A rule outside a layer would beat every layer whatever its selector, so none is left
+    outside one; the order is stated once, in the first sheet every page links (brand.css)."""
+    texts = sheets()
+    assert set(texts) == set(LAYERS), "a new sheet: give it its layer"
+    assert all(names[0] == "tokens/brand.css" for names in LINKED.values())
+    for name, text in texts.items():
+        statements = [s.strip() for s in re.findall(r"@layer\s+([^{;]+);", text)]
+        assert statements == ([ORDER] if name == "tokens/brand.css" else []), name
+        assert top_level_blocks(text) == [f"@layer {layer}" for layer in LAYERS[name]], name

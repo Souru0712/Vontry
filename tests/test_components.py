@@ -415,7 +415,7 @@ def test_messages_are_announced_by_their_kind():
 
 def test_a_gallery_of_every_component_for_review():
     """Not served: written to var/components.html with the application's stylesheet."""
-    sheets = (  # base.html's order
+    sheets = (  # layouts/_document.html's order
         "tokens/brand",
         "tokens/semantic",
         "base",

@@ -1,0 +1,41 @@
+{#- The document every layout extends (FE-4, ADR-0106; FRONTEND_ARCHITECTURE_PLAN §4.3).
+    Requires: request. Reads: title (optional, else "Vontry"), request.state.csp_nonce.
+    Must not read: the session, a membership or a business; the layouts and their partials do.
+    A layout sets `surface` (body data-surface) and fills header, notices and footer. The
+    stylesheets block holds the set every surface links today, until a surface has its own. -#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% block meta %}<meta name="color-scheme" content="light">
+<title>{{ title or "Vontry" }}</title>
+{% endblock %}
+{# The product wears the same face as the marketing site: one brand, one palette, one type scale. #}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315140F'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23C24326'/%3E%3C/svg%3E">
+{% block social %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/tokens/semantic.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/base.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/layout.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/surfaces/app.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/utilities.css') }}">
+{% endblock %}
+{% block head %}{% endblock %}
+</head>
+<body data-surface="{% block surface %}{% endblock %}">
+<a class="{% block skip_class %}skip{% endblock %}" href="#content">Skip to content</a>
+{% block header %}{% endblock %}
+<main{% block main_class %} class="wrap"{% endblock %} id="content">
+{% block notices %}{% endblock %}
+{% block content %}{% endblock %}
+</main>
+{% block footer %}{% endblock %}
+{% include "partials/shared/confirm_script.html" %}
+</body>
+</html>

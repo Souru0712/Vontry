@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% block content %}
 {% if request.query_params.get("saved") %}<div class="notice ok">Location saved.</div>{% endif %}
 {% if request.query_params.get("archived") %}<div class="notice ok">Location archived. Its items and history are kept.</div>{% endif %}

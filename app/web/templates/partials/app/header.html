@@ -1,0 +1,12 @@
+{#- The header's buttons take their size from `header.site .btn` alone: a `small` here would win
+    from the utilities layer (FE-3's finding, plan §6.1). -#}
+<header class="site">
+  <div class="inner">
+    {% include "partials/shared/brand_mark.html" %}
+    <nav>
+      {% include "partials/app/nav.html" %}
+      {% include "partials/app/business_switcher.html" %}
+      {% include "partials/shared/log_out.html" %}
+    </nav>
+  </div>
+</header>
