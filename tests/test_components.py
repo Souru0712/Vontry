@@ -415,7 +415,15 @@ def test_messages_are_announced_by_their_kind():
 
 def test_a_gallery_of_every_component_for_review():
     """Not served: written to var/components.html with the application's stylesheet."""
-    sheets = ("base", "layout", "components", "surfaces/app", "utilities")  # base.html's order
+    sheets = (  # base.html's order
+        "tokens/brand",
+        "tokens/semantic",
+        "base",
+        "layout",
+        "components",
+        "surfaces/app",
+        "utilities",
+    )
     css = "<style>" + "".join((STATIC_CSS / f"{n}.css").read_text("utf-8") for n in sheets)
     css += "</style>"
     sections = []

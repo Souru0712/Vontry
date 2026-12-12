@@ -1,0 +1,93 @@
+/* Brand primitives (FE-3, ADR-0106): the only file with literal colours and font families.
+   A new brand changes these values; rules use the roles in semantic.css, never these names.
+   Near-duplicates (#15140F/#16150F, #EFEADD/#EFEBE0, #CEC5B0/#CFC8B6) are today's values kept
+   exact, so that FE-3 changes no pixel; the redesign can merge them. */
+:root {
+  /* Warm neutrals, dark to light. */
+  --ink-950: #15140F;
+  --ink-925: #16150F;
+  --ink-900: #211F19;
+  --ink-875: #22201A;
+  --ink-850: #26241D;
+  --ink-800: #2E2B24;
+  --ink-750: #37342C;
+  --ink-650: #443F34;
+  --ink-600: #5C5748;
+  --ink-500: #6C6757;
+  --ink-400: #9C9683;
+  --ink-300: #B6B0A0;
+  --stone-300: #CEC5B0;
+  --stone-250: #CFC8B6;
+  --stone-200: #DCD5C5;
+  --stone-150: #E7E1D3;
+  --stone-100: #EBE6DA;
+  --stone-75: #EDE8DC;
+  --stone-50: #EFEADD;
+  --stone-25: #EFEBE0;
+  --paper-100: #F5F2EB;
+  --paper-50: #FBF8F0;
+  --paper-0: #FFFDF8;
+  --pure-white: #fff;
+
+  /* Vermilion, the brand colour. */
+  --vermilion-700: #A9381F;
+  --vermilion-600: #C24326;
+  --vermilion-200: #F0CDC2;
+  --vermilion-50: #FBF1EC;
+  --vermilion-25: #FFF6F2;
+  --coral-400-a95: rgba(255,110,90,.95);
+
+  /* Signal colours: healthy, attention, problem. */
+  --forest-600: #3B5D4A;
+  --forest-50: #E8EFE9;
+  --ochre-600: #96601B;
+  --ochre-50: #F6EEDF;
+  --brick-600: #A33422;
+  --brick-50: #F9E9E4;
+
+  /* The three ways stock is held: count, weight, volume. */
+  --iris-700: #4A4570;
+  --iris-50: #E8E6F0;
+  --clay-700: #7A5240;
+  --clay-50: #EFE7E2;
+  --teal-700: #3B5F68;
+  --teal-50: #E2ECEE;
+
+  /* The camera behind the barcode scanner. */
+  --pine-950: #0d1613;
+  --sage-400: #9fb3ac;
+
+  /* Translucent tints, written as today's values. */
+  --umber-a06: rgba(58, 48, 30, .06);
+  --umber-a28: rgba(58, 48, 30, .28);
+  --umber-a38: rgba(58, 48, 30, .38);
+  --ink-950-a09: rgba(21,20,15,.09);
+  --ink-950-a22: rgba(21,20,15,.22);
+  --ink-950-a90: rgba(21,20,15,.9);
+  --paper-0-a86: rgba(255,253,248,.86);
+  --paper-100-a88: rgba(245,242,235,.88);
+  --vermilion-600-a00: rgba(194,67,38,0);
+  --vermilion-600-a10: rgba(194,67,38,.10);
+  --vermilion-600-a11: rgba(194,67,38,.11);
+  --vermilion-600-a12: rgba(194,67,38,.12);
+  --vermilion-600-a14: rgba(194,67,38,.14);
+  --vermilion-600-a16: rgba(194,67,38,.16);
+  --vermilion-600-a50: rgba(194,67,38,.5);
+  --forest-600-a09: rgba(59,93,74,.09);
+  --forest-600-a18: rgba(59,93,74,.18);
+  --ochre-600-a20: rgba(150,96,27,.2);
+  --brick-600-a18: rgba(163,52,34,.18);
+  --black-a00: rgba(0,0,0,0);
+  --black-a28: rgba(0,0,0,.28);
+  --black-a42: rgba(0,0,0,.42);
+  --black-a50: rgba(0,0,0,.5);
+  --black-a55: rgba(0,0,0,.55);
+  --pure-white-a90: rgba(255,255,255,.9);
+
+  /* Font stacks. The families load from Google Fonts (R-18 decides self-hosting). */
+  --font-inter: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-inter-tight: 'Inter Tight', 'Inter', sans-serif;
+  --font-inter-tight-plain: 'Inter Tight', sans-serif;
+  --font-plex-mono: 'IBM Plex Mono', monospace;
+  --font-system-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}

@@ -326,6 +326,17 @@ without specificity fights. Each layout links its files directly (5-7 `<link>` t
 between pages. Cascade layers need browsers released since 2022 (Safari 15.4+); the
 non-functional requirements name no browser baseline (D-7).
 
+Found in FE-3 (2026-12-11): the files stay unlayered, in today's link order, until FE-4. Put into
+these layers as they stand, three things would change, because a later layer beats a more
+specific rule in an earlier one:
+- the header's small buttons (Switch, Log out, Start free) would drop from 14 to 13 px:
+  `.small` (utilities) would beat `header.site .btn` (surface);
+- the brand name and the floor tiles would stop turning accent on hover: `.brand` and
+  `.floor-task` (surface) would beat `a:hover` (base).
+
+The order is also fixed by the first sheet that names a layer, so the statement goes in the first
+sheet linked, `tokens/brand.css`, rather than `semantic.css`.
+
 ### 6.2 Token tiers
 
 ```
@@ -517,6 +528,9 @@ Acceptance:
   page, standalone today, starts to extend the marketing layout. The two `app/_*.html` partials
   still extend nothing.
 - `base.html` stays in place, unused.
+- Move the stylesheets into their cascade layers (§6.1), resolving FE-3's three findings so that
+  nothing changes (proposed): the header's buttons drop `small`, since the header rule sizes them,
+  and the brand name's and floor tiles' accent hover become rules of their own.
 - Contract tests switch from *record* to *enforce*:
   - each folder extends its layout;
   - nothing extends `base.html`;
@@ -729,7 +743,7 @@ No other Python change is needed:
 - FE-2, FE-3, FE-4 and FE-6 wait until T4.12 and T4.13 are complete. Amended 2026-12-11 (C-88,
   PD-82): complete here means T4.12's template edits merged and T4.13's screen-reader pass done
   with its fixes merged (T4.13 completed 2026-12-11 without the pass, which moved after launch,
-  C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready; FE-2 completed 2026-12-11), so that the redesign can come before the first customer. The visual
+  C-91; the wait is now T4.12's alone; T4.12's template edits merged 2026-12-11, so FE-2 is ready; FE-2 and FE-3 completed 2026-12-11), so that the redesign can come before the first customer. The visual
   redesign itself goes on now, from a brief the owner approves, as tasks after FE-6 and FE-7 (C-92); the first
   customer is onboarded only once it is merged, and the production environment comes last
   (C-89, PD-83).

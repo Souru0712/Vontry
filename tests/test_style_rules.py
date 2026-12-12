@@ -60,3 +60,85 @@ def test_the_colour_pattern_tells_colours_from_entities_and_anchors():
     assert COLOUR.findall("color:#fff; background:rgba(0,0,0,.1)") == ["#fff", "rgba("]
     assert COLOUR.findall("&#8212; href=#add") == ["#add"]  # an anchor that spells hex still counts
     assert COLOUR.findall("&#8212; a#content") == []
+
+
+# FE-3 (ADR-0106): the stylesheets themselves.
+CSS = TEMPLATES.parent / "static" / "css"
+# Which sheets each kind of page links, in order (base.html; marketing/landing.html).
+LINKED = {
+    "application": (
+        "tokens/brand.css",
+        "tokens/semantic.css",
+        "base.css",
+        "layout.css",
+        "components.css",
+        "surfaces/app.css",
+        "utilities.css",
+        "pages/scan.css",
+    ),
+    "landing": ("tokens/brand.css", "tokens/semantic.css", "surfaces/marketing.css"),
+}
+# Every layout links these from FE-4, so a surface's classes must not collide with them (R-04).
+SHARED = ("base.css", "layout.css", "components.css", "utilities.css")
+GENERIC_FAMILY = re.compile(r"\b(?:sans-serif|serif|monospace|system-ui|ui-monospace|cursive)\b")
+FONT_VALUE = re.compile(r"(?<![\w-])font(?:-family)?\s*:\s*([^;}]*)")
+
+
+def sheets() -> dict[str, str]:
+    """Every stylesheet under static/css/, without its comments."""
+    return {
+        path.relative_to(CSS).as_posix(): re.sub(
+            r"/\*.*?\*/", "", path.read_text("utf-8"), flags=re.S
+        )
+        for path in sorted(CSS.rglob("*.css"))
+    }
+
+
+def selector_classes(text: str) -> set[str]:
+    preludes = [p for p in re.findall(r"([^{};]+)\{", text) if not p.strip().startswith("@")]
+    return {name for p in preludes for name in re.findall(r"\.([_a-zA-Z][\w-]*)", p)}
+
+
+def test_colours_and_font_families_are_written_only_in_the_brand_file():
+    """A new brand changes tokens/brand.css alone; every other sheet names a token."""
+    found = {}
+    for name, text in sheets().items():
+        if name == "tokens/brand.css":
+            continue
+        literals = COLOUR.findall(text) + GENERIC_FAMILY.findall(text)
+        literals += [v for v in FONT_VALUE.findall(text) if "var(" not in v and v != "inherit"]
+        if literals:
+            found[name] = literals
+    assert found == {}
+
+
+def test_the_token_files_only_define_tokens():
+    for name in ("tokens/brand.css", "tokens/semantic.css"):
+        text = sheets()[name]
+        assert [p.strip() for p in re.findall(r"([^{};]+)\{", text)] == [":root"], name
+        body = text.split("{", 1)[1].rsplit("}", 1)[0]
+        declarations = [d.strip() for d in body.split(";") if d.strip()]
+        assert declarations and all(d.startswith("--") for d in declarations), name
+
+
+def test_every_token_a_page_uses_is_defined_in_the_sheets_it_links():
+    """A misspelt or missing token fails silently in the browser, so it fails here."""
+    texts = sheets()
+    assert set(texts) == {name for names in LINKED.values() for name in names}, "a new sheet"
+    missing = {}
+    for page, names in LINKED.items():
+        defined = {d for n in names for d in re.findall(r"(--[\w-]+)\s*:", texts[n])}
+        for n in names:
+            used = set(re.findall(r"var\(\s*(--[\w-]+)", texts[n])) - defined
+            if used:
+                missing[f"{page}: {n}"] = sorted(used)
+    assert missing == {}
+
+
+def test_the_marketing_surface_shares_no_class_with_the_shared_sheets():
+    """FE-3: .pill, .card, .small, .num and .wrap are mk- on the landing page, so its sheet and
+    the shared ones (components.css among them) can load together."""
+    texts = sheets()
+    shared = set().union(*(selector_classes(texts[name]) for name in SHARED))
+    assert selector_classes(texts["surfaces/marketing.css"]) & shared == set()
+    assert {"pill", "card", "small", "num", "wrap"} <= shared  # still the application's

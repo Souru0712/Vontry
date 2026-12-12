@@ -36,10 +36,12 @@ def test_a_missing_or_outside_file_fails_loudly(path):
 
 def test_every_linked_stylesheet_is_served(client):  # noqa: F811
     """The pages link their stylesheets through asset_url, and each link answers 200 as CSS."""
-    pages = [client.get("/login").text, signed_in(client).get("/app/scan").text]
+    pages = [client.get("/").text, client.get("/login").text]
+    pages.append(signed_in(client).get("/app/scan").text)
     links = {link for page in pages for link in re.findall(r'href="(/static/css/[^"]+)"', page)}
-    assert any("pages/scan.css" in link for link in links), links
-    assert len(links) >= 6, links
+    for sheet in ("tokens/brand.css", "surfaces/marketing.css", "pages/scan.css"):
+        assert any(f"/{sheet}?" in link for link in links), (sheet, links)
+    assert len(links) >= 9, links
     for link in links:
         assert "?v=" in link, link
         response = client.get(link)

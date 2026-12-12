@@ -1,0 +1,168 @@
+/* Semantic tokens (FE-3, ADR-0106): roles pointing at brand.css. Rules use these names (or,
+   until FE-6 moves them, today's names aliased at the end); a surface may adjust a role, never a
+   raw value. Breakpoints cannot be custom properties; today's are 480, 720, 760, 1080 and
+   1240 px. */
+:root {
+  /* Text */
+  --color-text: var(--ink-950);
+  --color-text-secondary: var(--ink-850);
+  --color-text-muted: var(--ink-500);
+  --color-text-on-accent: var(--vermilion-25);
+  --color-text-inverse: var(--pure-white);
+  --color-text-on-dark: var(--paper-100);
+  --color-text-on-dark-secondary: var(--ink-300);
+  --color-text-on-dark-muted: var(--ink-400);
+
+  /* Surfaces */
+  --color-bg: var(--paper-100);
+  --color-bg-alt: var(--stone-100);
+  --color-bg-glass: var(--paper-100-a88);
+  --color-surface: var(--paper-0);
+  --color-surface-sunken: var(--stone-50);
+  --color-surface-hover: var(--paper-50);
+  --color-surface-glass: var(--paper-0-a86);
+
+  /* Lines */
+  --color-border: var(--stone-200);
+  --color-border-subtle: var(--stone-150);
+  --color-border-faint: var(--stone-25);
+  --color-border-strong: var(--ink-750);
+  --color-border-hover: var(--stone-300);
+
+  /* Brand */
+  --color-accent: var(--vermilion-600);
+  --color-accent-hover: var(--vermilion-700);
+  --color-accent-wash: var(--vermilion-50);
+  --color-accent-glow: var(--vermilion-600-a10);
+  --color-accent-glow-end: var(--vermilion-600-a00);
+  --color-focus: var(--vermilion-600);
+  --color-focus-glow: var(--vermilion-600-a12);
+
+  /* Status, each with a wash behind it and a line around it */
+  --color-success: var(--forest-600);
+  --color-success-wash: var(--forest-50);
+  --color-success-tint: var(--forest-600-a09);
+  --color-success-line: var(--forest-600-a18);
+  --color-warning: var(--ochre-600);
+  --color-warning-wash: var(--ochre-50);
+  --color-warning-line: var(--ochre-600-a20);
+  --color-danger: var(--brick-600);
+  --color-danger-wash: var(--brick-50);
+  --color-danger-line: var(--brick-600-a18);
+  --color-info: var(--ink-500);
+  --color-info-wash: var(--stone-50);
+
+  /* How stock is held */
+  --color-dimension-count: var(--iris-700);
+  --color-dimension-count-wash: var(--iris-50);
+  --color-dimension-weight: var(--clay-700);
+  --color-dimension-weight-wash: var(--clay-50);
+  --color-dimension-volume: var(--teal-700);
+  --color-dimension-volume-wash: var(--teal-50);
+
+  /* The barcode scanner's camera view */
+  --color-camera-bg: var(--pine-950);
+  --color-camera-text: var(--sage-400);
+  --color-camera-frame: var(--pure-white-a90);
+  --color-camera-shade: var(--black-a28);
+  --color-camera-beam: var(--coral-400-a95);
+
+  /* The landing page's invoice scene */
+  --color-scene-light: var(--ink-800);
+  --color-scene-dark: var(--ink-925);
+  --color-scene-vignette-clear: var(--black-a00);
+  --color-scene-vignette: var(--black-a55);
+  --color-scene-tint-accent: var(--vermilion-600-a50);
+  --color-scene-tint-ink: var(--ink-950-a90);
+  --color-scene-shadow: var(--black-a50);
+  --color-scene-shadow-soft: var(--black-a42);
+  --color-invoice-paper: var(--stone-75);
+  --color-invoice-rule: var(--ink-900);
+  --color-invoice-title: var(--ink-925);
+  --color-invoice-text: var(--ink-875);
+  --color-invoice-figure: var(--ink-650);
+  --color-invoice-meta: var(--ink-600);
+  --color-invoice-line: var(--stone-250);
+  --color-invoice-highlight: var(--vermilion-600-a16);
+  --color-flag-bg: var(--vermilion-600-a14);
+  --color-flag-border: var(--vermilion-600-a50);
+  --color-flag-text: var(--vermilion-200);
+
+  /* Type */
+  --font-body: var(--font-inter);
+  --font-display: var(--font-inter-tight);
+  /* The brand name, figures and the landing page's display lines fall back to the system
+     sans-serif, not Inter, as before FE-3; the redesign can merge the two. */
+  --font-display-plain: var(--font-inter-tight-plain);
+  --font-mono: var(--font-plex-mono);
+  --font-code: var(--font-system-mono);
+
+  /* Depth */
+  --shadow-sm: 0 1px 2px var(--umber-a06);
+  --shadow-md: 0 6px 18px -8px var(--umber-a28);
+  --shadow-lg: 0 18px 40px -20px var(--umber-a38);
+  --color-shadow-ink-soft: var(--ink-950-a09);
+  --color-shadow-ink: var(--ink-950-a22);
+  --color-shadow-accent: var(--vermilion-600-a11);
+  --z-header: 40;
+
+  /* Shape */
+  --radius-chip: 2px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Space and measure: defined in FE-3, applied from FE-6 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --measure-xs: 440px;
+  --measure-sm: 620px;
+  --measure-md: 680px;
+  --measure-lg: 760px;
+  --container-app: 1180px;
+  --container-marketing: 1680px;
+
+  /* Today's names, kept until FE-6 moves each rule onto the roles above. */
+  --ink: var(--color-text);
+  --ink-2: var(--color-text-secondary);
+  --muted: var(--color-text-muted);
+  --line: var(--color-border);
+  --line-soft: var(--color-border-subtle);
+  --bg: var(--color-bg);
+  --card: var(--color-surface);
+  --sunk: var(--color-surface-sunken);
+  --accent: var(--color-accent);
+  --accent-dark: var(--color-accent-hover);
+  --accent-wash: var(--color-accent-wash);
+  --green: var(--color-success);
+  --green-wash: var(--color-success-wash);
+  --warn: var(--color-warning);
+  --warn-wash: var(--color-warning-wash);
+  --danger: var(--color-danger);
+  --danger-wash: var(--color-danger-wash);
+  --shadow: var(--shadow-md);
+  --r-sm: var(--radius-sm);
+  --r: var(--radius-md);
+  --r-lg: var(--radius-lg);
+  --r-pill: var(--radius-pill);
+  --z-head: var(--z-header);
+  /* The landing page's names */
+  --paper: var(--color-bg);
+  --bone: var(--color-bg-alt);
+  --white: var(--color-surface);
+  --line-dk: var(--color-border-strong);
+  --muted-dk: var(--color-text-on-dark-muted);
+  --body-dk: var(--color-text-on-dark-secondary);
+  --accent-ink: var(--color-text-on-accent);
+  --r-chip: var(--radius-chip);
+  --r-panel: var(--radius-md);
+}

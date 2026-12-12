@@ -7,9 +7,9 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 
 .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r-lg);
   padding: 22px; box-shadow: var(--shadow-sm); }
-.stat { font-family: 'Inter Tight', sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.03em;
+.stat { font-family: var(--font-display-plain); font-size: 28px; font-weight: 500; letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums; }
-.stat-label { font-family: 'IBM Plex Mono', monospace; color: var(--muted); font-size: 11px;
+.stat-label { font-family: var(--font-mono); color: var(--muted); font-size: 11px;
   text-transform: uppercase; letter-spacing: .16em; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm); }
@@ -28,14 +28,14 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 .pill.sell_first { background: var(--green-wash); color: var(--green); }
 .pill.on_track, .pill.no_signal { background: var(--sunk); color: var(--muted); }
 /* The three ways stock is held keep their own quiet tints, in the warm family. */
-.pill.count { background: #E8E6F0; color: #4A4570; }
-.pill.weight { background: #EFE7E2; color: #7A5240; }
-.pill.volume { background: #E2ECEE; color: #3B5F68; }
+.pill.count { background: var(--color-dimension-count-wash); color: var(--color-dimension-count); }
+.pill.weight { background: var(--color-dimension-weight-wash); color: var(--color-dimension-weight); }
+.pill.volume { background: var(--color-dimension-volume-wash); color: var(--color-dimension-volume); }
 .pill.band-excellent, .pill.band-healthy { background: var(--green-wash); color: var(--green); }
 .pill.band-needs_attention { background: var(--warn-wash); color: var(--warn); }
 .pill.band-at_risk, .pill.band-critical { background: var(--danger-wash); color: var(--danger); }
 .pill.band-unscored { background: var(--sunk); color: var(--muted); }
-.pill.pending_payment, .pill.allocated { background: #E8E6F0; color: #4A4570; }
+.pill.pending_payment, .pill.allocated { background: var(--color-dimension-count-wash); color: var(--color-dimension-count); }
 .pill.paid { background: var(--warn-wash); color: var(--warn); }
 .pill.packed, .pill.picked_up { background: var(--green-wash); color: var(--green); }
 .pill.cancelled, .pill.released { background: var(--sunk); color: var(--muted); }
@@ -46,9 +46,9 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 /* One CTA family, shared with the marketing site: filled, outline, and a plain text link. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .45em; border: 1px solid var(--accent);
   border-radius: var(--r-pill); padding: 10px 20px; font-size: 15px; font-weight: 500; line-height: 1.2;
-  cursor: pointer; text-decoration: none; background: var(--accent); color: #FFF6F2;
+  cursor: pointer; text-decoration: none; background: var(--accent); color: var(--color-text-on-accent);
   transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
-.btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #FFF6F2;
+.btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: var(--color-text-on-accent);
   box-shadow: var(--shadow); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
@@ -59,7 +59,7 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 
 .notice { border-radius: var(--r); padding: 13px 16px; margin-bottom: 20px; font-size: 14px;
   border: 1px solid transparent; }
-.notice.error { background: var(--danger-wash); color: var(--danger); border-color: rgba(163,52,34,.18); }
-.notice.ok { background: var(--green-wash); color: var(--green); border-color: rgba(59,93,74,.18); }
-.notice.warn { background: var(--warn-wash); color: var(--warn); border-color: rgba(150,96,27,.2); }
+.notice.error { background: var(--danger-wash); color: var(--danger); border-color: var(--color-danger-line); }
+.notice.ok { background: var(--green-wash); color: var(--green); border-color: var(--color-success-line); }
+.notice.warn { background: var(--warn-wash); color: var(--warn); border-color: var(--color-warning-line); }
 .notice a { color: inherit; font-weight: 500; }

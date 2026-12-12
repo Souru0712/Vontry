@@ -188,8 +188,10 @@ Structure (ADR-0106, Track F, [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE
 - **Stylesheets.** Files under `app/web/static/css/`: brand and semantic tokens, base, layout,
   components, utilities, one file per surface and per page. They are linked through
   content-versioned URLs.
-- **Status, 2026-12-09.** The application's stylesheet is still inline in `base.html` (redesign
-  `22ee0b5`), and the landing page uses `app/web/static/landing.css`. They move in FE-2 and FE-3.
+- **Status, 2026-12-11.** The application's stylesheet left `base.html` for `app/web/static/css/`
+  (FE-2). Both surfaces are on the tokens in `tokens/brand.css` and `tokens/semantic.css`, and the
+  landing page links `surfaces/marketing.css`; `app/web/static/landing.css` is no longer linked
+  and goes in FE-7 once confirmed unused (D-9) (FE-3).
 
 ## 8. API surface
 
