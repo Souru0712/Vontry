@@ -5,6 +5,41 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-12 — The load driver's sign-in test no longer depends on the wall clock (T4.14)
+
+**Implemented**
+- `tests/test_load.py::test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`
+  failed whenever the two good sign-ins (password hashing) and a first screen took longer than
+  the 0.4 s run: nobody recorded a scored sample (`assert recorder.samples` found `[]`). It
+  failed every time on this Windows machine (the UI audit's R-22), in `main`'s CI run #179
+  (PostgreSQL) and in PR #78's first SQLite run.
+- The test now gives the driver `ThreadClock`, a test-only stand-in for `load/run.py`'s `time`:
+  each thread's time moves only by its own sleeps, so the ramp, the think times and the
+  after-the-ramp scoring run exactly as they do in a real run, and which screens each person
+  opens is fixed by the seeds, however slow the machine. A screen's own timing stays real.
+  Same inputs (0.3 s, ramp 0.1 s, think 0.05 s) and the same assertions: one refused sign-in
+  reported ("1 of 3 sign-ins failed"), the others' screens recorded, and a run where every
+  sign-in fails raises `SignInFailed`.
+- `load/run.py` is unchanged: `drive()` and `python -m load.run` behave as ADR-0097 describes.
+
+**Verified**
+- Before: the test failed locally on `c73bd5f`. After: it passed 20 times in a row locally;
+  `tests/test_load.py` 11 passed; ruff (check, format) and mypy clean.
+
+**Files changed**
+- `tests/test_load.py`, this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- FE-6: page migration in waves A-F.
+
+---
+
 ## 2026-12-12 — FE-4 Completed: layouts, partials and navigation (Track F)
 
 **Implemented**

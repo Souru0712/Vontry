@@ -6,6 +6,8 @@ A small business stands in for A-03's maximum, so the scripts cannot rot between
 from __future__ import annotations
 
 import math
+import threading
+import time
 from collections import Counter
 from datetime import UTC, datetime
 
@@ -170,8 +172,26 @@ def test_a_wrong_password_stops_the_run(built):
         user.sign_in("not-the-password")
 
 
-def test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away(built):
+class ThreadClock:
+    """The driver's clock, per thread and moved only by its own sleeps."""
+
+    perf_counter = staticmethod(time.perf_counter)  # a screen's timing stays real
+
+    def __init__(self) -> None:
+        self._now = threading.local()
+
+    def monotonic(self) -> float:
+        return getattr(self._now, "at", 0.0)
+
+    def sleep(self, seconds: float) -> None:
+        self._now.at = self.monotonic() + seconds
+
+
+def test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away(built, monkeypatch):
     _db, (full, light), _pipeline = built
+    # On the wall clock a slow sign-in (password hashing) could use up the whole short run and
+    # leave nobody a scored screen; on this clock what each person opens is fixed by the seeds.
+    monkeypatch.setattr(run, "time", ThreadClock())
     plan = run.plan_users([full, light], full_each=2, light_each=1)
     plan[0] = (plan[0][0], plan[0][1], "nobody@load.test")
     recorder = run.drive(
