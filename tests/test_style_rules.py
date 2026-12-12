@@ -14,8 +14,9 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
 
 # Counted 2026-12-09 at 346b997 (the FE-1 baseline): 507; 469 after FE-6 wave A (auth/ and
 # founder/, 38); 449 after wave B (marketing/, 20); 351 after wave C (settings and
-# administration, 98); 237 after wave D (catalog, products and recipes, 114).
-MAX_STYLE_ATTRIBUTES = 237
+# administration, 98); 237 after wave D (catalog, products and recipes, 114); 101 after
+# wave E (the floor and stock operations, 136).
+MAX_STYLE_ATTRIBUTES = 101
 MAX_STYLE_BLOCKS = 0  # FE-2 moved base.html's and app/scan.html's into app/web/static/css/
 MAX_COLOURS_IN_STYLE_ATTRIBUTES = 8
 MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES = 1
@@ -54,7 +55,11 @@ MIGRATED = ("auth", "founder", "marketing") + tuple(
         catalog item_form catalog_item categories item_import item_import_rows item_quick_add
         item_recipes products product product_form recipe recipe_edit recipe_apply stock_adjust
         stock_history
-    """.split()  # wave C: settings and administration; wave D: catalog, products and recipes
+        floor counts count_session opening_count expiring batch waste waste_log production
+        receiving receiving_review deliveries delivery scan usage sales_daily sales_import
+        sales_import_review
+    """.split()  # waves C (settings and administration), D (catalog, products and recipes), E
+    # (the floor and stock operations)
 )
 
 
@@ -68,6 +73,18 @@ def test_pages_moved_onto_the_components_keep_no_style_attributes():
 
 
 CSS = TEMPLATES.parent / "static" / "css"
+
+
+def test_scripts_write_their_own_markup():
+    # FE-6 changes no script: a macro's markup inside a JavaScript string is not reviewed as script
+    macro = re.compile(r"\{\{-? ?(actions|data|feedback|forms|structure)\.|\{% call ")
+    found = [
+        name
+        for name, text in pages().items()
+        for block in re.findall(r"<script\b.*?</script>", text, re.S)
+        if macro.search(block)
+    ]
+    assert found == []
 
 
 def test_every_layout_and_utility_class_a_template_uses_has_a_rule():

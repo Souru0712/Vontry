@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
 {% block head %}<link rel="stylesheet" href="{{ asset_url('css/pages/scan.css') }}">{% endblock %}
 {% block content %}
 <div class="scan-wrap">
@@ -18,20 +19,20 @@
   </div>
   <div class="scan-status" id="status"></div>
 
-  <div class="card" style="margin-top:14px;">
-    <form id="manual-form" class="row" style="margin:0;">
-      <div style="flex:2 1 200px;">
+  <div class="card u-mt-4">
+    <form id="manual-form" class="row u-m-0">
+      <div class="l-grow-2 u-basis-col-md">
         <label for="manual">Or enter the code</label>
         <input id="manual" name="manual" inputmode="numeric" autocomplete="off"
                placeholder="041000123456">
       </div>
-      <div style="flex:0 0 auto; align-self:flex-end;">
-        <button class="btn secondary" type="submit">Look up</button>
+      <div class="u-flex-none u-self-end">
+        {{ actions.button("Look up", "secondary") }}
       </div>
     </form>
   </div>
 
-  <div id="panel" class="steps" style="margin-top:16px;"></div>
+  <div id="panel" class="steps u-mt-4"></div>
 </div>
 
 <script src="/static/vendor/zxing.min.js"></script>
@@ -180,17 +181,17 @@
     panel.innerHTML =
       '<div class="card">' +
         '<div class="hit">' +
-          '<div><strong style="font-size:17px;">' + esc(it.name) + '</strong>' +
+          '<div><strong class="u-text-lg">' + esc(it.name) + '</strong>' +
             '<div class="code">' + esc(data.identifier_type.toUpperCase()) + " " + esc(data.code) + '</div>' +
             (it.location ? '<div class="small muted">' + esc(it.location) + '</div>' : "") +
           '</div>' +
-          '<div style="text-align:right;">' +
+          '<div class="u-text-right">' +
             '<div class="qty">' + esc(it.qty_label) + '</div>' +
             '<div class="small muted">on hand' +
               (it.cover_days ? " &middot; " + esc(it.cover_days) + " d cover" : "") + '</div>' +
           '</div>' +
         '</div>' +
-        '<p style="margin:14px 0 0; display:flex; gap:8px; flex-wrap:wrap;">' +
+        '<p class="u-mt-4 u-mb-0 u-flex u-gap-2 u-wrap">' +
           '<button class="btn" type="button" data-act="receive">Receive</button>' +
           '<button class="btn secondary" type="button" data-act="count">Correct count</button>' +
           '<a class="btn secondary" href="/app">Inventory</a>' +
@@ -208,9 +209,9 @@
         '<strong>Not recognised</strong>' +
         '<div class="code">' + esc(data.code) + '</div>' +
         (data.misread
-          ? '<div class="notice error" style="margin-top:10px;">That code&rsquo;s check digit does not add up, so it may have been misread. Try again before linking it.</div>'
-          : '<p class="small muted" style="margin:8px 0 0;">Link it to an item once and every later scan is instant.</p>') +
-        '<form id="link-form" style="margin-top:12px;">' +
+          ? '<div class="notice error u-mt-3">That code&rsquo;s check digit does not add up, so it may have been misread. Try again before linking it.</div>'
+          : '<p class="small muted u-mt-2 u-mb-0">Link it to an item once and every later scan is instant.</p>') +
+        '<form id="link-form" class="u-mt-3">' +
           '<div class="field"><label for="link-item">Item</label>' +
           '<select id="link-item" name="stock_item_id" required>' + options + '</select></div>' +
           '<button class="btn" type="submit">Link this code</button>' +
@@ -232,7 +233,7 @@
   function renderReceive(data) {
     const it = data.item;
     const packs = it.pack_size
-      ? '<div class="pack-toggle" style="margin-bottom:10px;">' +
+      ? '<div class="pack-toggle u-mb-3">' +
           '<button class="btn small secondary" type="button" data-packs="0" aria-pressed="true">' + esc(it.unit) + '</button>' +
           '<button class="btn small secondary" type="button" data-packs="1" aria-pressed="false">packs of ' + esc(it.pack_size) + '</button>' +
         '</div>'
@@ -240,13 +241,13 @@
     panel.innerHTML =
       '<div class="card">' +
         '<strong>Receive ' + esc(it.name) + '</strong>' +
-        '<form id="recv-form" style="margin-top:12px;">' +
+        '<form id="recv-form" class="u-mt-3">' +
           packs +
           '<div class="field"><label for="qty">How many arrived</label>' +
             '<input id="qty" name="quantity" inputmode="decimal" required autofocus placeholder="24"></div>' +
           '<div class="field"><label for="exp">Best before (leave empty if none)</label>' +
             '<input id="exp" name="expires_on" type="date">' +
-            '<div style="display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap;">' +
+            '<div class="u-flex u-gap-2 u-mt-2 u-items-center u-wrap">' +
               '<button class="btn small secondary" type="button" data-act="scan-date">Scan the date</button>' +
               '<span class="small muted" id="date-note"></span>' +
             '</div></div>' +
@@ -283,8 +284,8 @@
     panel.innerHTML =
       '<div class="card">' +
         '<strong>Count ' + esc(it.name) + '</strong>' +
-        '<p class="small muted" style="margin:6px 0 0;">Enter what is actually on the shelf. This replaces the number, it does not add to it.</p>' +
-        '<form id="count-form" style="margin-top:12px;">' +
+        '<p class="small muted u-mt-2 u-mb-0">Enter what is actually on the shelf. This replaces the number, it does not add to it.</p>' +
+        '<form id="count-form" class="u-mt-3">' +
           '<div class="field"><label for="cqty">Counted (' + esc(it.unit) + ')</label>' +
             '<input id="cqty" name="quantity" inputmode="decimal" required autofocus placeholder="' + esc(it.qty) + '"></div>' +
           '<button class="btn" type="submit">Save count</button> ' +
@@ -308,14 +309,14 @@
   function renderDone(name, message, out) {
     panel.innerHTML =
       '<div class="card">' +
-        '<div class="notice ok" style="margin:0;">' + esc(message) + '</div>' +
-        '<p class="small muted" style="margin:10px 0 0;">' +
+        '<div class="notice ok u-m-0">' + esc(message) + '</div>' +
+        '<p class="small muted u-mt-3 u-mb-0">' +
           (out.pos_tracked
             ? "Saved here only. Vontry does not update Square, and Square's next sync replaces this number with its own."
             : "Kept here; Square does not count this item.") +
           (out.dated ? " The batch is dated, so it will show on Expiring." : "") +
         '</p>' +
-        '<p style="margin:14px 0 0;">' +
+        '<p class="u-mt-4 u-mb-0">' +
           '<button class="btn" type="button" data-act="again">Scan the next one</button> ' +
           '<a class="btn secondary" href="/app/expiring">Expiring</a>' +
         '</p>' +

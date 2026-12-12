@@ -85,4 +85,9 @@ footer.site a:hover { color: var(--ink); }
 .qr-frame { display: inline-block; background: var(--color-surface-qr); padding: var(--space-2);
   border-radius: var(--radius-sm); }
 .setup-key { font-size: 15px; letter-spacing: 1px; }
+
+/* An invoice under review: its pages beside the lines read from them (FE-6). */
+.invoice-photos { flex: 1 1 240px; max-width: 320px; }
+.invoice-page { display: block; width: 100%; border-radius: var(--radius-sm); }
+.invoice-lines { flex: 3 1 520px; min-width: 0; }
 }

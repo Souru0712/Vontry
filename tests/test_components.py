@@ -310,8 +310,8 @@ CASES = [
     Case(
         "structure.card",
         "app/counts.html",
-        '<div class="card"><p style="margin:0;">No counts yet.</p></div>',
-        '{% call structure.card() %}<p style="margin:0;">No counts yet.</p>{% endcall %}',
+        '<div class="card"><p class="u-m-0">No counts yet.</p></div>',
+        '{% call structure.card() %}<p class="u-m-0">No counts yet.</p>{% endcall %}',
     ),
 ]
 

@@ -58,4 +58,26 @@
 .u-w-ctl-md { width: var(--control-md); }
 .u-w-ctl-sm { width: var(--control-sm); }
 .u-basis-col-md { flex-basis: var(--column-md); }
+.u-max-col-lg { max-width: var(--column-lg); }
+.u-mt-5 { margin-top: var(--space-5); }
+.u-mt-6 { margin-top: var(--space-6); }
+.u-my-1 { margin-block: var(--space-1); }
+.u-p-3 { padding: var(--space-3); }
+.u-border-dashed { border-style: dashed; }
+.u-flex-none { flex: 0 0 auto; }
+.u-gap-5 { gap: var(--space-5); }
+.u-gap-6 { gap: var(--space-6); }
+.u-items-baseline { align-items: baseline; }
+.u-items-start { align-items: flex-start; }
+.u-self-end { align-self: flex-end; }
+.u-text-accent { color: var(--accent-dark); }
+.u-text-danger { color: var(--danger); }
+.u-text-figure { font-size: var(--text-figure); }
+.u-text-inherit { font-size: inherit; }
+.u-text-lg { font-size: var(--text-lg); }
+.u-text-md { font-size: var(--text-md); }
+.u-text-right { text-align: right; }
+.u-text-xl { font-size: var(--text-xl); }
+.u-w-auto { width: auto; }
+.u-w-ctl-xs { width: var(--control-xs); }
 }

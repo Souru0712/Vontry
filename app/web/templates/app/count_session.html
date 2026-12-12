@@ -1,4 +1,6 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/data.html" as data %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/counts">&larr; Counts</a></p>
@@ -9,26 +11,26 @@
 
 {% if count.status == "open" %}
   {% if not entries %}
-    <div class="card"><p style="margin:0;">Nothing to count here: no active items match this count.</p></div>
+    <div class="card"><p class="u-m-0">Nothing to count here: no active items match this count.</p></div>
   {% endif %}
   {% set ns = namespace(area="__start__") %}
   {% for entry in entries %}
     {% set area = entry.setting.storage_area or "No storage area" %}
-    {% if area != ns.area %}<h2 style="margin:22px 0 8px;">{{ area }}</h2>{% set ns.area = area %}{% endif %}
+    {% if area != ns.area %}<h2 class="u-mt-6 u-mb-2">{{ area }}</h2>{% set ns.area = area %}{% endif %}
     {% set item = entry.item %}
     {% set line = lines.get(item.id) %}
     {% set next = entries[loop.index].item.id if not loop.last else "" %}
-    <form id="item-{{ item.id }}" method="post" action="/app/counts/{{ count.id }}/lines" class="card" style="max-width:620px; margin-bottom:10px;">{{ csrf_field(request) }}
+    <form id="item-{{ item.id }}" method="post" action="/app/counts/{{ count.id }}/lines" class="card l-measure-sm u-mb-3">{{ csrf_field(request) }}
       <input type="hidden" name="item_id" value="{{ item.id }}">
       <input type="hidden" name="next_item" value="{{ next }}">
-      <p style="margin:0 0 8px;"><strong id="n-{{ item.id }}" style="font-size:17px;">{{ item.name }}</strong>
+      <p class="u-mt-0 u-mb-2"><strong id="n-{{ item.id }}" class="u-text-lg">{{ item.name }}</strong>
         <span class="small muted">&middot; expected {{ entry.stock.qty_base|qty(item.display_unit) }}</span>
         {% if line %}<span class="pill ok">counted {{ line.counted_qty_base|qty(item.display_unit) }}</span>{% endif %}</p>
       <div class="row">
         {% if item.packages %}
         <div class="field">
           <label id="lpq-{{ item.id }}" for="pq-{{ item.id }}">Packages</label>
-          <input id="pq-{{ item.id }}" aria-labelledby="n-{{ item.id }} lpq-{{ item.id }}" name="pack_quantity" inputmode="decimal" style="font-size:18px;">
+          <input id="pq-{{ item.id }}" aria-labelledby="n-{{ item.id }} lpq-{{ item.id }}" name="pack_quantity" inputmode="decimal" class="u-text-xl">
         </div>
         <div class="field">
           <label id="lpk-{{ item.id }}" for="pk-{{ item.id }}">of</label>
@@ -37,7 +39,7 @@
         {% endif %}
         <div class="field">
           <label id="lq-{{ item.id }}" for="q-{{ item.id }}">{% if item.packages %}Plus loose{% else %}Counted{% endif %}</label>
-          <input id="q-{{ item.id }}" aria-labelledby="n-{{ item.id }} lq-{{ item.id }}" name="quantity" inputmode="decimal" style="font-size:18px;">
+          <input id="q-{{ item.id }}" aria-labelledby="n-{{ item.id }} lq-{{ item.id }}" name="quantity" inputmode="decimal" class="u-text-xl">
         </div>
         <div class="field">
           <label id="lu-{{ item.id }}" for="u-{{ item.id }}">Unit</label>
@@ -52,16 +54,16 @@
     </form>
   {% endfor %}
   {% if may_count %}
-  <form id="post" method="post" action="/app/counts/{{ count.id }}/post" class="card" style="max-width:620px; margin-top:18px;">{{ csrf_field(request) }}
-    <p style="margin:0 0 10px;">{{ lines|length }} of {{ entries|length }} items counted. Posting compares each with what was expected when it
+  <form id="post" method="post" action="/app/counts/{{ count.id }}/post" class="card l-measure-sm u-mt-5">{{ csrf_field(request) }}
+    <p class="u-mt-0 u-mb-3">{{ lines|length }} of {{ entries|length }} items counted. Posting compares each with what was expected when it
     was counted and posts the differences. It cannot be undone.</p>
-    <button class="btn" type="submit" data-confirm="Post this count? Differences become stock movements.">Post count</button>
+    {{ actions.button("Post count", attrs={"data-confirm": "Post this count? Differences become stock movements."}) }}
   </form>
   {% endif %}
 {% else %}
   {% if totals %}
-  <div class="grid cols-4" style="margin:12px 0 18px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
-    <div class="card"><div class="stat-label">Items counted</div><div class="stat">{{ totals.lines }}</div></div>
+  <div class="grid cols-4 l-stats u-mt-3 u-mb-5">
+    {{ data.stat("Items counted", totals.lines) }}
     <div class="card"><div class="stat-label">Adjusted</div><div class="stat">{{ totals.variances }}</div></div>
     <div class="card"><div class="stat-label">To review</div><div class="stat">{{ totals.to_review }}</div></div>
     {% if costs %}<div class="card"><div class="stat-label">Variance at cost</div><div class="stat">{{ totals.variance_cents|signed_money(currency) }}</div></div>{% endif %}

@@ -1,10 +1,12 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
 {% set unit = view.stock.stock_unit %}
 {% if request.query_params.get("counted") %}
-  <div class="notice ok">Counted. The batch and the item's stock now match the count.</div>
+  {% call feedback.notice("ok") %}Counted. The batch and the item's stock now match the count.{% endcall %}
 {% elif request.query_params.get("error") == "invalid" %}
-  <div class="notice error">Enter the quantity you counted, zero or more.</div>
+  {% call feedback.notice("error") %}Enter the quantity you counted, zero or more.{% endcall %}
 {% endif %}
 <p class="small"><a href="/app/expiring">← Expiring</a></p>
 <h1>{{ view.stock.name }}</h1>
@@ -13,30 +15,30 @@
   Received {{ view.batch.received_at|local("%d %b %Y") }}: {{ view.batch.received_qty_base|qty(unit) }}.</p>
 
 {% if view.item_type == "prepared" %}
-<div class="card" style="border-style:dashed;">
-  <p class="small muted" style="margin:0;">Label</p>
-  <p style="margin:4px 0 0; font-size:1.2em;"><strong>{{ view.stock.name }}</strong></p>
-  <p style="margin:0;">Use by <strong>{{ view.batch.expires_on.strftime("%a %d %b") }}</strong> · Batch {{ view.batch.id }}{% if view.batch.lot_code %} · Lot {{ view.batch.lot_code }}{% endif %}</p>
+<div class="card u-border-dashed">
+  <p class="small muted u-m-0">Label</p>
+  <p class="u-mt-1 u-mb-0 u-text-figure"><strong>{{ view.stock.name }}</strong></p>
+  <p class="u-m-0">Use by <strong>{{ view.batch.expires_on.strftime("%a %d %b") }}</strong> · Batch {{ view.batch.id }}{% if view.batch.lot_code %} · Lot {{ view.batch.lot_code }}{% endif %}</p>
 </div>
 {% endif %}
 <div class="card">
-  <p style="margin:0;">Holds <strong>{{ view.remaining|qty(unit) }}</strong> ·
+  <p class="u-m-0">Holds <strong>{{ view.remaining|qty(unit) }}</strong> ·
     {% if view.status == "expired" %}<span class="badge danger">Past its date</span> It stays here until a count or a disposal accounts for it.
     {% elif view.status == "depleted" %}<span class="badge">Used up</span>
     {% else %}<span class="badge ok">In date</span>{% endif %}</p>
-  <form method="post" action="/app/expiring/batches/{{ view.batch.id }}/count" style="margin-top:12px;">{{ csrf_field(request) }}
+  {% call actions.post_form(request, "/app/expiring/batches/" ~ view.batch.id ~ "/count", "u-mt-3") %}
     <div class="field">
       <label for="quantity">Count this batch ({{ unit|unit }})</label>
       <input id="quantity" name="quantity" inputmode="decimal" required>
-      <p class="small muted" style="margin:4px 0 0;">What you find of this batch alone. The difference changes the item's stock too.</p>
+      <p class="small muted u-mt-1 u-mb-0">What you find of this batch alone. The difference changes the item's stock too.</p>
     </div>
-    <button class="btn secondary" type="submit">Record the count</button>
-  </form>
+    {{ actions.button("Record the count", "secondary") }}
+  {% endcall %}
 </div>
 
 <h2>Every movement</h2>
 {% if not view.history %}
-  <div class="card"><p style="margin:0;">Nothing has moved this batch yet.</p></div>
+  <div class="card"><p class="u-m-0">Nothing has moved this batch yet.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -44,11 +46,11 @@
   <tbody>
   {% for m in view.history %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ m.business_day.strftime("%d %b %Y") }}<div class="muted">{{ m.occurred_at|local("%H:%M %Z") }}</div></td>
+      <td class="small u-nowrap">{{ m.business_day.strftime("%d %b %Y") }}<div class="muted">{{ m.occurred_at|local("%H:%M %Z") }}</div></td>
       <td>{{ kind_labels.get(m.kind, m.kind) }}</td>
       <td class="small muted">{{ {"inferred": "Soonest first, by the ledger", "explicit": "Chosen"}.get(m.allocation_mode, "") }}</td>
-      <td style="white-space:nowrap;">{{ "+" if m.qty_base > 0 else "" }}{{ m.qty_base|qty(unit) }}</td>
-      <td style="white-space:nowrap;">{{ m.running_base|qty(unit) }}</td>
+      <td class="u-nowrap">{{ "+" if m.qty_base > 0 else "" }}{{ m.qty_base|qty(unit) }}</td>
+      <td class="u-nowrap">{{ m.running_base|qty(unit) }}</td>
       <td class="small">{{ m.reason or "" }}</td>
     </tr>
   {% endfor %}

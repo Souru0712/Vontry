@@ -41,6 +41,146 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-6 wave E: the floor and stock operations without inline styles (Track F)
+
+**Implemented**
+- 18 pages, 136 `style=""` out: the floor, counts and a count, the opening count, expiring and a
+  batch, waste and its log, production, receiving and an invoice's review, deliveries and a
+  delivery, the scanner, usage, daily sales, and the sales import and its review.
+- Every declaration is mapped as in waves C and D, plus these:
+  - hand-set sizes take `u-text-md`, `-lg`, `-xl` and `-figure` (16, 17, 18 px and 1.25 em);
+  - a count's row of figures takes `.grid.l-stats` (cards at least 150 px), and wave F's
+    takes `.l-stats-wide` (170 px);
+  - an invoice's review lays out its pages and its lines with `.invoice-photos`,
+    `.invoice-page` and `.invoice-lines`, in `surfaces/app.css`;
+  - the coverage figure on expiring picks `u-text-accent` or `u-text-warn` where it picked a
+    colour.
+- The scanner's script writes classes where it wrote `style=""`, nothing else. A new test fails
+  on a macro call inside a `<script>`: the conversion first wrote five of the script's buttons
+  and links as macro calls, and they are back as written.
+- Notices keep the role they had, which here is none. The conversion script had given 38 notices
+  in waves A, C and D a `role` of `alert` or `status`. That is taken out in each wave's own
+  commit, before review, so no page's semantics change.
+- Notices, plain forms, buttons and page headers move onto the macros. Five FE-5 cases are now
+  written in their pages as their calls. The empty-counts case in `tests/test_components.py`
+  now writes `class="u-m-0"` where it wrote `style="margin:0;"`, in its markup and in its call.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- A count, expiring, the floor, the scanner and daily sales: vertical gaps are on the scale (6, 10,
+  14, 18 and 22 px become 8, 12, 16, 20 and 24), so a count is 8 px taller, expiring 6, the
+  others 2; the floor's list is indented 20 px (was 18).
+- Daily sales: a size's quantity field is 96 px wide (was 6 em, 84 px at the table's text size),
+  so the Sold column is 27 px wider and the Product column narrower.
+- An invoice's review:
+  - the extra-page card has 12 px of padding (was 10), with 12 px gaps (were 10), so its photo
+    is 4 px narrower;
+  - the supplier note sits 8 px under the fields (was 6);
+  - the invoice page has a 6 px radius (was 8), `--radius-sm`, as wave C's QR frame;
+  - a line's item list is at least 180 px wide (was 170), its total 96 px (was 90) and its new
+    item's case 64 px (was 70), 8 px from its unit (was 6): the table, which scrolls sideways
+    as before, is 10 px wider, 16 for someone who sees costs;
+  - the page is 6 px taller, 16 on a phone.
+- Not in the captured states, rendered separately from both commits:
+  - the item name on a prepared batch's label and on production's label is 1.25 em, 20 px
+    (were 1.2 em, 19.2 px, and 1.3 em, 20.8 px), and production's "Made" line sits 8 px under
+    the label (was 6): each label is 1 px taller;
+  - the scanner's results, drawn by its script: gaps of 14, 10 and 6 px become 16, 12 and 8, so
+    a found code, a misread one, receiving and a count are 2 px taller, a received delivery 4;
+    an unknown code's screen is unchanged.
+- Unchanged at both widths: production's times field (6 em is 96 px at its text size), counts,
+  a delivery, the opening count, receiving, the sales import's review and the waste log.
+
+**Verified**
+- Parity against wave D as approved (`4792720`) and wave E (`602eed7`), both captured
+  2026-12-13 16:03-16:05 UTC: 381 files and 146 differences:
+  - 99 pages differ only in stylesheet versions;
+  - 25 captures of wave E pages have markup changes, fourteen of them identical on screen
+    (counts, a batch, production, a delivery, the opening count and receiving, each for an
+    Owner and an Employee, and the sales import's review and the waste log);
+  - 22 screenshots changed, all of the eleven others, as listed above.
+- Computed styles of every element of those 25 pages, before and after, at both widths: nothing
+  changed beyond the list above.
+- Rendered separately from both commits: production's proposal and its label after a run, a
+  prepared batch's page, and the scanner's six result screens (an unknown, a misread and a found
+  code, receiving, a received delivery and a count) with its own answers from the test suite.
+- 664 tests across 37 suites passed, run before the scanner's script was put back:
+  - wave E's: floor, count screens and sessions, expiry, its actions and photos, batches, waste,
+    production, receiving (four suites), scanning, barcodes, usage, daily sales, sales import,
+    photo draft, invoice AI and standalone;
+  - those the notice fix touched: accounts, founder, two-step, settings, team, catalog and
+    products;
+  - components, style rules, layout contracts, accessibility, sessions, security headers,
+    isolation and permissions.
+- After the script was put back, style rules, scanning and barcodes passed again (60 tests).
+- At `602eed7`, with the script as written: wave E's 30 suites (its pages', components, style
+  rules, layout contracts, accessibility, sessions, security headers, isolation and permissions)
+  pass (599 tests); ruff, mypy, the docs checker and axe in Chromium on every page pass.
+
+**Still to do: the owner's manual checks (FE-6 wave E acceptance)**
+- Scan a barcode with a phone camera on `/app/scan`, then link a code, receive and count from
+  the result.
+- Reload an invoice's review while it is being read, and after, and check it keeps its lines.
+- Rehearsed in Chromium against the demo on 2026-12-13, at wave D (`4792720`) and wave E
+  (`602eed7`) with the same results, the invoice read by a stub that takes 20 seconds (no AI
+  call) and the camera fed a UPC-A barcode through Chromium's fake capture:
+  - an invoice photo uploaded opens its review saying it is being read; reloaded by hand it
+    still says so, with no error; the page reloads itself until the lines appear (two rows),
+    and reloaded after, it shows the same lines;
+  - on a phone-sized page the camera starts, the barcode is read (not recognised), linked to
+    an item, received (2) and, read again through the camera, found and counted (5);
+  - no failed requests and no CSP violations; the one console warning, "Trying to play video
+    that is already playing.", is the same at wave D: the page starts the video itself, then
+    hands the stream to the bundled ZXing reader, whose own start finds it playing and says so.
+    It comes only where the browser has no barcode reader of its own (ZXing is the fallback),
+    and the scanner has been written that way since 2026-09-15; FE-6 does not change it.
+  That covers the pages' own code, not a phone's camera, its permission prompt or a real
+  invoice read: those stay the owner's checks above.
+- A real invoice read, 2026-12-13, with the owner's approval: the demo built fresh from wave E,
+  the API key passed from the main checkout's `.env` to that one process (never printed, copied
+  or written), the generated invoice image the only thing sent. The reader (`claude-opus-5`)
+  took about 6.5 seconds (its job ran 16:48:11.9-16:48:18.4 UTC); the review reloaded by hand at
+  16:48:13.6 and 16:48:16.3, during the read, still said it was being read, with no error. After
+  it the page showed the supplier, the invoice number and both lines as printed (12 Whole milk,
+  $4.50, $54.00; 6 Oat milk barista, $6.25, $37.50; $91.50), and reloads right after and 10
+  seconds later showed the same state, every field equal. No failed requests, CSP violations,
+  console messages or server errors. The read used 2,791 input and 360 output tokens, about
+  $0.023 at $5 and $25 a million. The real-read check passes; the phone scan stays the owner's.
+- The owner's phone scan, 2026-12-13: an iPhone (Safari 27.2) on the wave E demo (`d03cf04`,
+  no AI key), reached over https through a temporary localhost.run tunnel the owner approved, and
+  later through a scratch relay in front of the demo that compressed its responses and reported
+  the page's events (the app unchanged). The camera prompt and the back camera worked and the
+  codes read were accurate (the owner: "The scan works well and is accurate"); a code was linked
+  to All-purpose flour and 2 lb received, posted once as one receipt (`receipt:scan:...`). Three
+  findings, all in the scanner's script as written since 2026-09-15, which FE-6 does not change:
+  - after a read the camera keeps reading: while the barcode stays in view the same code is looked
+    up again every 1.5 seconds, and each lookup redraws the result, discarding a half-filled
+    receive or count (quantity, best-before date) before Confirm; the owner had to point the phone
+    away, and the count was not finished on the phone. Of the three codes linked to the flour, the
+    EAN 9040662302457 beside the UPC 036602302457 is probably a misread taken by such a re-read;
+  - Start camera shows before its script is ready: the 336 KB barcode library, served without
+    compression, loads ahead of the page's own script, so on a slow connection the button does
+    nothing until it arrives (93 seconds through the free tunnel; seconds once compressed);
+  - with no AI key, Scan the date answers that nothing is legible, though nothing was read; a real
+    date read was not tried.
+  The phone check passes for the camera, its permission, the reading, the link and the receipt;
+  the three findings are proposed as their own fix after FE-7, for the owner to decide.
+
+**Decisions for the owner**
+- Wave E's visible differences under D-5 (C-81): approved by the owner on 2026-12-13 ("Visual
+  review approved") at `2283170`, after review of each before and after image and the separately
+  rendered labels and scanner screens; no correction asked. That approval covers the
+  screenshots; the test, accessibility and manual-check sign-off is separate.
+- The owner's review of the rehearsal, 2026-12-13: visual review approved; the invoice-reload and
+  scanner rehearsals in Chromium, and the request and CSP checks, passed; the console warning
+  stays documented above. The two manual checks are still required, on a physical phone and with
+  a real invoice read in progress, before wave E's manual-check gate closes and wave F begins.
+- The owner's phone check, 2026-12-13: the scan works and is accurate; the re-reads that reset a
+  receive or count before Confirm, and Scan the date, raised as problems. Whether the scanner
+  fixes wait for their own change after FE-7 or hold wave E's manual-check gate is the owner's
+  call.
+
+---
+
 ## 2026-12-12 — FE-6 wave D: catalog, products and recipes without inline styles (Track F)
 
 **Implemented**

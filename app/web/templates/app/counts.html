@@ -1,13 +1,15 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Counts</h1>
+{{ structure.page_header("Counts") }}
 <p class="lede">Count what is on the shelf. Each item is compared with what the stock should have been at
 the moment you counted it, and the differences are posted as count variances.</p>
 
 {% if can(request, "count.record") and locations %}
-<form method="post" action="/app/counts" class="card" style="max-width:620px; margin-bottom:20px;">{{ csrf_field(request) }}
-  <h2 style="margin-top:0;">Start a count</h2>
+{% call actions.post_form(request, "/app/counts", "card l-measure-sm u-mb-5") %}
+  <h2 class="u-mt-0">Start a count</h2>
   {% if locations|length > 1 %}
   <div class="field">
     <label for="location_id">Location</label>
@@ -32,13 +34,13 @@ the moment you counted it, and the differences are posted as count variances.</p
       <select id="item_id" name="item_id"><option value="">Pick one</option>{% for i in items %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select>
     </div>
   </div>
-  <button class="btn" type="submit">Start counting</button>
-</form>
+  {{ actions.button("Start counting") }}
+{% endcall %}
 {% endif %}
 
 <h2>History</h2>
 {% if not summaries %}
-  <div class="card"><p style="margin:0;">No counts yet.</p></div>
+  {% call structure.card() %}<p class="u-m-0">No counts yet.</p>{% endcall %}
 {% else %}
 <div class="table-wrap">
 <table>
