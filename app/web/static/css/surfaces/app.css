@@ -1,0 +1,75 @@
+/* The chrome (header, nav, footer) and the app's own screens: health, floor tiles. */
+header.site { background: rgba(255,253,248,.86); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: var(--z-head); }
+header.site .inner { display: flex; align-items: center; gap: 24px; min-height: 64px; }
+header.site nav { margin-left: auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+header.site nav a { font-size: 14px; color: var(--muted); text-decoration: none; padding: 7px 10px;
+  border-radius: var(--r-sm); transition: color .18s ease, background .18s ease; }
+header.site nav a:hover { color: var(--ink); background: var(--sunk); }
+/* Ten links in a row need to say which one you are on. */
+header.site nav a.here { color: var(--ink); background: var(--sunk); font-weight: 500; }
+header.site nav a.here::after { content: ""; display: block; height: 2px; margin-top: 5px;
+  border-radius: 2px; background: var(--accent); }
+.brand { display: inline-flex; align-items: center; font-family: 'Inter Tight', sans-serif;
+  font-weight: 600; font-size: 18px; letter-spacing: -0.02em; text-decoration: none; color: var(--ink);
+  white-space: nowrap; }
+.brand i { width: 17px; height: 17px; border-radius: 2px; background: var(--ink); position: relative;
+  flex: none; margin-right: .5rem; }
+.brand i::after { content: ""; position: absolute; left: 5px; top: 5px; width: 7px; height: 7px; background: var(--accent); }
+.brand span { color: var(--accent); }
+
+.findings { list-style: none; margin: 10px 0 0; padding: 0; }
+.findings li { position: relative; padding: 5px 0 5px 18px; font-size: 14px; }
+.findings li::before { content: ""; position: absolute; left: 0; top: 12px; width: 7px; height: 7px;
+                       border-radius: 50%; background: currentColor; }
+.findings a { color: inherit; }
+.health-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; margin: 20px 0 18px; }
+.health-score { text-decoration: none; color: inherit; display: block; }
+.health-number { font-family: 'Inter Tight', sans-serif; font-size: 52px; font-weight: 500;
+  letter-spacing: -0.04em; line-height: 1.02; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+.health-number span { font-size: 18px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+.health-number.big { font-size: 72px; }
+.actions ul { margin: 6px 0 10px; padding-left: 18px; font-size: 14px; }
+.action-tier { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .16em; color: var(--muted); font-weight: 500; margin-top: 14px; }
+.health-hero { display: flex; gap: 34px; align-items: flex-start; flex-wrap: wrap; }
+.health-context { flex: 1 1 320px; }
+.change-lines { margin: 4px 0 0; padding-left: 0; list-style: none; }
+.change-lines .num { display: inline-block; min-width: 36px; font-variant-numeric: tabular-nums; font-weight: 500; }
+.dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.dimension .rule { margin: 14px 0 0; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.item-list { padding-top: 2px; }
+@media (max-width: 760px) { .health-top { grid-template-columns: 1fr; } }
+/* A button keeps its own colours inside a notice or the header's nav, whose link rules would
+   otherwise outrank it: grey or ink on the accent fails contrast (axe, T4.13). */
+.notice a.btn, header.site nav a.btn { color: #FFF6F2; }
+header.site nav a.btn:hover { color: #FFF6F2; background: var(--accent-dark); }
+.notice a.btn.secondary, header.site nav a.btn.secondary { color: var(--ink); }
+header.site nav a.btn.secondary:hover { background: var(--card); }
+header.site .btn { padding: 7px 15px; font-size: 14px; }
+
+footer.site { border-top: 1px solid var(--line); padding: 30px 24px; color: var(--muted); font-size: 13px; }
+footer.site .inner { max-width: 1180px; margin: 0 auto; display: flex; gap: 20px; flex-wrap: wrap; }
+footer.site a { color: var(--muted); text-decoration: none; }
+footer.site a:hover { color: var(--ink); }
+
+@media (max-width: 720px) {
+  header.site { position: static; }
+  header.site .inner { flex-wrap: wrap; padding-block: 12px; gap: 10px; }
+  header.site nav { margin-left: 0; width: 100%; overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; -ms-overflow-style: none; }
+  header.site nav::-webkit-scrollbar { display: none; }
+  header.site nav a { white-space: nowrap; }
+  main.wrap { padding-top: 24px; }
+}
+/* The employee home (T2.21, UX-02/03): big targets, one column on a phone. */
+.floor-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+.floor-task { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 88px;
+  padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  color: var(--ink); text-decoration: none; }
+.floor-task strong { font-size: 18px; }
+.floor-task span { font-size: 13px; color: var(--muted); }
+.floor-task:hover, .floor-task:focus-visible { border-color: var(--accent); background: var(--accent-wash); }
+.floor-select { min-height: 48px; font-size: 16px; flex: 1 1 200px; }
+.floor-button-small { min-height: 48px; }
+@media (max-width: 480px) { .floor-tasks { grid-template-columns: 1fr; } }

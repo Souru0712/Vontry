@@ -14,7 +14,7 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
 
 # Counted 2026-12-09 at 346b997 (the FE-1 baseline).
 MAX_STYLE_ATTRIBUTES = 507
-MAX_STYLE_BLOCKS = 2  # base.html (the whole app stylesheet) and app/scan.html
+MAX_STYLE_BLOCKS = 0  # FE-2 moved base.html's and app/scan.html's into app/web/static/css/
 MAX_COLOURS_IN_STYLE_ATTRIBUTES = 8
 MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES = 1
 

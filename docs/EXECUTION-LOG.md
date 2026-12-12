@@ -5,6 +5,98 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-11 — C-92: FE-7 right after FE-6, before the redesign's step 1 (docs only)
+
+**Implemented**
+- The owner ordered the two pieces of work that both followed FE-6 (C-81's FE-7, C-89's
+  redesign): FE-3 to FE-6 with each wave reviewed, then FE-7, then the redesign's step 1.
+  Recorded as C-92, with FE-7 kept narrow (D-9, ratchets to zero, nothing else) and its final
+  parity report and remaining exceptions recorded before step 1. C-89 cites it; the task index
+  (FE-7), FRONTEND_ARCHITECTURE_PLAN §11, ADR-0106, the master roadmap's Track F row, the
+  roadmap index and REDESIGN_BRIEF (§1.1, §6, §8) say "after FE-6 and FE-7".
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/README.md`,
+  `docs/roadmap/REDESIGN_BRIEF.md`, this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- C-92 decided. Raised with it, not changed: a review suggested Claude Design be free to propose
+  a new palette and fonts; C-90 B-1 keeps the current visual system, so that would need its own
+  decision.
+
+**Next task**
+- FE-3: one token system, 0 changed pixels.
+
+---
+
+## 2026-12-11 — FE-2 Completed: stylesheets out of the templates (Track F, BE-1)
+
+**Implemented**
+- `base.html`'s `<style>` block (15.7 KB, every rule unchanged) split by layer into
+  `app/web/static/css/`: `base.css` (today's tokens until FE-3, reset, element defaults, focus
+  ring, reduced motion, the 44 px touch rule), `layout.css` (container, grid, row),
+  `components.css` (skip link, card, stat, table frame, pill, button, field, notice),
+  `surfaces/app.css` (header, nav, footer, health and floor screens) and `utilities.css`
+  (`.num`, `.visually-hidden`, `.muted`, `.small`). `scan.html`'s block is `pages/scan.css`.
+- `base.html` links the five in that order, then a new `{% block head %}`, which `scan.html`
+  fills with its own sheet: the same source order as before, so no rule changes rank. No
+  `@layer` yet: FE-3's `semantic.css` declares the layer order.
+- BE-1 (C-81 D-1): `asset_url(path)` in `app/web/templating.py` gives
+  `/static/<path>?v=<12 hex of the file's SHA-256>`, hashed once per process; a missing file or
+  one outside `static/` raises.
+- Tests (plan §8.2): the 44 px and focus-ring checks read `base.css`; the security-header check
+  also fetches `/static/css/base.css`; the `<style>` ratchet falls from 2 to 0; the component
+  gallery is built from the stylesheets; new `tests/test_asset_url.py`.
+- The parity harness's founder sign-up ticks the Terms box that T4.12 made required (C-85):
+  without it, the capture failed on `main` (no founder created).
+
+**Verified**
+- Reordering checked rule by rule: every pair of rules whose order changed was compared for a
+  shared property (shorthands included) at equal specificity, and no element in the templates
+  carries both classes of such a pair.
+- Parity against `main` (`b096a25`), 127 pages as four people see them at 375 and 1280 px:
+  0 of 254 screenshots changed. The 124 HTML differences are each page's `<style>` block gone
+  and its versioned `<link>` lines added; the three pages that do not use `base.html` are
+  unchanged. A first pair of captures straddled midnight UTC, and the 11 pages showing a date's
+  weekday or "in 8 days" differed by that text alone; recaptured on one date.
+- Each page's HTML is 15.6 KB smaller (median; 15.7 KB of CSS out, five or six links in).
+- CSP unchanged (`style-src 'self'` already covers `/static`).
+- The full suite on SQLite: 1720 passed, 37 skipped, 1 failed: the load test's sign-in window
+  (`test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`), which fails the
+  same way on unmodified `main` on this machine and passed in `main`'s CI. Ruff, ruff format,
+  mypy and `scripts/check_docs.py` clean.
+
+**Files changed**
+- `app/web/templating.py`, `app/web/templates/base.html`, `app/web/templates/app/scan.html`,
+  `app/web/static/css/` (six new files); `tests/test_accessibility.py`,
+  `tests/test_security_headers.py`, `tests/test_style_rules.py`, `tests/test_components.py`,
+  `tests/test_ui_parity.py`, `tests/test_asset_url.py` (new); `CLAUDE.md`; the task index
+  (FE-2 Completed, FE-3 Ready), FRONTEND_ARCHITECTURE_PLAN §11, ADR-0106, the master roadmap's
+  Track F row, NEEDS-YOU §3c, this log.
+
+**Open issues**
+- Hover, focus and touch-pointer states are not in the screenshots; they rest on the rule-order
+  check above.
+- The parity harness masks dates but not weekday names or "in N days": two captures either side
+  of midnight UTC differ. Capture both on one date until it masks them.
+
+**Decisions for the owner**
+- None.
+
+**Next task**
+- FE-3: one token system (`brand.css`, `semantic.css`, the layer order), 0 changed pixels.
+
+---
+
 ## 2026-12-11 — T4.12's template edits merged with `main`; FE-2 Ready (C-88 met)
 
 **Implemented**

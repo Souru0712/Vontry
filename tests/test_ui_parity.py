@@ -173,6 +173,7 @@ def test_capture_every_page_for_each_person(live, monkeypatch):  # noqa: F811
                     page.goto(f"{base}/signup")
                     for field in ("business_name", "email", "password"):
                         page.fill(f"#{field}", FOUNDER[field])
+                    page.check("input[name=accept_terms]")  # required since T4.12 (C-85)
                     page.click("button[type=submit]")
                     page.wait_for_load_state()
                     with SessionLocal() as db:

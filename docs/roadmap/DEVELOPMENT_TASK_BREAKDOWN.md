@@ -131,12 +131,12 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T8.01–04 | Native POS feasibility (outline) | Deferred | — | M10 | Stage 8 gate | Deferred |
 | FE-0 | Frontend decision recorded (Track F) | P2 | S | Track F | C-80 | Completed (2026-12-11, merged with PR #73; 2026-12-09: C-80, C-81, ADR-0106, this track, indexes) |
 | FE-1 | Frontend safety net: parity harness, contract and ratchet tests | P2 | M | Track F | FE-0 | Completed (2026-12-11, merged with PR #73; 2026-12-09: two captures of `346b997` identical, ratchets at today's counts, nothing under `app/` changed) |
-| FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Ready (2026-12-11: C-88 met, T4.12's template edits merged with `feat/t4.12-legal-pages`; T4.13 completed, C-91) |
-| FE-3 | One design token system | P2 | M | Track F | FE-2 | Blocked (after FE-2) |
+| FE-2 | Stylesheets out of templates | P2 | M | Track F | FE-1, T4.12, T4.13 | Completed (2026-12-11: `base.html`'s styles in five layer files and `scan.html`'s in `pages/scan.css` under `app/web/static/css/`, rules unchanged, linked through `asset_url()` (BE-1); 0 changed pixels against `main`; earlier: C-88 met, T4.12's template edits merged; T4.13 completed, C-91) |
+| FE-3 | One design token system | P2 | M | Track F | FE-2 | Ready (2026-12-11: FE-2 completed) |
 | FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Blocked (after FE-3; PD-77 open) |
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Blocked (after FE-3 and FE-4) |
-| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9) |
+| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9; before the redesign's step 1, C-92) |
 ---
 
 ## Stage 0 — Stabilize and foundation

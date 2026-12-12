@@ -40,7 +40,7 @@ Inputs:
   other.
 - The words on the screens, and the landing page's copy.
 
-It is built after FE-6 (C-89), on Track F's pieces. Brand values live in one tokens file and
+It is built after FE-6 and FE-7 (C-89, C-92), on Track F's pieces. Brand values live in one tokens file and
 components in macros, so the redesign "changes one macro and one stylesheet instead of 80
 pages" ([plan §5](FRONTEND_ARCHITECTURE_PLAN.md)).
 
@@ -273,7 +273,7 @@ row 19).
 
 ## 6. Which screens first (Proposed, B-8)
 
-The redesign goes in steps, each one pull request after FE-6. Step 1 is the foundation, and
+The redesign goes in steps, each one pull request after FE-7. Step 1 is the foundation, and
 every page takes it at once.
 
 | Step | Screens | Why this order |
@@ -331,7 +331,7 @@ it is a visual change or product scope that needs its own decision.
 
 ## 8. How it becomes tasks
 
-- **After FE-6, from this brief once approved (C-89).** The owner names the task IDs, as for
+- **After FE-6 and FE-7, from this brief once approved (C-89, C-92).** The owner names the task IDs, as for
   Track F (C-81 D-4).
 - **One step of [§6](#6-which-screens-first-proposed-b-8) per pull request,** each revertible.
   In each pull request:

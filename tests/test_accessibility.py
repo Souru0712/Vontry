@@ -20,7 +20,7 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import Membership, Tenant, User
 from app.security import hash_password
-from app.web.templating import templates
+from app.web.templating import STATIC_DIR, templates
 from tests.test_async_correctness import api_routes
 from tests.test_audit import corner  # noqa: F401  (the fixture, by name)
 from tests.test_founder import _open, founder  # noqa: F401
@@ -29,6 +29,7 @@ from tests.test_isolation import CASES, PATH_ROWS, world  # noqa: F401  (the fix
 FIELDS = {"input", "select", "textarea"}
 UNLABELLED_TYPES = {"hidden", "submit", "button", "reset", "image"}
 REPEATS = 2  # a page's two copies of one action (top and bottom) are fine; a row's are not
+BASE_CSS = STATIC_DIR / "css" / "base.css"  # FE-2: the stylesheet left base.html
 
 
 class Page(HTMLParser):
@@ -188,11 +189,9 @@ def test_every_page_an_employee_sees_meets_the_checks(world):
 
 def test_touch_screens_get_44px_controls():
     """UX-03: controls on a touch screen are at least 44px tall."""
-    css = (Path(__file__).resolve().parent.parent / "app/web/templates/base.html").read_text(
-        encoding="utf-8"
-    )
+    css = BASE_CSS.read_text(encoding="utf-8")
     rule = css[css.index("@media (pointer: coarse)") :]
-    rule = rule[: rule.index("}\n  }") + 1]
+    rule = rule[: rule.index("}\n}") + 1]
     assert "min-height: 44px" in rule and ".btn" in rule and "input" in rule
 
 
@@ -244,7 +243,5 @@ def test_messages_after_an_action_are_announced():
 
 def test_fields_show_where_the_keyboard_is():
     """The keyboard pass (T4.13): a field's focus ring is not taken away without another."""
-    css = (Path(__file__).resolve().parent.parent / "app/web/templates/base.html").read_text(
-        encoding="utf-8"
-    )
+    css = BASE_CSS.read_text(encoding="utf-8")
     assert "input:focus-visible, select:focus-visible, textarea:focus-visible" in css

@@ -21,6 +21,7 @@ from app.web.templating import templates
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "app" / "web" / "templates"
+STATIC_CSS = ROOT / "app" / "web" / "static" / "css"
 COMPONENTS = TEMPLATES / "components"
 MODULES = ("actions", "forms", "feedback", "data", "structure")
 IMPORTS = "".join(f'{{% import "components/{m}.html" as {m} %}}' for m in MODULES)
@@ -414,8 +415,9 @@ def test_messages_are_announced_by_their_kind():
 
 def test_a_gallery_of_every_component_for_review():
     """Not served: written to var/components.html with the application's stylesheet."""
-    base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
-    css = base[base.index("<style") : base.index("</style>") + len("</style>")]
+    sheets = ("base", "layout", "components", "surfaces/app", "utilities")  # base.html's order
+    css = "<style>" + "".join((STATIC_CSS / f"{n}.css").read_text("utf-8") for n in sheets)
+    css += "</style>"
     sections = []
     for case in CASES:
         html = render(IMPORTS + case.call, case.values[-1])
