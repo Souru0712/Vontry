@@ -22,7 +22,7 @@
 {#- post_form(request, action, classes=none, confirm=none), called as a block for its contents.
     Writes: the form with method post, its action, then class and data-confirm when given, the
     session's form token first inside it (SEC-05), then the caller's contents.
-    `confirm` is the question base.html's script asks before submitting (no inline handler, CSP).
+    `confirm` is the question partials/shared/confirm_script.html asks before submitting (no inline handler, CSP).
     The form's opening tag holds no statement tags, so the CSRF test can read it. -#}
 {% macro post_form(request, action, classes=none, confirm=none) -%}
 <form method="post" action="{{ action }}"{{ {"class": classes, "data-confirm": confirm}|xmlattr }}>{{ csrf_field(request) }}

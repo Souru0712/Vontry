@@ -10,15 +10,15 @@
 .reticle::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px;
                   background: var(--color-camera-beam); }
 .cam-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
-.scan-status { font-size: 13px; color: var(--muted); min-height: 20px; margin-top: 8px; }
-.scan-status.bad { color: var(--danger); }
-.scan-status.good { color: var(--accent-dark); }
+.scan-status { font-size: 13px; color: var(--color-text-muted); min-height: 20px; margin-top: 8px; }
+.scan-status.bad { color: var(--color-danger); }
+.scan-status.good { color: var(--color-accent-hover); }
 .hit { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .hit .qty { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .code { font-family: var(--font-code); font-size: 13px;
-        color: var(--muted); letter-spacing: .04em; }
+        color: var(--color-text-muted); letter-spacing: .04em; }
 .pack-toggle { display: flex; gap: 6px; }
 .pack-toggle button { flex: 1; }
-.pack-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--color-text-inverse); border-color: var(--accent); }
+.pack-toggle button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-text-inverse); border-color: var(--color-accent); }
 .steps { display: grid; gap: 14px; }
 }

@@ -1,6 +1,5 @@
-/* Semantic tokens (FE-3, ADR-0106): roles pointing at brand.css. Rules use these names (or,
-   until FE-6 moves them, today's names aliased at the end); a surface may adjust a role, never a
-   raw value. Breakpoints cannot be custom properties; today's are 480, 720, 760, 1080 and
+/* Semantic tokens (FE-3, ADR-0106): roles pointing at brand.css. Rules use these names (the
+   older aliases went in FE-7); a surface may adjust a role, never a raw value. Breakpoints cannot be custom properties; today's are 480, 720, 760, 1080 and
    1240 px. */
 @layer tokens {
 :root {
@@ -149,40 +148,5 @@
   --control-lg: 140px;
   --container-app: 1180px;
   --container-marketing: 1680px;
-
-  /* Today's names, kept until FE-6 moves each rule onto the roles above. */
-  --ink: var(--color-text);
-  --ink-2: var(--color-text-secondary);
-  --muted: var(--color-text-muted);
-  --line: var(--color-border);
-  --line-soft: var(--color-border-subtle);
-  --bg: var(--color-bg);
-  --card: var(--color-surface);
-  --sunk: var(--color-surface-sunken);
-  --accent: var(--color-accent);
-  --accent-dark: var(--color-accent-hover);
-  --accent-wash: var(--color-accent-wash);
-  --green: var(--color-success);
-  --green-wash: var(--color-success-wash);
-  --warn: var(--color-warning);
-  --warn-wash: var(--color-warning-wash);
-  --danger: var(--color-danger);
-  --danger-wash: var(--color-danger-wash);
-  --shadow: var(--shadow-md);
-  --r-sm: var(--radius-sm);
-  --r: var(--radius-md);
-  --r-lg: var(--radius-lg);
-  --r-pill: var(--radius-pill);
-  --z-head: var(--z-header);
-  /* The landing page's names */
-  --paper: var(--color-bg);
-  --bone: var(--color-bg-alt);
-  --white: var(--color-surface);
-  --line-dk: var(--color-border-strong);
-  --muted-dk: var(--color-text-on-dark-muted);
-  --body-dk: var(--color-text-on-dark-secondary);
-  --accent-ink: var(--color-text-on-accent);
-  --r-chip: var(--radius-chip);
-  --r-panel: var(--radius-md);
 }
 }

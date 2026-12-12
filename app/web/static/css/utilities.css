@@ -4,7 +4,7 @@
 /* Read by a screen reader, not shown: context a sighted reader gets from the row. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.muted { color: var(--muted); }
+.muted { color: var(--color-text-muted); }
 .small { font-size: 13px; }
 /* FE-6: spacing on the space scale (tokens/semantic.css), where no layout primitive fits. */
 .u-m-0 { margin: 0; }
@@ -53,7 +53,7 @@
 .u-flex-1 { flex: 1; }
 .u-gap-1 { gap: var(--space-1); }
 .u-leading-relaxed { line-height: 1.6; }
-.u-text-warn { color: var(--warn); }
+.u-text-warn { color: var(--color-warning); }
 .u-w-ctl-lg { width: var(--control-lg); }
 .u-w-ctl-md { width: var(--control-md); }
 .u-w-ctl-sm { width: var(--control-sm); }
@@ -70,8 +70,8 @@
 .u-items-baseline { align-items: baseline; }
 .u-items-start { align-items: flex-start; }
 .u-self-end { align-self: flex-end; }
-.u-text-accent { color: var(--accent-dark); }
-.u-text-danger { color: var(--danger); }
+.u-text-accent { color: var(--color-accent-hover); }
+.u-text-danger { color: var(--color-danger); }
 .u-text-figure { font-size: var(--text-figure); }
 .u-text-inherit { font-size: inherit; }
 .u-text-lg { font-size: var(--text-lg); }

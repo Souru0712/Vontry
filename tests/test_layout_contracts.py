@@ -80,12 +80,12 @@ def parent(text: str) -> str | None:
 
 
 def expected_parent(name: str) -> str | None:
-    """Pages extend their area's layout; the layouts (and base.html, legacy until FE-7) extend
-    the document; partials, components, page partials and emails extend nothing."""
+    """Pages extend their area's layout; the layouts extend the document (base.html went in
+    FE-7); partials, components, page partials and emails extend nothing."""
     folder, _, file = name.rpartition("/")
     if folder in {"email", "components"} or folder.startswith("partials") or file.startswith("_"):
         return None
-    if name == "base.html" or folder == "layouts":
+    if folder == "layouts":
         return "layouts/_document.html"
     assert folder in AREAS, f"{name}: a template outside the known areas; give it its rule here"
     return f"layouts/{folder}.html"
@@ -134,7 +134,7 @@ def test_only_layouts_reach_the_chrome():
     layout it extends."""
     wrong = {}
     for name, text in templates().items():
-        if name.startswith(("layouts/", "partials/")) or name == "base.html":
+        if name.startswith(("layouts/", "partials/")):
             continue
         bad = [n for n in INCLUDE.findall(text) if not re.fullmatch(r"app/_[\w]+\.html", n)]
         if bad:

@@ -240,6 +240,16 @@ implementation sessions; the detail lives in `docs/`.
   and calls `upload_wait()` first (C-76, ADR-0103). A person's own account is erased only by
   `forget_person()` (`app/forget.py`, C-78, ADR-0104): an inactive account is an erased one, named
   "A former member" (`member_names()`); a new place that stores a person's address joins it.
+- Frontend (ADR-0106, Track F):
+  - Each page extends its area's layout in `templates/layouts/`. The chrome lives in
+    `partials/`, and repeated markup in the `components/` macros, which carry no access logic:
+    the page makes the permission checks.
+  - Style lives in `app/web/static/css/`, each rule in its cascade layer. No template outside
+    `email/` writes a `style=""`, a `<style>` block or a literal colour; colours and font stacks
+    are written only in `tokens/brand.css`. Tests hold all of this at zero.
+  - Spacing, widths and type sizes come from the token scales, through `l-` primitives and `u-`
+    utilities. Every such class needs a rule (a test checks).
+  - A script writes its own markup and never calls a macro.
 - Every response carries CSP and the other security headers (`app/web/headers.py`). Inline
   `<script>` tags need `nonce="{{ request.state.csp_nonce }}"`; no inline event handlers or
   `javascript:` URLs (a test enforces both). Templates see only `PublicSettings`, never secrets.

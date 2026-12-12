@@ -136,7 +136,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-4 | Layouts, partials and separate navigation | P2 | M | Track F | FE-3, T4.12, T4.13 | Completed (2026-12-12: the screenshots differ only where D-2, D-3 and C-93 approved) |
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | In progress (2026-12-12: waves A (`auth/`, `founder/`), B (`marketing/`), C (settings and administration), D (catalog, products and recipes), E (the floor and stock operations) and F (the dashboard, reports and the shared partials): 0 `style=""` outside the emails, each wave's differences listed for review under D-5; waiting on wave E's two manual checks) |
-| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Not started (only after FE-6 and verified references, C-81 D-9; before the redesign's step 1, C-92) |
+| FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | In progress (2026-12-12, on FE-6's branches: `base.html`, `landing.css`, `_health_block.html`, the token aliases, the snack-box pill rules and `.is-disabled` are gone, each confirmed unused (D-9); the style rules are at zero; complete once FE-6 is) |
 ---
 
 ## Stage 0 — Stabilize and foundation

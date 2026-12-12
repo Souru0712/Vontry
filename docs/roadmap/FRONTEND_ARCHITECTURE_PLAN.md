@@ -438,8 +438,10 @@ a script maps each declaration to a class on the scales (ties round up; a `max-w
 nearest measure), and adds the utilities it uses; new scales in `tokens/semantic.css`:
 `--measure-2xs` (320), `--column-sm` to `-xl` (140 to 260, a column's least width),
 `--control-xs` to `-lg` (64 to 140, short controls) and `--text-md`, `-lg`, `-xl`, `-figure`.
-A test fails on an `l-` or `u-` class a template uses and no stylesheet defines. A migrated folder may not take a `style=""` again (`MIGRATED`
-in `tests/test_style_rules.py`, extended by each wave).
+A test fails on an `l-` or `u-` class a template uses and no stylesheet defines, read from
+every quoted string, so a class passed to a macro counts too. After wave F no template outside
+the emails writes a `style=""`, and FE-7 holds this at zero, along with `<style>` blocks and
+literal colours (`tests/test_style_rules.py`).
 
 ### 6.6 Caching and CSP
 

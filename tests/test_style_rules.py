@@ -1,6 +1,6 @@
-"""FE-1 (ADR-0106): ratchets on styling written into templates. Each count may only fall: FE-2 moves
-the <style> blocks into stylesheets, FE-6 removes the style="" attributes wave by wave, and FE-7
-sets every limit to zero (C-81). When a change removes some, lower the limit in the same change.
+"""FE-1 and FE-7 (ADR-0106): no styling is written into a template. FE-1 counted it (507 style=""
+attributes, two <style> blocks), FE-2 and FE-6 removed it, and FE-7 holds it at zero (C-81):
+style goes in app/web/static/css/, literal colours only in tokens/brand.css.
 
 Emails are left out: they keep inline styles by design, and their redesign is a separate decision.
 """
@@ -11,16 +11,6 @@ import re
 from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
-
-# Counted 2026-12-09 at 346b997 (the FE-1 baseline): 507; 469 after FE-6 wave A (auth/ and
-# founder/, 38); 449 after wave B (marketing/, 20); 351 after wave C (settings and
-# administration, 98); 237 after wave D (catalog, products and recipes, 114); 101 after
-# wave E (the floor and stock operations, 136); 0 after wave F (the dashboard, reports and
-# the shared partials, 101).
-MAX_STYLE_ATTRIBUTES = 0
-MAX_STYLE_BLOCKS = 0  # FE-2 moved base.html's and app/scan.html's into app/web/static/css/
-MAX_COLOURS_IN_STYLE_ATTRIBUTES = 8
-MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES = 1
 
 STYLE = re.compile(r'\bstyle="([^"]*)"')
 # A hex colour that is not an HTML entity (&#8212;) or part of a word, or a colour function.
@@ -35,53 +25,22 @@ def pages() -> dict[str, str]:
     }
 
 
-def _per_page(count) -> tuple[int, str]:
-    found = {name: count(text) for name, text in pages().items()}
-    detail = ", ".join(f"{name} {n}" for name, n in sorted(found.items(), key=lambda i: -i[1]) if n)
-    return sum(found.values()), detail
-
-
-def test_style_attributes_do_not_grow():
-    total, detail = _per_page(lambda text: len(STYLE.findall(text)))
-    assert total <= MAX_STYLE_ATTRIBUTES, f"{total} style attributes: {detail}"
-
-
-# FE-6: the folders and pages on the components, wave by wave; none may take a style="" again.
-MIGRATED = (
-    ("auth", "founder", "marketing")
-    + tuple(
-        f"app/{name}.html"
-        for name in """
-        settings business_settings alert_settings mfa deletion locations location_form
-        sales_source team connection sync_history mappings mapping_reprocess exports audit
-        subscription billing_success not_entitled
-        catalog item_form catalog_item categories item_import item_import_rows item_quick_add
-        item_recipes products product product_form recipe recipe_edit recipe_apply stock_adjust
-        stock_history
-        floor counts count_session opening_count expiring batch waste waste_log production
-        receiving receiving_review deliveries delivery scan usage sales_daily sales_import
-        sales_import_review
-        dashboard _sales_status _health_block exceptions reorder suppliers supplier reports report
-        valuation health promotions
-    """.split()  # waves C (settings and administration), D (catalog, products and recipes), E
-        # (the floor and stock operations), F (the dashboard and reports)
-    )
-    + (
-        "partials/app/business_notices.html",
-        "partials/app/business_switcher.html",
-        "partials/shared/log_out.html",
-        "partials/shared/session_notices.html",
-    )
-)
-
-
-def test_pages_moved_onto_the_components_keep_no_style_attributes():
-    found = {
-        name: len(STYLE.findall(text))
-        for name, text in pages().items()
-        if (name.split("/")[0] in MIGRATED or name in MIGRATED) and STYLE.search(text)
+def _found(pattern: re.Pattern[str]) -> dict[str, int]:
+    return {
+        name: len(pattern.findall(text)) for name, text in pages().items() if pattern.search(text)
     }
-    assert found == {}
+
+
+def test_no_page_writes_a_style_attribute():
+    assert _found(STYLE) == {}
+
+
+def test_no_page_writes_a_style_block():
+    assert _found(re.compile(r"<style\b")) == {}
+
+
+def test_no_page_writes_a_literal_colour():
+    assert _found(COLOUR) == {}
 
 
 def test_no_condition_is_left_empty():
@@ -120,20 +79,6 @@ def test_every_layout_and_utility_class_a_template_uses_has_a_rule():
     assert sorted(u for u in used if u[1] not in defined) == []
 
 
-def test_style_blocks_do_not_grow():
-    total, detail = _per_page(lambda text: len(re.findall(r"<style\b", text)))
-    assert total <= MAX_STYLE_BLOCKS, f"{total} <style> blocks: {detail}"
-
-
-def test_colours_and_fonts_written_into_style_attributes_do_not_grow():
-    colours, detail = _per_page(
-        lambda text: sum(len(COLOUR.findall(v)) for v in STYLE.findall(text))
-    )
-    assert colours <= MAX_COLOURS_IN_STYLE_ATTRIBUTES, f"{colours} colours: {detail}"
-    fonts, detail = _per_page(lambda text: sum(v.count("font-family") for v in STYLE.findall(text)))
-    assert fonts <= MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES, f"{fonts} font families: {detail}"
-
-
 def test_the_colour_pattern_tells_colours_from_entities_and_anchors():
     assert COLOUR.findall("color:#fff; background:rgba(0,0,0,.1)") == ["#fff", "rgba("]
     assert COLOUR.findall("&#8212; href=#add") == ["#add"]  # an anchor that spells hex still counts
@@ -141,7 +86,6 @@ def test_the_colour_pattern_tells_colours_from_entities_and_anchors():
 
 
 # FE-3 (ADR-0106): the stylesheets themselves.
-CSS = TEMPLATES.parent / "static" / "css"
 # Which sheets each kind of page links, in order (layouts/_document.html; marketing/landing.html).
 LINKED = {
     "application": (

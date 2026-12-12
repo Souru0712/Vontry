@@ -47,7 +47,14 @@ def assert_hardened(response):
 
 @pytest.mark.parametrize(
     "path",
-    ["/", "/login", "/pricing", "/static/landing.css", "/static/css/base.css", "/no-such-page"],
+    [
+        "/",
+        "/login",
+        "/pricing",
+        "/static/css/surfaces/marketing.css",
+        "/static/css/base.css",
+        "/no-such-page",
+    ],
 )
 def test_public_responses_carry_the_headers(client, path):
     assert_hardened(client.get(path))

@@ -1,72 +1,68 @@
 /* Shared components: skip link, card, stat, table frame, pill, button, field, notice. */
 @layer components {
-.skip { position: absolute; left: 12px; top: -48px; z-index: 60; background: var(--ink); color: var(--card);
-  padding: 10px 16px; border-radius: var(--r-sm); font-size: 14px; font-weight: 500; text-decoration: none;
+.skip { position: absolute; left: 12px; top: -48px; z-index: 60; background: var(--color-text); color: var(--color-surface);
+  padding: 10px 16px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; text-decoration: none;
   transition: top .18s ease; }
-.skip:focus { top: 12px; color: var(--card); }
-p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
+.skip:focus { top: 12px; color: var(--color-surface); }
+p.lede { color: var(--color-text-muted); margin-top: 0; font-size: 17px; }
 
-.card { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r-lg);
+.card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg);
   padding: 22px; box-shadow: var(--shadow-sm); }
 .stat { font-family: var(--font-display-plain); font-size: 28px; font-weight: 500; letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums; }
-.stat-label { font-family: var(--font-mono); color: var(--muted); font-size: 11px;
+.stat-label { font-family: var(--font-mono); color: var(--color-text-muted); font-size: 11px;
   text-transform: uppercase; letter-spacing: .16em; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: var(--r-lg);
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm); }
 
-.pill { display: inline-block; padding: 3px 10px; border-radius: var(--r-pill); font-size: 12px;
+.pill { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 12px;
   font-weight: 500; letter-spacing: -.005em; white-space: nowrap; }
-.pill.ok { background: var(--green-wash); color: var(--green); }
-.pill.low_stock { background: var(--warn-wash); color: var(--warn); }
-.pill.out_of_stock { background: var(--danger-wash); color: var(--danger); }
-.pill.stale_count { background: var(--sunk); color: var(--muted); }
-.pill.critical, .pill.count_required { background: var(--danger-wash); color: var(--danger); }
-.pill.warning { background: var(--warn-wash); color: var(--warn); }
-.pill.info { background: var(--sunk); color: var(--muted); }
-.pill.expired { background: var(--danger-wash); color: var(--danger); }
-.pill.at_risk, .pill.waste_risk { background: var(--warn-wash); color: var(--warn); }
-.pill.sell_first { background: var(--green-wash); color: var(--green); }
-.pill.on_track, .pill.no_signal { background: var(--sunk); color: var(--muted); }
+.pill.ok { background: var(--color-success-wash); color: var(--color-success); }
+.pill.low_stock { background: var(--color-warning-wash); color: var(--color-warning); }
+.pill.out_of_stock { background: var(--color-danger-wash); color: var(--color-danger); }
+.pill.stale_count { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+.pill.critical, .pill.count_required { background: var(--color-danger-wash); color: var(--color-danger); }
+.pill.warning { background: var(--color-warning-wash); color: var(--color-warning); }
+.pill.info { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+.pill.expired { background: var(--color-danger-wash); color: var(--color-danger); }
+.pill.at_risk, .pill.waste_risk { background: var(--color-warning-wash); color: var(--color-warning); }
+.pill.sell_first { background: var(--color-success-wash); color: var(--color-success); }
+.pill.on_track, .pill.no_signal { background: var(--color-surface-sunken); color: var(--color-text-muted); }
 /* The three ways stock is held keep their own quiet tints, in the warm family. */
 .pill.count { background: var(--color-dimension-count-wash); color: var(--color-dimension-count); }
 .pill.weight { background: var(--color-dimension-weight-wash); color: var(--color-dimension-weight); }
 .pill.volume { background: var(--color-dimension-volume-wash); color: var(--color-dimension-volume); }
-.pill.band-excellent, .pill.band-healthy { background: var(--green-wash); color: var(--green); }
-.pill.band-needs_attention { background: var(--warn-wash); color: var(--warn); }
-.pill.band-at_risk, .pill.band-critical { background: var(--danger-wash); color: var(--danger); }
-.pill.band-unscored { background: var(--sunk); color: var(--muted); }
-.pill.pending_payment, .pill.allocated { background: var(--color-dimension-count-wash); color: var(--color-dimension-count); }
-.pill.paid { background: var(--warn-wash); color: var(--warn); }
-.pill.packed, .pill.picked_up { background: var(--green-wash); color: var(--green); }
-.pill.cancelled, .pill.released { background: var(--sunk); color: var(--muted); }
-.pill.refunded, .pill.short { background: var(--danger-wash); color: var(--danger); }
-.tone-bad { color: var(--danger); } .tone-warn { color: var(--warn); }
-.tone-good { color: var(--green); } .tone-info { color: var(--muted); }
+.pill.band-excellent, .pill.band-healthy { background: var(--color-success-wash); color: var(--color-success); }
+.pill.band-needs_attention { background: var(--color-warning-wash); color: var(--color-warning); }
+.pill.band-at_risk, .pill.band-critical { background: var(--color-danger-wash); color: var(--color-danger); }
+.pill.band-unscored { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+.pill.short { background: var(--color-danger-wash); color: var(--color-danger); }
+.tone-bad { color: var(--color-danger); } .tone-warn { color: var(--color-warning); }
+.tone-good { color: var(--color-success); } .tone-info { color: var(--color-text-muted); }
 
 /* One CTA family, shared with the marketing site: filled, outline, and a plain text link. */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .45em; border: 1px solid var(--accent);
-  border-radius: var(--r-pill); padding: 10px 20px; font-size: 15px; font-weight: 500; line-height: 1.2;
-  cursor: pointer; text-decoration: none; background: var(--accent); color: var(--color-text-on-accent);
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .45em; border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill); padding: 10px 20px; font-size: 15px; font-weight: 500; line-height: 1.2;
+  cursor: pointer; text-decoration: none; background: var(--color-accent); color: var(--color-text-on-accent);
   transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
-.btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: var(--color-text-on-accent);
-  box-shadow: var(--shadow); }
+.btn:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); color: var(--color-text-on-accent);
+  box-shadow: var(--shadow-md); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
-.btn.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
-.btn.secondary:hover { background: var(--card); border-color: var(--ink); color: var(--ink); box-shadow: var(--shadow-sm); }
+.btn.secondary { background: transparent; color: var(--color-text); border-color: var(--color-border); }
+.btn.secondary:hover { background: var(--color-surface); border-color: var(--color-text); color: var(--color-text); box-shadow: var(--shadow-sm); }
 .btn.small { padding: 6px 13px; font-size: 13px; }
-.btn[disabled], .btn.is-disabled { opacity: .5; pointer-events: none; }
+.btn[disabled] { opacity: .5; pointer-events: none; }
 .field { margin-bottom: 16px; }
 .field-hint { margin-top: 6px; }
 
-.notice { border-radius: var(--r); padding: 13px 16px; margin-bottom: 20px; font-size: 14px;
+.notice { border-radius: var(--radius-md); padding: 13px 16px; margin-bottom: 20px; font-size: 14px;
   border: 1px solid transparent; }
-.notice.error { background: var(--danger-wash); color: var(--danger); border-color: var(--color-danger-line); }
-.notice.ok { background: var(--green-wash); color: var(--green); border-color: var(--color-success-line); }
-.notice.warn { background: var(--warn-wash); color: var(--warn); border-color: var(--color-warning-line); }
+.notice.error { background: var(--color-danger-wash); color: var(--color-danger); border-color: var(--color-danger-line); }
+.notice.ok { background: var(--color-success-wash); color: var(--color-success); border-color: var(--color-success-line); }
+.notice.warn { background: var(--color-warning-wash); color: var(--color-warning); border-color: var(--color-warning-line); }
 .notice a { color: inherit; font-weight: 500; }
 /* FE-6: a checkbox beside its label and description, one per row (settings). */
 .check-row { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--line); }
+  border-bottom: 1px solid var(--color-border); }
 .check-row > input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin: 3px 0 0; }
 }

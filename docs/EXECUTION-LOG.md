@@ -41,6 +41,45 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-7: the legacy frontend pieces retired, the style rules at zero (Track F)
+
+**Implemented**
+- Removed, each confirmed unreferenced by any template, script or Python module and without a
+  planned use (D-9): `base.html`, `app/web/static/landing.css`, `app/_health_block.html`, the
+  32 old token aliases (225 uses moved to their roles), the eight snack-box pill rules
+  (`.pill.short` kept) and `.is-disabled`.
+- `tests/test_style_rules.py`: no `style=""`, `<style>` block or literal colour in a template
+  outside the emails; the per-wave list is gone, and FE-5's cases check each page's call.
+- The header test reads `/static/css/surfaces/marketing.css`; TARGET_ARCHITECTURE §7 and
+  `CLAUDE.md` state the frontend rules. The optional items (CSP `'unsafe-inline'`, BE-2, fonts)
+  are not done: each needs its own approval.
+
+**Verified**
+- ruff, ruff format, mypy (210 files) and the docs checker: clean. Style rules, components,
+  layout contracts, security headers, accessibility, brand, asset URLs: 122 passed.
+- Parity against wave F, both captured 2026-12-12 15:40-15:49 UTC: 381 files, 127
+  differences, every one a stylesheet version; no markup or screenshot changed.
+- Final parity, the FE-1 baseline (`var/parity/fe1-run1`, 2026-12-09) against FE-7: 381 files,
+  347 differences. They are FE-2 to FE-5's approved differences and FE-6's, listed per wave
+  above for the owner.
+- Full suite on SQLite: 1732 passed, 37 skipped, 1 failed:
+  `test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`, the wall-clock
+  failure PR #79 fixed. #79 is merged and FE-6's branches are rebased onto it: at FE-7,
+  `tests/test_load.py` passes (11).
+  `test_every_screen_the_driver_opens_loads_for_each_role` passes, so every screen the load
+  driver opens still loads.
+- Axe in Chromium on every page: passed.
+- Again on 2026-12-13, after wave F's fix to the dashboard's warning colours (its entry):
+  parity against the corrected wave F, 127 differences, every one a stylesheet version; the
+  FE-1 baseline against FE-7, 347 differences, as before; ruff, ruff format, mypy and the
+  docs checker clean; style rules, components, layout contracts, security headers,
+  accessibility, brand and asset URLs, 120 passed; `tests/test_load.py`, 11 passed.
+
+**Decisions for the owner**
+- Approve the removals and the final parity report.
+
+---
+
 ## 2026-12-12 — FE-6 wave F: the dashboard, reports and the shared partials without inline styles (Track F)
 
 **Implemented**
