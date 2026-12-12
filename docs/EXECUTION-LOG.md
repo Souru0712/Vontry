@@ -5,6 +5,34 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-12 — C-93: the founder header on all four founder pages (docs only)
+
+**Implemented**
+- The owner decided PD-77 as recommended (A): in FE-4 the founder console, health and two-step
+  check pages take the founder layout with its header (Console, Health, Log out) instead of the
+  public one, as the business page does under C-81 D-2. Recorded as C-93; PD-77 closed. The
+  task index (FE-4 Ready, its objective citing C-93), FRONTEND_ARCHITECTURE_PLAN §4.5 (N-12 among
+  the approved visible differences) and §11, and ADR-0106's status say so.
+
+**Verified**
+- `python scripts/check_docs.py`: 0 problems.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md`,
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`, this log.
+
+**Open issues**
+- None.
+
+**Decisions for the owner**
+- C-93 decided. No decision remains open before FE-4.
+
+**Next task**
+- FE-4: layouts and navigation, with the cascade layers (plan §6.1, §7.3).
+
+---
+
 ## 2026-12-11 — FE-3 Completed: one token system (Track F)
 
 **Implemented**
