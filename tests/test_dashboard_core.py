@@ -322,6 +322,7 @@ def test_ac_cmd_04_waste_over_7_days_is_the_waste_of_those_7_local_days(db, tena
     assert period_money(db, org, custom, now).waste.value_cents == -400
     page = signed_in().get("/app?range=7d").text
     assert "Waste &middot; last 7 days" in page and "$3.00" in page
+    assert '<div class="stat u-text-warn">$3.00</div>' in page  # waste stands out
 
 
 def test_a_period_the_rules_refuse_falls_back_to_7_days_and_says_why(db, tenant, location):
@@ -329,4 +330,6 @@ def test_a_period_the_rules_refuse_falls_back_to_7_days_and_says_why(db, tenant,
     page = signed_in().get("/app?range=custom&from=2026-11-10&to=2026-11-01").text
     assert "The first day comes after the last. Showing the last 7 days." in page
     assert "Waste &middot; last 7 days" in page
+    waste = page[page.index("Waste &middot;") : page.index("Received &middot;")]
+    assert '<div class="stat">$0.00</div>' in waste  # no waste: not coloured as a warning
     assert "A day is a date like" in signed_in().get("/app?range=custom&from=soon&to=x").text

@@ -41,6 +41,86 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-6 wave F: the dashboard, reports and the shared partials without inline styles (Track F)
+
+**Implemented**
+- 101 `style=""` out, and none is left outside the emails; `MAX_STYLE_ATTRIBUTES` is 0.
+  - 12 pages: the dashboard, `_sales_status`, `_health_block`, exceptions, reorder, suppliers
+    and a supplier, reports and a report, valuation, health and promotions.
+  - 4 partials every application page includes: the business and session notices, the business
+    switcher and log out.
+- Mapped as in the earlier waves, with these named classes and choices:
+  - the dashboard's needs-attention items take `.attention-item`, quieter with `.quiet` for an
+    info item, in `surfaces/app.css`;
+  - its finished checklist steps take `muted`, the colour they had;
+  - its figures, and valuation's, take `.grid.l-stats-wide`;
+  - reorder's list takes `.reorder-main`; promotions' columns keep their starts
+    (`u-basis-col-xl`, `u-basis-col-lg`);
+  - conditional margins and the missing-sales colour pick a class where they picked a value.
+  - the dashboard's waste and may-expire figures are amber only when not zero, as before. A
+    first version left their `{% if %}` empty and the colour unconditional: found in the
+    review's comparison on 2026-12-13, and `test_no_condition_is_left_empty` now holds
+    every template to it.
+- The support banner's Leave form stays hand-written: as a macro call it would gain whitespace
+  inside an inline form.
+- Two more FE-5 cases are now written in their pages as their calls: the supplier's notes field and
+  its delivery days. The delivery-days case writes `class="small u-mr-2"` where it wrote
+  `style="margin-right:8px;"`.
+- Every wave defines the utilities it uses. The class test now reads every quoted string,
+  so it also sees a class passed to a macro (`post_form(..., "u-inline")`). Before that, it
+  missed `u-inline` and `u-my-2` in wave C and `u-my-0` and `u-my-4` in wave D: team's and an
+  item's inline forms stacked, a visible difference that wave C's and D's entries first listed
+  as spacing. Each is now defined in its own wave, and the captures below are of the corrected
+  commits.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- Every page with a session notice: its button or link sits 8 px after the text (was 6). That
+  includes the two-step reminder on each owner page and the founder's notices. The business
+  switcher's margins are 8 px (were 6).
+- The dashboard: a needs-attention item has 12 px of padding (was 10); 4 px taller.
+- The dashboard's stock table, for every role: the count field is 96 px wide, the shared
+  small-control width (was 88), and Save sits 8 px after it (was 6), so the Record count
+  column is 10 px wider and the other columns give way. Found in the review's comparison
+  on 2026-12-13; the first list left it out.
+- Promotions: 8 to 10 px taller. Exceptions, reorder and health shift by 1 or 2 px.
+
+**Verified**
+- Parity against wave E's commit, captured again for the review on 2026-12-13 (18:53 and 19:02
+  UTC, after the fix above): 381 files, 256 differences, as on 2026-12-12:
+  - 32 pages differ only in stylesheet versions;
+  - 92 captures have markup changes, since the partials are on every application page;
+  - 132 screenshots changed: 110 by the notice button's 2 px alone, and 22 as listed above.
+- Waves C and D captured again after the fix (B to C, C to D, 15:31-15:38 UTC). Wave C no
+  longer changes team at all. Wave D makes an item's page 8 px taller (was 33). Both entries
+  are corrected.
+- Tests:
+  - 505 passed and 1 skipped, across 28 suites: wave F's (dashboard, sales status, health and
+    its flow, exceptions, reorder, suppliers, reports, promotions and its flow, sales coverage);
+    those the partials touch (web, accounts, founder, memberships, sessions, lifecycle,
+    deletion, two-step, billing); isolation, permissions, accessibility, security headers,
+    onboarding, standalone and alerts;
+  - style rules, components and layout contracts again after the fix.
+  - again at the corrected commit, 2026-12-13: those suites with style rules, components and
+    layout contracts, 592 passed and 1 skipped; ruff, ruff format, mypy and the docs
+    checker clean; axe in Chromium on every page passed.
+  - the full suite at the corrected commit, 2026-12-13 22:55 to 2026-12-14 04:55 UTC: 1730
+    passed, 37 skipped, 5 failed, all in `tests/test_sales_coverage.py`. Its `TODAY` is
+    fixed when the file is collected, so a run that starts before midnight UTC and reaches
+    it after midnight compares two dates. Reproduced on `main` (`2f20e71`) by putting that
+    date one day behind: the same 5 fail. Wave F changes neither the file nor the code it
+    tests; run again at once, it passes (11).
+
+**Decisions for the owner**
+- Approve wave F's differences under D-5, including the 2 px shift of every session notice's
+  button.
+- Visual review approved by the owner, 2026-12-13: the 17 distinct before/after views,
+  desktop and phone, in the review page (`var/parity/review/wave-f.html`), with no
+  corrections requested; the session notices, the business switcher, the dashboard's
+  attention card and wider count field, promotions, exceptions, reorder and health all
+  accepted. Technical and accessibility sign-off follow separately.
+
+---
+
 ## 2026-12-12 — FE-6 wave E: the floor and stock operations without inline styles (Track F)
 
 **Implemented**

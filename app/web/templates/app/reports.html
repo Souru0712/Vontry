@@ -1,11 +1,14 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Reports</h1>
+{{ structure.page_header("Reports") }}
 <p class="small muted">Every figure comes from the stock ledger, over each location's own business days{% if costs %}, valued at the cost recorded with each movement, so today's prices never change a past figure{% endif %}.</p>
 
 <form method="get" action="/app/reports" class="card">
   <div class="row">
-    <div class="field" style="margin:0;">
+    <div class="field u-m-0">
       <label for="range">Period</label>
       <select id="range" name="range">
         {% for value, name in [("today", "Today"), ("7d", "Last 7 days"), ("30d", "Last 30 days"), ("custom", "Your own dates")] %}
@@ -13,17 +16,17 @@
         {% endfor %}
       </select>
     </div>
-    <div class="field" style="margin:0;"><label for="from">From <span class="muted small">(your own dates)</span></label><input id="from" name="from" type="date" value="{{ period.first.isoformat() if period.first else '' }}"></div>
-    <div class="field" style="margin:0;"><label for="to">To</label><input id="to" name="to" type="date" value="{{ period.last.isoformat() if period.last else '' }}"></div>
+    <div class="field u-m-0"><label for="from">From <span class="muted small">(your own dates)</span></label><input id="from" name="from" type="date" value="{{ period.first.isoformat() if period.first else '' }}"></div>
+    <div class="field u-m-0"><label for="to">To</label><input id="to" name="to" type="date" value="{{ period.last.isoformat() if period.last else '' }}"></div>
     {% if places|length > 1 %}
-    <div class="field" style="margin:0;"><label for="location">Location</label>
+    <div class="field u-m-0"><label for="location">Location</label>
       <select id="location" name="location"><option value="">Every location</option>{% for p in places %}<option value="{{ p.id }}"{% if p.id == location %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
     </div>
     {% endif %}
   </div>
-  <button class="btn small secondary" type="submit">Show</button>
+  {{ actions.button("Show", "secondary", "small") }}
 </form>
-{% if range_error %}<div class="notice error">{{ range_error }}</div>{% endif %}
+{% if range_error %}{% call feedback.notice("error") %}{{ range_error }}{% endcall %}{% endif %}
 <p class="small muted">{% for pid, span in spans.items() %}{{ names[pid] }}: {{ span[0].strftime("%a %d %b") }} to {{ span[1].strftime("%a %d %b %Y") }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 
 <p class="small">
@@ -37,7 +40,7 @@
 <h2>Where the sales come from{{ csv_link('sales_coverage') }}</h2>
 <div class="card" id="sales-coverage">
   {% for c in coverage %}
-  <p class="small" style="margin:{{ '0' if loop.first else '8px 0 0' }};">{% if places|length > 1 and not location %}<strong>{{ names.get(c.location_id, "") }}:</strong> {% endif %}
+  <p class="small {{ 'u-m-0' if loop.first else 'u-mt-2 u-mb-0' }}">{% if places|length > 1 and not location %}<strong>{{ names.get(c.location_id, "") }}:</strong> {% endif %}
     {%- if c.days_by_origin %}{% for origin, n in c.days_by_origin.items() %}{{ origin_labels[origin] }} on {{ n }} day{{ "" if n == 1 else "s" }}{{ ", " if not loop.last }}{% endfor %}.{% else %}No sales recorded in this period.{% endif %}
     {%- if c.standalone %} Covered <strong>{{ c.covered }} of {{ c.expected }} expected days{% if c.percent is not none %} ({{ c.percent }} %){% endif %}</strong>: {{ c.with_sales }} with sales, {{ c.no_sales }} open with no sales{% if c.closed %}, {{ c.closed }} closed and not expected{% endif %}{% if c.missing %}, {{ c.missing }} missing, which figures from sales leave out{% endif %}.{% endif %}</p>
   {% endfor %}
@@ -64,13 +67,13 @@
 </table>
 </div>
 {% if costs and consumption.uncosted %}<p class="small muted">Some of it had no cost when it moved, so the money is less than the whole.</p>{% endif %}
-{% else %}<p class="muted">Nothing left stock in this period.</p>{% endif %}
+{% else %}{{ feedback.empty_state("Nothing left stock in this period.") }}{% endif %}
 
 
 <h2>Cost of sales{{ csv_link('cost_of_sales') }}</h2>
 <div class="card">
-  {% if costs %}<p style="margin:0;">Ingredients sold through recipes cost <strong>{{ cost_of_sales.cents|money(currency) }}</strong>{% if cost_of_sales.uncosted %} <span class="small muted">plus some with no cost</span>{% endif %}, at the cost recorded when each sale took them.</p>{% endif %}
-  <p class="small muted" style="margin:{{ '8px' if costs else '0' }} 0 0;">{% if cost_of_sales.lines %}{{ cost_of_sales.complete }} of {{ cost_of_sales.lines }} sold lines ({{ cost_of_sales.coverage_percent }} %) had a recipe that took their ingredients; the rest used nothing from stock. Sales: {{ sales_from }}.{% else %}No sales recorded in this period.{% endif %}</p>
+  {% if costs %}<p class="u-m-0">Ingredients sold through recipes cost <strong>{{ cost_of_sales.cents|money(currency) }}</strong>{% if cost_of_sales.uncosted %} <span class="small muted">plus some with no cost</span>{% endif %}, at the cost recorded when each sale took them.</p>{% endif %}
+  <p class="small muted {{ 'u-mt-2' if costs else 'u-mt-0' }} u-mb-0">{% if cost_of_sales.lines %}{{ cost_of_sales.complete }} of {{ cost_of_sales.lines }} sold lines ({{ cost_of_sales.coverage_percent }} %) had a recipe that took their ingredients; the rest used nothing from stock. Sales: {{ sales_from }}.{% else %}No sales recorded in this period.{% endif %}</p>
 </div>
 
 <h2>Count-based usage{{ csv_link('count_usage') }}</h2>

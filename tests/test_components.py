@@ -202,8 +202,8 @@ CASES = [
     Case(
         "forms.fieldset",
         "app/supplier.html",
-        """<fieldset class="field"><legend>Delivery days</legend>{% for day in weekdays %}<label class="small" style="margin-right:8px;"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}</fieldset>""",
-        """{% call forms.fieldset("Delivery days") %}{% for day in weekdays %}<label class="small" style="margin-right:8px;"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}{% endcall %}""",
+        """<fieldset class="field"><legend>Delivery days</legend>{% for day in weekdays %}<label class="small u-mr-2"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}</fieldset>""",
+        """{% call forms.fieldset("Delivery days") %}{% for day in weekdays %}<label class="small u-mr-2"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}{% endcall %}""",
         [{"weekdays": ["mon", "tue"], "chosen_days": ["tue"], "manage": False}],
     ),
     Case(

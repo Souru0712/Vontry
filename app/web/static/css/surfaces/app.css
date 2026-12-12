@@ -90,4 +90,11 @@ footer.site a:hover { color: var(--ink); }
 .invoice-photos { flex: 1 1 240px; max-width: 320px; }
 .invoice-page { display: block; width: 100%; border-radius: var(--radius-sm); }
 .invoice-lines { flex: 3 1 520px; min-width: 0; }
+
+/* The dashboard's needs-attention list; an info item is quieter (FE-6). */
+.attention-item { display: flex; gap: var(--space-3); align-items: flex-start; flex-wrap: wrap;
+  padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.attention-item.quiet { opacity: .85; }
+/* Reorder's list beside its notes (FE-6). */
+.reorder-main { flex: 1 1 420px; }
 }

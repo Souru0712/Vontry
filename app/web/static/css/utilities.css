@@ -80,4 +80,17 @@
 .u-text-xl { font-size: var(--text-xl); }
 .u-w-auto { width: auto; }
 .u-w-ctl-xs { width: var(--control-xs); }
+.u-min-col-lg { min-width: var(--column-lg); }
+.u-ml-auto { margin-left: auto; }
+.u-mr-2 { margin-right: var(--space-2); }
+.u-basis-col-lg { flex-basis: var(--column-lg); }
+.u-basis-col-xl { flex-basis: var(--column-xl); }
+.u-basis-full { flex-basis: 100%; }
+.u-block { display: block; }
+.u-color-inherit { color: inherit; }
+.u-gap-4 { gap: var(--space-4); }
+.u-mx-2 { margin-inline: var(--space-2); }
+.u-justify-between { justify-content: space-between; }
+.u-list-none { list-style: none; }
+.u-no-underline { text-decoration: none; }
 }

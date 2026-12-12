@@ -1,13 +1,14 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
 {% block content %}
-<div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap;">
-  <div style="flex: 1 1 420px;">
+<div class="u-flex u-items-start u-gap-4 u-wrap">
+  <div class="reorder-main">
     <h1>Reorder</h1>
     <p class="lede">What to order, grouped by supplier, soonest order first. Each number shows how
     it was worked out. Nothing is ordered for you.</p>
   </div>
   {% if groups and can(request, "data.export") %}
-  <a class="btn small secondary" href="/app/reorder.csv?window={{ window }}&cover={{ cover }}&safety={{ safety }}{% if location %}&location={{ location }}{% endif %}" style="flex: none; margin-top: 6px;">Download as CSV</a>
+  <a class="btn small secondary u-flex-none u-mt-2" href="/app/reorder.csv?window={{ window }}&cover={{ cover }}&safety={{ safety }}{% if location %}&location={{ location }}{% endif %}">Download as CSV</a>
   {% endif %}
 </div>
 
@@ -20,13 +21,13 @@
     <div class="field"><label for="cover">Cover after delivery (days)</label><input id="cover" name="cover" type="number" min="0" max="60" value="{{ cover }}"></div>
     <div class="field"><label for="safety">Safety margin (%)</label><input id="safety" name="safety" inputmode="decimal" value="{{ "{:f}".format(safety.normalize()) }}"></div>
   </div>
-  <button class="btn small secondary" type="submit">Recalculate</button>
+  {{ actions.button("Recalculate", "secondary", "small") }}
 </form>
 
 {% if not groups %}
 <div class="card">
-  <p style="margin:0;"><strong>Nothing to reorder.</strong></p>
-  <p class="small muted" style="margin:8px 0 0;">Everything is above its reorder point and will
+  <p class="u-m-0"><strong>Nothing to reorder.</strong></p>
+  <p class="small muted u-mt-2 u-mb-0">Everything is above its reorder point and will
   stay there through the lead time and {{ cover }} days of cover.</p>
 </div>
 {% endif %}
