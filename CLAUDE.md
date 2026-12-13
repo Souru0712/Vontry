@@ -361,6 +361,7 @@ implementation sessions; the detail lives in `docs/`.
 - Postgres run: set `TEST_DATABASE_URL` to an empty Postgres 16 database.
 - Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
   `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
+  The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
 - UI parity (FE-1, ADR-0106): `UI_PARITY_LABEL=<label> uv run pytest -m parity tests/test_ui_parity.py
   -k capture` saves every page's HTML and screenshots under `var/parity/<label>/`; capture the
   base commit, then the change, then `UI_PARITY_BASE=<a> UI_PARITY_HEAD=<b> uv run pytest -m parity

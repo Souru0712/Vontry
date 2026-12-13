@@ -41,6 +41,68 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-13 — The scanner: one read is one action, a working Start camera, an honest date reader
+
+From the owner's phone check of wave E (its entry below, 2026-12-13): three defects in the
+scanner's script as written since 2026-09-15 (`d0c84be`). No task ID yet: task IDs wait until
+FE-6 and FE-7 merge. On `fix/scanner-rereads`, on top of FE-7; not pushed.
+
+**Implemented**
+- One read is one action (`app/web/templates/app/scan.html`): once a lookup opens a result, the
+  camera keeps running (Scan the date photographs it) but its reads wait, with the browser's
+  reader not even asked, until the person taps Scan the next one, now on every result screen
+  (found, not recognised, done). Before, the same code was looked up again every 1.5 seconds
+  while in view and each lookup redrew the result, discarding a receive or count half filled in.
+  A code whose check digit fails holds nothing, so a clean read still replaces it. Scan the next
+  one moves the cursor to the typed-code field only with the camera off, where a phone's keyboard
+  would not cover it.
+- Start camera works before the barcode library arrives: the 336 KB library is deferred, so it
+  no longer holds up the script that wires the buttons; Start camera is disabled until that
+  script has run. With no browser reader (an iPhone), the camera opens at once and says "Loading
+  the barcode reader…" until the library arrives; if it fails to load, the page says so instead
+  of "This browser cannot read barcodes".
+- Scan the date with no AI key: `get_reader()` returns `UnavailableExpiryReader`, whose refusal
+  (`ExpiryReaderUnavailable`) the route answers with "Reading dates from a photo is not set up
+  here. Type the date instead." Before, the stand-in reader answered "nothing legible in the
+  photo. Try again", though nothing had read it.
+- `tests/test_browser_scanner.py`, in Chromium with its fake camera, runs in the browser CI job:
+  a scripted browser reader holds a barcode in view through a link and a receive half filled in;
+  a misread is replaced by the next clean read; the library held back, the camera opens and a
+  real barcode in the fake camera's picture is read through ZXing, once; a library that fails
+  to load is named. Route and page tests in `tests/test_scanning.py`.
+
+**Verified**
+- `tests/test_browser_scanner.py`: 4 passed. Against the old page, 3 fail (the receive test
+  saw 3 lookups in 3 seconds; neither library message appears) and the misread case passes,
+  as it should: the old page already kept reading after a misread.
+- The scanner, date photo, date and account suites: 95 passed. Full suite on SQLite: 1736
+  passed, 37 skipped. Axe in Chromium on every page: passed. ruff, ruff format, mypy (210
+  files) and the docs checker: clean.
+- The owner's phone check of the fix (iPhone, 2026-12-14, a fresh demo built from this commit
+  with no AI key, through a temporary tunnel): passed by the owner's account, everything but
+  Scan the date working end to end, nothing reset while a barcode stayed in view. The demo's
+  records agree: 3 lookups for 3 scans, the code linked once, one `receipt` (one batch,
+  best-before 2026-12-31), no count saved. Scan the date answered that reading is not set up,
+  as it should without a key.
+
+**Files changed**
+- `app/web/templates/app/scan.html`, `app/extract/expiry.py`, `app/orchestration/scanning.py`,
+  `app/web/scanning.py`, `tests/test_scanning.py`, `tests/test_browser_scanner.py`,
+  `.github/workflows/ci.yml`, `CLAUDE.md`, `docs/EXECUTION-LOG.md`,
+  `docs/product/PRODUCT_DECISIONS.md`.
+
+**Decisions for the owner**
+- Approve the fix and where it lands: as its own change after FE-7.
+- Proposed, not done: compress responses (for example Starlette's `GZipMiddleware`). The
+  barcode library is 336 KB uncompressed and 99 KB compressed; a technical decision, it needs
+  its own ADR and approval.
+- From the phone check, two OPEN decisions: PD-85, a scanned item shows its details (levels,
+  last count, batches and dates) in place of the Inventory button, which opens the dashboard;
+  PD-86, Scan the date, since makers code their dates differently: recommended hidden until
+  R2, where the spec has it (BAT-FR-17).
+
+---
+
 ## 2026-12-12 — FE-7: the legacy frontend pieces retired, the style rules at zero (Track F)
 
 **Implemented**

@@ -18,6 +18,7 @@ from app.access import OrgContext, get_scoped, select_scoped
 from app.access.permissions import VIEW_COSTS, without_costs
 from app.config import get_settings
 from app.db import get_db
+from app.extract.expiry import ExpiryReaderUnavailable
 from app.ledger.posting import post_count
 from app.models import ItemLocation, ProductIdentifier, Tenant, TrackMode, User
 from app.orchestration.scanning import (
@@ -337,11 +338,21 @@ def scan_expiry(
             detail=f"that photo is larger than the {get_settings().max_upload_mb} MB limit",
         )
 
-    reading = read_expiry_photo(
-        image,
-        photo.content_type or "image/jpeg",
-        prefer=prefer_for_currency(tenant_currency(db, org)),
-    )
+    try:
+        reading = read_expiry_photo(
+            image,
+            photo.content_type or "image/jpeg",
+            prefer=prefer_for_currency(tenant_currency(db, org)),
+        )
+    except ExpiryReaderUnavailable:
+        # Not the photo's fault: nothing here reads one, so do not ask for another try.
+        return JSONResponse(
+            {
+                "found": False,
+                "unavailable": True,
+                "note": "Reading dates from a photo is not set up here. Type the date instead.",
+            }
+        )
     return JSONResponse(
         {
             "found": reading.value is not None,

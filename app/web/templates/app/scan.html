@@ -13,7 +13,7 @@
   </div>
 
   <div class="cam-bar">
-    <button class="btn" id="start" type="button">Start camera</button>
+    <button class="btn" id="start" type="button" disabled>Start camera</button>
     <button class="btn secondary" id="stop" type="button" hidden>Stop</button>
     <button class="btn secondary" id="torch" type="button" hidden>Light</button>
   </div>
@@ -35,7 +35,8 @@
   <div id="panel" class="steps u-mt-4"></div>
 </div>
 
-<script src="/static/vendor/zxing.min.js"></script>
+{# Deferred: the 336 KB library must not hold up the script that makes the buttons work. #}
+<script src="/static/vendor/zxing.min.js" id="zxing-lib" defer></script>
 <script nonce="{{ request.state.csp_nonce }}">
   const CSRF = "{{ csrf_token(request) }}";
 (function () {
@@ -48,6 +49,17 @@
   const video = el("video"), statusLine = el("status"), panel = el("panel");
   let stream = null, detector = null, zxing = null, rafId = null;
   let lockedUntil = 0, lastCode = "";
+  // One read is one action. While a result is open the camera keeps running (a date may
+  // still be photographed) but its reads wait until the person asks for the next one.
+  let holding = false, looking = false;
+
+  // The barcode library arrives after this script; reading with it waits until it has.
+  const zxingLoaded = new Promise((resolve) => {
+    const lib = el("zxing-lib");
+    if (window.ZXing || !lib) { resolve(Boolean(window.ZXing)); return; }
+    lib.addEventListener("load", () => resolve(Boolean(window.ZXing)));
+    lib.addEventListener("error", () => resolve(false));
+  });
 
   function setStatus(text, kind) {
     statusLine.textContent = text || "";
@@ -102,17 +114,22 @@
   function loop() {
     rafId = requestAnimationFrame(async () => {
       if (!detector || !stream) return;
-      try {
-        const found = await detector.detect(video);
-        if (found && found.length) handle(found[0].rawValue, found[0].format);
-      } catch (err) { /* a dropped frame is not worth reporting */ }
+      if (!holding && !looking) {
+        try {
+          const found = await detector.detect(video);
+          if (found && found.length) handle(found[0].rawValue, found[0].format);
+        } catch (err) { /* a dropped frame is not worth reporting */ }
+      }
       loop();
     });
   }
 
-  function startZxing() {
-    if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) {
-      setStatus("This browser cannot read barcodes. Type the code instead.", "bad");
+  async function startZxing() {
+    if (!window.ZXing) setStatus("Loading the barcode reader…");
+    const loaded = await zxingLoaded;
+    if (!stream || zxing) return;  // stopped, or started again, while it loaded
+    if (!loaded || !window.ZXing.BrowserMultiFormatReader) {
+      setStatus("The barcode reader did not load. Reload the page, or type the code instead.", "bad");
       return;
     }
     zxing = new window.ZXing.BrowserMultiFormatReader();
@@ -150,8 +167,9 @@
   // --- one scan at a time -------------------------------------------------
   function handle(raw, format) {
     const now = Date.now();
-    // A camera reports the same barcode many times a second; one scan is one action.
-    if (!raw || (raw === lastCode && now < lockedUntil)) return;
+    // A camera reports the same barcode many times a second, and goes on reporting it while
+    // its result is open: one scan is one action, so a read waits until the panel is cleared.
+    if (!raw || holding || looking || (raw === lastCode && now < lockedUntil)) return;
     lastCode = raw;
     lockedUntil = now + LOCK_MS;
     if (navigator.vibrate) navigator.vibrate(40);
@@ -159,6 +177,7 @@
   }
 
   async function lookup(code, symbology) {
+    looking = true;
     setStatus("Looking up " + code + "…");
     const query = new URLSearchParams({ code: code });
     if (symbology) query.set("symbology", symbology);
@@ -170,9 +189,23 @@
     } catch (err) {
       setStatus(err.message || "Lookup failed.", "bad");
       return;
+    } finally {
+      looking = false;
     }
     setStatus("");
+    // A code whose check digit fails was probably misread: keep reading, so a clean read replaces it.
+    holding = data.found || !data.misread;
     data.found ? renderHit(data) : renderUnknown(data);
+  }
+
+  function next() {
+    panel.innerHTML = "";
+    lastCode = "";
+    holding = false;
+    setStatus(stream ? "Ready. Hold the barcode inside the frame." : "");
+    el("manual").value = "";
+    // With the camera on, a phone's keyboard would cover it; with it off, typing is the way in.
+    if (!stream) el("manual").focus();
   }
 
   // --- screens ------------------------------------------------------------
@@ -195,10 +228,12 @@
           '<button class="btn" type="button" data-act="receive">Receive</button>' +
           '<button class="btn secondary" type="button" data-act="count">Correct count</button>' +
           '<a class="btn secondary" href="/app">Inventory</a>' +
+          '<button class="btn secondary" type="button" data-act="next">Scan the next one</button>' +
         '</p>' +
       '</div>';
     panel.querySelector('[data-act="receive"]').onclick = () => renderReceive(data);
     panel.querySelector('[data-act="count"]').onclick = () => renderCount(data);
+    panel.querySelector('[data-act="next"]').onclick = next;
   }
 
   function renderUnknown(data) {
@@ -214,9 +249,11 @@
         '<form id="link-form" class="u-mt-3">' +
           '<div class="field"><label for="link-item">Item</label>' +
           '<select id="link-item" name="stock_item_id" required>' + options + '</select></div>' +
-          '<button class="btn" type="submit">Link this code</button>' +
+          '<button class="btn" type="submit">Link this code</button> ' +
+          '<button class="btn secondary" type="button" data-act="next">Scan the next one</button>' +
         '</form>' +
       '</div>';
+    panel.querySelector('[data-act="next"]').onclick = next;
     panel.querySelector("#link-form").onsubmit = async (ev) => {
       ev.preventDefault();
       const body = new FormData();
@@ -321,12 +358,7 @@
           '<a class="btn secondary" href="/app/expiring">Expiring</a>' +
         '</p>' +
       '</div>';
-    panel.querySelector('[data-act="again"]').onclick = () => {
-      panel.innerHTML = "";
-      lastCode = "";
-      el("manual").value = "";
-      el("manual").focus();
-    };
+    panel.querySelector('[data-act="again"]').onclick = next;
   }
 
   // --- reading the printed date -------------------------------------------
@@ -372,6 +404,10 @@
       note.textContent = (err.message || "Could not read that.") + " Try again, or type it.";
       return;
     }
+    if (out.unavailable) {
+      note.textContent = out.note;
+      return;
+    }
     if (!out.found) {
       note.textContent = (out.note || "No date found.") + " Try again, or type it.";
       return;
@@ -414,6 +450,7 @@
 
   // --- wiring -------------------------------------------------------------
   el("start").onclick = start;
+  el("start").disabled = false;
   el("stop").onclick = stop;
   el("torch").onclick = toggleTorch;
   el("manual-form").onsubmit = (ev) => {
