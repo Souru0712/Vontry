@@ -384,7 +384,7 @@ brand.css (primitives)      semantic.css (roles)              component use
 | Colour: status | `--color-success`, `--color-warning`, `--color-danger`, `--color-info`, each with `-wash` | `--green`, `--warn`, `--danger` (+ washes), dimension tints |
 | Type | `--font-body`, `--font-display`, `--font-mono`; `--text-xs` … `--text-display`; `--leading-*`; `--tracking-label` | Inter / Inter Tight / IBM Plex Mono; the sizes in Phase 1 §5.3 |
 | Space | `--space-1` … `--space-10` (4 px steps up to 64) | px literals (N-10) |
-| Measure | `--measure-xs` 440, `--measure-sm` 620, `--measure-md` 680, `--measure-lg` 760 px; `--container-app` 1180, `--container-marketing` 1680 px | inline `max-width` (N-10), `.wrap` |
+| Measure | `--measure-xs` 440, `--measure-sm` 620, `--measure-md` 680, `--measure-lg` 760, `--measure-xl` 860 px (FE-6 wave A: the founder's health table); `--container-app` 1180, `--container-marketing` 1680 px | inline `max-width` (N-10), `.wrap` |
 | Shape | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill`; `--border-width` | `--r-sm`, `--r`, `--r-lg`, `--r-pill`, `--r-chip`, `--r-panel` |
 | Depth | `--shadow-sm`, `--shadow-md`, `--shadow-lg`; `--z-header`, `--z-overlay` | `--shadow*`, `--z-head` |
 | Motion | `--duration-fast`, `--duration-base`, `--easing-standard` (zero under reduced motion) | literals |
@@ -428,6 +428,12 @@ The 507 page `style=""` attributes go wave by wave (FE-6). Spacing becomes `l-st
 rhythm) and `l-cluster` (inline groups). Widths become `l-measure-*`. Colour becomes semantic
 classes. What is left becomes a small set of `u-` utilities. A ratchet test pins the count at
 507 in FE-1 and allows it only to fall, to zero by FE-7.
+
+Wave A (2026-12-12) added the widths `l-measure-xs`, `-md`, `-lg` and `-xl` and `l-center`
+(`layout.css`), and nine utilities on the space scale (`utilities.css`): `u-m-0`, `u-mt-0`,
+`u-mb-0`, `u-mb-2`, `u-mb-3`, `u-my-5`, `u-my-10`, `u-pl-5` and `u-text-center`. Later waves
+reuse these before adding any. A migrated folder may not take a `style=""` again (`MIGRATED`
+in `tests/test_style_rules.py`, extended by each wave).
 
 ### 6.6 Caching and CSP
 

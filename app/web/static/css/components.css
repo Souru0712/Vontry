@@ -57,6 +57,7 @@ p.lede { color: var(--muted); margin-top: 0; font-size: 17px; }
 .btn.small { padding: 6px 13px; font-size: 13px; }
 .btn[disabled], .btn.is-disabled { opacity: .5; pointer-events: none; }
 .field { margin-bottom: 16px; }
+.field-hint { margin-top: 6px; }
 
 .notice { border-radius: var(--r); padding: 13px 16px; margin-bottom: 20px; font-size: 14px;
   border: 1px solid transparent; }

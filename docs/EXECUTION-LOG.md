@@ -41,6 +41,99 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-6 wave A: the sign-in and founder pages on the components (Track F)
+
+**Implemented**
+- `auth/` (8 pages) and `founder/` (4 pages) are built from the FE-5 macros:
+  - `structure.page_header` writes the headings, ledes and back links, and `structure.card` the cards;
+  - `actions.post_form` writes the POST forms (method, action, class, then the session token);
+  - `forms.field` writes the fields, and `actions.button` and `link_button` the buttons;
+  - `feedback.notice` writes the messages, and `feedback.status_pill` the scheduler's and "Needs you" states.
+- Unchanged: words, permission checks, form fields and actions, and scripts. The checkout page's
+  form keeps its id for its nonce'd script, and sign-up's terms checkbox stays hand-written
+  (`forms.checkbox` takes no `required`).
+- The 38 `style=""` attributes are gone:
+  - widths use `l-measure-xs` (440), `-md` (680) and `-lg` (760), plus a new `-xl` (860,
+    `--measure-xl`) for the health table, whose seven columns wrap at 760;
+  - `l-center` centres the sign-in column;
+  - margins and padding use nine `u-` utilities on the space scale (plan §6.5).
+- Tests:
+  - `MAX_STYLE_ATTRIBUTES` goes from 507 to 469;
+  - a new test keeps the migrated folders (`MIGRATED`, which each wave extends) at zero `style=""`;
+  - in `tests/test_components.py`, a case taken from a migrated page is now found there as the
+    case's own macro call, which the render test proves equal to the markup. The hand-written
+    markup is gone from `auth/login.html` and `auth/accept_invitation.html`.
+  - Each new check caught a planted fault: a `style=""` put back on a founder page and on a
+    sign-in page, and a changed macro call on each of the two pages.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- The sign-in column is 440 px everywhere:
+  - log in and sign-up were 420 px;
+  - the invitation was 460 px, in each of its cases;
+  - forgot password, reset, two-step and verify email were already 440 px and do not move.
+- "Your workspace is ready":
+  - the card is 440 px (was 460) with 64 px above and below it (was 60);
+  - the "Skip for now" line is 13 px under the button (was 14).
+- Sign-up: the "At least 10 characters." hint keeps its 6 px under the field, as the owner asked
+  at review. Its password field is written out with `.field-hint` (6 px), because
+  `forms.field(help=...)` writes the invitation page's hint, which has no gap.
+- The founder's forms (the search, entering as support, the two-step code) take the standard field
+  spacing: 16 px under each field, and the button no longer has its own 8 or 10 px. The support
+  card is 26 px taller and the search card 8 px.
+- The founder's two-step card is 440 px wide (was 480).
+- On the business page:
+  - the plan line has 8 px under it (was 6);
+  - the problems list is indented 20 px (was 18).
+- The health page does not change.
+- Two texts break at different words in the wider or narrower column, on the same number of
+  lines: sign-up's consent on a desktop and the founder's two-step intro.
+- Messages keep their markup: no `role` is added, so screen readers hear what they heard. The
+  founder's labels drop `small`, which sets the size they already have.
+
+**Verified**
+- Parity against `main` (`c73bd5f`, captured 2026-12-12 13:47 UTC) and wave A with the hint
+  restored (20:39-20:42 UTC): 381 files and 144 differences:
+  - 104 pages differ only in the versions of the three changed stylesheets;
+  - 23 captures of wave A pages have the markup changes above;
+  - 17 screenshots changed, all of wave A pages (log in, the invitation, sign-up on a desktop,
+    the founder's console, search, business page and two-step check). Sign-up on a phone is
+    identical to `main`, and on both sizes the hint's text starts 11 px under the field's edge,
+    as on `main`. None of the other screenshots changed.
+- 30 states of the 12 pages rendered on both commits and screenshotted at 1280 and 375 px, among
+  them errors, expired links, each invitation case, searches and the scheduler down:
+  - they differ only as listed above, and the health page is identical;
+  - `main` shot against itself shows the same rendering noise of 30 pixels or fewer on rounded
+    card corners, which accounts for the remaining small differences.
+- axe (WCAG 2.1 AA) on the 30 states at both widths, on both commits: 0 violations. The CI axe
+  check passes.
+- Every POST form keeps its session token: the same count of forms and tokens in each of the 30
+  states on both commits.
+- These suites pass: `tests/test_style_rules.py`, `test_layout_contracts.py`,
+  `test_components.py`, `test_sessions.py`, `test_security_headers.py`, `test_accessibility.py`,
+  `test_brand.py`, `test_asset_url.py`, and the sign-in, two-step, founder, billing, team,
+  throttling, lifecycle, isolation and permissions suites (copy-reading tests unmodified).
+- Ruff, ruff format, mypy (210 files) and `scripts/check_docs.py` are clean.
+
+**Files changed**
+- `app/web/templates/auth/` (8), `app/web/templates/founder/` (4).
+- `app/web/static/css/layout.css`, `utilities.css`, `tokens/semantic.css` (`--measure-xl`).
+- `tests/test_style_rules.py`, `tests/test_components.py`.
+- `docs/roadmap/FRONTEND_ARCHITECTURE_PLAN.md` (§6.3, §6.5),
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (FE-6 In progress),
+  `docs/adr/0106-frontend-layouts-components-and-tokens.md`, this log.
+
+**Open issues**
+- None new. The `/subprocessors` axe finding (FE-4's entry) is unchanged; it is wave B's page.
+
+**Decisions for the owner**
+- Wave A's visible differences under D-5 (C-81): approved by the owner on 2026-12-12 ("Wave A
+  approved"), after review of each before and after image and with the sign-up hint's 6 px
+  restored at the owner's request.
+- `--measure-xl` (860 px) joins the measure scale so that the health table keeps its width;
+  narrowing it to `-lg` (760) would wrap its column headings.
+
+**Next task**
+- FE-6 wave B: `marketing/*`.
 
 ---
 

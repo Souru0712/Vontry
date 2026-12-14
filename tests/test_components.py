@@ -3,7 +3,8 @@
 Each macro is checked against a piece of markup a page writes by hand today: the piece is found
 in its page as written, and the page's text and the macro call render to the same HTML for the
 same values, character for character once whitespace is collapsed. Moving a page onto a macro
-(FE-6) therefore changes nothing on screen. No page uses the components yet.
+(FE-6) therefore changes nothing on screen. Once a page's folder has moved (FE-6, wave by wave),
+the page holds the case's own macro call in place of the markup.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import pytest
 from jinja2 import nodes
 
 from app.web.templating import templates
+from tests.test_style_rules import MIGRATED
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "app" / "web" / "templates"
@@ -320,8 +322,11 @@ def _id(case: Case) -> str:
 
 @pytest.mark.parametrize("case", CASES, ids=_id)
 def test_the_markup_is_written_so_in_its_page(case):
-    page = (TEMPLATES / case.page).read_text(encoding="utf-8")
-    assert squeeze(case.markup) in squeeze(page)
+    page = squeeze((TEMPLATES / case.page).read_text(encoding="utf-8"))
+    if case.page.split("/")[0] in MIGRATED:
+        assert squeeze(case.call) in page
+    else:
+        assert squeeze(case.markup) in page
 
 
 @pytest.mark.parametrize("case", CASES, ids=_id)

@@ -1,20 +1,18 @@
 {% extends "layouts/auth.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<div style="max-width: 420px; margin: 20px auto;">
-  <h1>Log in</h1>
-  {% if request.query_params.get("reset") %}<div class="notice ok">Your password is changed. Log in with the new one.</div>{% endif %}
-  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
-  <form class="card" method="post" action="/login">{{ csrf_field(request) }}
-    <div class="field">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" value="{{ email or '' }}" required autofocus>
-    </div>
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required>
-    </div>
-    <button class="btn" type="submit">Log in</button>
-  </form>
+<div class="l-measure-xs l-center u-my-5">
+  {{ structure.page_header("Log in") }}
+  {% if request.query_params.get("reset") %}{% call feedback.notice("ok") %}Your password is changed. Log in with the new one.{% endcall %}{% endif %}
+  {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
+  {% call actions.post_form(request, "/login", "card") %}
+    {{ forms.field("Email", "email", type="email", value=email or '', required=true, autofocus=true) }}
+    {{ forms.field("Password", "password", type="password", required=true) }}
+    {{ actions.button("Log in") }}
+  {% endcall %}
   <p class="small muted"><a href="/password/forgot">Forgot your password?</a> &middot;
   New here? <a href="/signup">Create a workspace</a>.</p>
 </div>

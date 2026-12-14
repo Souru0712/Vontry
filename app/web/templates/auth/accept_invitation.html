@@ -1,43 +1,37 @@
 {% extends "layouts/auth.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<div style="max-width: 460px; margin: 20px auto;">
-{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+<div class="l-measure-xs l-center u-my-5">
+{% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 {% if state == "gone" %}
-  <h1>That invitation has expired</h1>
-  <p class="lede">Invitation links work once and for 7 days. Ask whoever invited you to send a new one.</p>
+  {{ structure.page_header("That invitation has expired", "Invitation links work once and for 7 days. Ask whoever invited you to send a new one.") }}
 {% else %}
-  <h1>Join {{ business }}</h1>
-  <p class="lede">You're invited as <strong>{{ role }}</strong>. This invitation is for {{ email }}.</p>
+  {% set lede %}You're invited as <strong>{{ role }}</strong>. This invitation is for {{ email }}.{% endset %}
+  {{ structure.page_header("Join " ~ business, lede) }}
   {% if state == "log_in_first" %}
-    <div class="card">
-      <p style="margin:0 0 12px;">Your account uses two-step sign-in. Log in first, then open the link from the email again.</p>
-      <a class="btn" href="/login">Log in</a>
-    </div>
+    {% call structure.card() %}
+      <p class="u-mt-0 u-mb-3">Your account uses two-step sign-in. Log in first, then open the link from the email again.</p>
+      {{ actions.link_button("/login", "Log in") }}
+    {% endcall %}
   {% elif state == "other" %}
-    <div class="card">
-      <p style="margin:0 0 12px;">You're signed in with another account. Log out, then open the link from the email again.</p>
-      <form method="post" action="/logout" style="margin:0;">{{ csrf_field(request) }}
-        <button class="btn secondary" type="submit">Log out</button>
-      </form>
-    </div>
+    {% call structure.card() %}
+      <p class="u-mt-0 u-mb-3">You're signed in with another account. Log out, then open the link from the email again.</p>
+      {% call actions.post_form(request, "/logout") %}{{ actions.button("Log out", "secondary") }}{% endcall %}
+    {% endcall %}
   {% else %}
-    <form class="card" method="post" action="/invitations/accept">{{ csrf_field(request) }}
+    {% call actions.post_form(request, "/invitations/accept", "card") %}
       <input type="hidden" name="token" value="{{ token }}">
       {% if state == "sign_in" %}
-        <div class="field">
-          <label for="password">Your Vontry password</label>
-          <input id="password" name="password" type="password" required autocomplete="current-password">
-        </div>
-        <p class="small muted" style="margin:0 0 12px;">Forgot it? <a href="/password/forgot">Reset your password</a>, then open this link again.</p>
+        {{ forms.field("Your Vontry password", "password", type="password", required=true, attrs={"autocomplete": "current-password"}) }}
+        <p class="small muted u-mt-0 u-mb-3">Forgot it? <a href="/password/forgot">Reset your password</a>, then open this link again.</p>
       {% elif state == "create" %}
-        <div class="field">
-          <label for="password">Choose a password</label>
-          <input id="password" name="password" type="password" required minlength="{{ min_password }}" autocomplete="new-password">
-          <div class="small muted">At least {{ min_password }} characters.</div>
-        </div>
+        {{ forms.field("Choose a password", "password", type="password", required=true, attrs={"minlength": min_password, "autocomplete": "new-password"}, help="At least " ~ min_password ~ " characters.") }}
       {% endif %}
-      <button class="btn" type="submit">Join {{ business }}</button>
-    </form>
+      {{ actions.button("Join " ~ business) }}
+    {% endcall %}
   {% endif %}
 {% endif %}
 </div>

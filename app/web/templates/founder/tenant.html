@@ -1,62 +1,63 @@
 {% extends "layouts/founder.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<p class="small"><a href="/founder">&larr; Founder console</a></p>
-<h1>{{ tenant.name }} <span class="muted small">#{{ tenant.id }}</span></h1>
+{% set title %}{{ tenant.name }} <span class="muted small">#{{ tenant.id }}</span>{% endset %}
+{{ structure.page_header(title, back_href="/founder", back_label="Founder console") }}
 
-<div class="card" style="max-width:760px;">
-  <p style="margin:0 0 6px;"><strong>{{ granted.plan_name }}</strong> &middot; {{ account.status.replace("_", " ") }}{% if account.read_only %} (read-only){% endif %}</p>
-  <p class="small muted" style="margin:0;">
+{% call structure.card("l-measure-lg") %}
+  <p class="u-mt-0 u-mb-2"><strong>{{ granted.plan_name }}</strong> &middot; {{ account.status.replace("_", " ") }}{% if account.read_only %} (read-only){% endif %}</p>
+  <p class="small muted u-m-0">
     {{ locations|length }} location{{ "" if locations|length == 1 else "s" }}
     {% if tenant.deletion_due_at %}&middot; deletion due {{ tenant.deletion_due_at.strftime("%d %b %Y") }}{% endif %}
     {% if tenant.deleted_at %}&middot; deleted {{ tenant.deleted_at.strftime("%d %b %Y") }}{% endif %}
   </p>
-</div>
+{% endcall %}
 
 {% if not tenant.deleted_at %}
 <h2>Enter as support</h2>
-<form method="post" action="/founder/tenants/{{ tenant.id }}/support" class="card" style="max-width:760px;">{{ csrf_field(request) }}
-  <p class="small muted" style="margin:0 0 8px;">Read-only, for the time you choose. The business sees it in its history with your reason.</p>
-  <label class="small" for="reason">Why</label>
-  <input id="reason" name="reason" maxlength="300" required>
-  <label class="small" for="minutes">For how long (minutes, 5 to 60)</label>
-  <input id="minutes" name="minutes" type="number" min="5" max="60" value="30">
-  <button class="btn small" type="submit" style="margin-top:8px;">Enter</button>
-</form>
+{% call actions.post_form(request, "/founder/tenants/" ~ tenant.id ~ "/support", "card l-measure-lg") %}
+  <p class="small muted u-mt-0 u-mb-2">Read-only, for the time you choose. The business sees it in its history with your reason.</p>
+  {{ forms.field("Why", "reason", required=true, attrs={"maxlength": "300"}) }}
+  {{ forms.field("For how long (minutes, 5 to 60)", "minutes", type="number", value="30", attrs={"min": "5", "max": "60"}) }}
+  {{ actions.button("Enter", size="small") }}
+{% endcall %}
 {% endif %}
 
 <h2>Needs attention</h2>
-<div class="card" style="max-width:760px;">
-  {% if problems %}<ul class="small" style="margin:0; padding-left:18px;">{% for problem in problems %}<li>{{ problem.title }}</li>{% endfor %}</ul>
-  {% else %}<p class="small muted" style="margin:0;">No sync or job failures open.</p>{% endif %}
-</div>
+{% call structure.card("l-measure-lg") %}
+  {% if problems %}<ul class="small u-m-0 u-pl-5">{% for problem in problems %}<li>{{ problem.title }}</li>{% endfor %}</ul>
+  {% else %}<p class="small muted u-m-0">No sync or job failures open.</p>{% endif %}
+{% endcall %}
 
 <h2>Recent jobs</h2>
-<div class="card" style="max-width:760px;">
+{% call structure.card("l-measure-lg") %}
   <table class="small">
     <tr><th>Job</th><th>Status</th><th>Tries</th><th>Error</th><th></th></tr>
     {% for job in jobs %}
     <tr>
       <td>{{ job.kind }}</td><td>{{ job.status }}</td><td>{{ job.attempts }}</td>
       <td class="muted">{{ (job.last_error or "")[:80] }}</td>
-      <td>{% if job.status == "dead" %}<form method="post" action="/founder/tenants/{{ tenant.id }}/jobs/{{ job.id }}/retry">{{ csrf_field(request) }}<button class="btn small" type="submit">Run again</button></form>{% endif %}</td>
+      <td>{% if job.status == "dead" %}{% call actions.post_form(request, "/founder/tenants/" ~ tenant.id ~ "/jobs/" ~ job.id ~ "/retry") %}{{ actions.button("Run again", size="small") }}{% endcall %}{% endif %}</td>
     </tr>
     {% else %}<tr><td colspan="5" class="muted">No jobs yet.</td></tr>{% endfor %}
   </table>
-</div>
+{% endcall %}
 
 <h2>Sync runs</h2>
-<div class="card" style="max-width:760px;">
+{% call structure.card("l-measure-lg") %}
   <table class="small">
     {% for run in syncs %}<tr><td>{{ run.started_at.strftime("%d %b %H:%M") }}</td><td>{{ run.status.value if run.status.value is defined else run.status }}</td></tr>
     {% else %}<tr><td class="muted">No sync runs.</td></tr>{% endfor %}
   </table>
-</div>
+{% endcall %}
 
 <h2>Support visits</h2>
-<div class="card" style="max-width:760px;">
+{% call structure.card("l-measure-lg") %}
   <table class="small">
     {% for visit in visits %}<tr><td>{{ visit.started_at.strftime("%d %b %H:%M") }}</td><td>{{ visit.reason }}</td><td>{% if visit.ended_at %}ended {{ visit.ended_at.strftime("%H:%M") }}{% elif visit.expires_at > now %}until {{ visit.expires_at.strftime("%H:%M") }}{% else %}expired{% endif %}</td></tr>
     {% else %}<tr><td class="muted">None.</td></tr>{% endfor %}
   </table>
-</div>
+{% endcall %}
 {% endblock %}

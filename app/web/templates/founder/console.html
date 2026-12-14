@@ -1,14 +1,17 @@
 {% extends "layouts/founder.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Founder console</h1>
+{{ structure.page_header("Founder console") }}
 <p class="small"><a href="/founder/health">Health of every business</a></p>
-<form method="get" action="/founder" class="card" style="max-width:680px;">
-  <label class="small" for="q">Find a business by name, id, or a member's email</label>
-  <input id="q" name="q" value="{{ q }}" autofocus>
-  <button class="btn small" type="submit" style="margin-top:8px;">Find</button>
+<form method="get" action="/founder" class="card l-measure-md">
+  {% set find_label %}Find a business by name, id, or a member's email{% endset %}
+  {{ forms.field(find_label, "q", value=q, autofocus=true) }}
+  {{ actions.button("Find", size="small") }}
 </form>
 {% if q %}
-<div class="card" style="max-width:680px;">
+{% call structure.card("l-measure-md") %}
   {% if found %}
   <table class="small">
     <tr><th>Business</th><th>Status</th><th>Created</th></tr>
@@ -20,7 +23,7 @@
     </tr>
     {% endfor %}
   </table>
-  {% else %}<p class="small muted" style="margin:0;">No business matches.</p>{% endif %}
-</div>
+  {% else %}<p class="small muted u-m-0">No business matches.</p>{% endif %}
+{% endcall %}
 {% endif %}
 {% endblock %}
