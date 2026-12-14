@@ -5,6 +5,45 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-14 — The sales coverage tests read today when they run, not when they are collected
+
+**Implemented**
+- `tests/test_sales_coverage.py` set `TODAY = datetime.now(UTC).date()` when pytest collected
+  the file. The full suite for FE-6 wave F's review ran from 2026-12-13 22:55 to 2026-12-14
+  04:55 UTC, reached this file after midnight, and failed 5 tests: they compared that stale day
+  with the code's own clock. The file passed (11) when run again at once.
+- Today is now a `today` fixture, read when each test runs; the dates the tests use are
+  unchanged relative to it. `test_this_file_reads_no_clock_when_it_is_collected` fails if a
+  statement outside a function reads the clock again.
+
+**Verified**
+- A pytest plugin (not committed) made `datetime.now()` read 23:00 UTC the day before and
+  `date.today()` yesterday while the files were imported, and the real clock afterwards: a run
+  collected before midnight and run after it, every value computed at import consistent.
+  - On `main` (`2f20e71`): the same 5 tests fail, as in the real run. The plugin with the real
+    clock (a control): all pass.
+  - With the fix: 12 passed, crossed or not. The new guard finds line 31 in the old file.
+- ruff (check, format) and mypy (210 files): clean. Full suite on SQLite, 2026-12-14 05:42 to
+  06:28 UTC: 1732 passed, 37 skipped.
+
+**Files changed**
+- `tests/test_sales_coverage.py`, this log.
+
+**Open issues**
+- Eight other test files also read the clock at import: `test_batches.py` (`date.today()`),
+  `test_count_sessions.py`, `test_daily_sales.py`, `test_expiry_actions.py`,
+  `test_order_ingestion.py`, `test_recipe_backdating.py`, `test_sales_import.py` and
+  `test_waste.py`. All pass under the same simulated midnight (83 tests with this file), so
+  they are left as they are; the same fixture would cover them if one ever fails this way.
+
+**Decisions for the owner**
+- None: a test-only change, for review as its own pull request.
+
+**Next task**
+- FE-6 and FE-7's pull requests, on the owner's approval.
+
+---
+
 ## 2026-12-12 — The load driver's sign-in test no longer depends on the wall clock (T4.14)
 
 **Implemented**

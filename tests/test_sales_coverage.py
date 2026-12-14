@@ -2,6 +2,7 @@
 (manual, imported, POS), and how Standalone days stand: sales, confirmed no sales, closed or
 missing."""
 
+import ast
 import csv
 import io
 from datetime import UTC, date, datetime, timedelta
@@ -28,10 +29,32 @@ from app.transform.sales import SaleLine, origin_names
 from app.web.reports import TABLES, _Tables
 
 D = Decimal
-TODAY = datetime.now(UTC).date()  # the fixture location is in UTC with a midnight cutoff
 WEEK = DateRange("7d")
 THURSDAY = date(2026, 11, 26)
 NOT_SUNDAY = open_days_mask(("mon", "tue", "wed", "thu", "fri", "sat"))
+
+
+@pytest.fixture
+def today() -> date:
+    """Today at the fixture location (UTC, midnight cutoff), read when the test runs.
+
+    Not a module constant: one read when pytest collects the file goes stale when a run crosses
+    midnight UTC before reaching it, and the tests then compare two different days.
+    """
+    return datetime.now(UTC).date()
+
+
+def test_this_file_reads_no_clock_when_it_is_collected():
+    """A full run from 22:55 UTC reached this file after midnight and failed 5 tests (2026-12-14)."""
+    source = open(__file__, encoding="utf-8").read()
+    at_import = [
+        node.lineno
+        for statement in ast.parse(source).body
+        if not isinstance(statement, (ast.FunctionDef, ast.ClassDef))
+        for node in ast.walk(statement)
+        if isinstance(node, ast.Attribute) and node.attr in ("now", "today", "utcnow")
+    ]
+    assert at_import == []
 
 
 @pytest.fixture
@@ -58,7 +81,7 @@ def bar(db, tenant, location):
 
 
 @pytest.fixture
-def pier(db, tenant, bar):
+def pier(db, tenant, bar, today):
     """A second location whose sales come from a POS, one sale yesterday."""
     org, size = bar
     place = Location(tenant_id=tenant.id, name="Pier", timezone="UTC")
@@ -70,7 +93,7 @@ def pier(db, tenant, bar):
         location_id=place.id,
         kind="pos_adapter",
         provider="square",
-        active_from=TODAY - timedelta(days=30),
+        active_from=today - timedelta(days=30),
     )
     record_sale(
         db,
@@ -78,7 +101,7 @@ def pier(db, tenant, bar):
         pos,
         source_reference="order-1",
         lines=[SaleLine("uid-1", D(2), size.id)],
-        day=TODAY - timedelta(days=1),
+        day=today - timedelta(days=1),
     )
     db.commit()
     return place
@@ -132,9 +155,9 @@ def test_origins_read_in_a_fixed_order():
 # --- the reports ---------------------------------------------------------------------------------
 
 
-def test_the_report_names_each_origin_and_standalone_coverage(db, bar, location, pier):
+def test_the_report_names_each_origin_and_standalone_coverage(db, bar, location, pier, today):
     org, size = bar
-    _hand_days(db, org, location, size, TODAY - timedelta(days=5), TODAY - timedelta(days=3))
+    _hand_days(db, org, location, size, today - timedelta(days=5), today - timedelta(days=3))
     found = {c.location_id: c for c in sales_coverage_report(db, org, WEEK)}
     main = found[location.id]
     # Hand entry started five days ago: those five days are over, today has nothing yet.
@@ -144,13 +167,13 @@ def test_the_report_names_each_origin_and_standalone_coverage(db, bar, location,
     assert not found[pier.id].standalone  # a POS day is never "missing"
 
 
-def test_the_page_and_csv_show_origin_and_coverage(db, bar, location, pier):
+def test_the_page_and_csv_show_origin_and_coverage(db, bar, location, pier, today):
     from fastapi.testclient import TestClient
 
     from app.main import app
 
     org, size = bar
-    _hand_days(db, org, location, size, TODAY - timedelta(days=5), TODAY - timedelta(days=3))
+    _hand_days(db, org, location, size, today - timedelta(days=5), today - timedelta(days=3))
     with TestClient(app) as client:
         client.post("/login", data={"email": "owner@rosewood.test", "password": "a-good-password"})
         page = client.get("/app/reports", params={"range": "7d"}).text
@@ -171,15 +194,15 @@ def test_the_page_and_csv_show_origin_and_coverage(db, bar, location, pier):
     assert dict(zip(header, row, strict=True))["Sales from"] == "POS, Entered by hand"
 
 
-def test_the_weekly_summary_states_coverage(db, tenant, bar, location):
+def test_the_weekly_summary_states_coverage(db, tenant, bar, location, today):
     from fastapi.testclient import TestClient
 
     from app.main import app
 
     org, size = bar
-    start, end = week_bounds(TODAY)
+    start, end = week_bounds(today)
     _hand_days(db, org, location, size, start, start + timedelta(days=2))
-    report = weekly_report(db, org, today=TODAY)
+    report = weekly_report(db, org, today=today)
     assert report.sales_data == (SalesData("Main", "Entered by hand", 2, 7, D("28.6")),)
     html, text = render_pair(
         "email/weekly_report",
@@ -230,14 +253,14 @@ def test_closures_leave_the_denominator_and_confirmed_days_cover():
     assert (found.covered, found.expected, found.percent) == (2, 4, D("50.0"))
 
 
-def test_saving_nothing_sold_confirms_the_day(db, bar, location):
+def test_saving_nothing_sold_confirms_the_day(db, bar, location, today):
     from sqlalchemy import select
 
     from app.daily_sales import missing_days
     from app.models import LocationDay, SalesTransaction
 
     org, size = bar
-    day = TODAY - timedelta(days=2)
+    day = today - timedelta(days=2)
     assert save_day(db, org, location_id=location.id, day=day, quantities={size.id: D(0)}) is None
     db.commit()
     mark = db.scalars(select(LocationDay)).one()
@@ -259,7 +282,7 @@ def test_saving_nothing_sold_confirms_the_day(db, bar, location):
     assert (found.with_sales, found.no_sales) == (0, 1)
 
 
-def test_a_closed_day_is_kept_apart_and_changes_no_sales(db, bar, location, pier):
+def test_a_closed_day_is_kept_apart_and_changes_no_sales(db, bar, location, pier, today):
     from sqlalchemy import func, select
 
     from app.daily_sales import missing_days
@@ -268,7 +291,7 @@ def test_a_closed_day_is_kept_apart_and_changes_no_sales(db, bar, location, pier
     from app.transform.sales import SalesRuleError
 
     org, size = bar
-    sold_day, holiday = TODAY - timedelta(days=3), TODAY - timedelta(days=2)
+    sold_day, holiday = today - timedelta(days=3), today - timedelta(days=2)
     _hand_days(db, org, location, size, sold_day)
 
     def counts():
@@ -283,7 +306,7 @@ def test_a_closed_day_is_kept_apart_and_changes_no_sales(db, bar, location, pier
     with pytest.raises(DayRuleError, match="has sales recorded"):
         close_day(db, org, location.id, sold_day, "Holiday")
     with pytest.raises(DayRuleError, match="come from pos"):
-        close_day(db, org, pier.id, TODAY - timedelta(days=1), "Holiday")
+        close_day(db, org, pier.id, today - timedelta(days=1), "Holiday")
     close_day(db, org, location.id, holiday, "Thanksgiving")
     db.commit()
     with pytest.raises(SalesRuleError, match="marked closed"):
@@ -302,12 +325,12 @@ def test_a_closed_day_is_kept_apart_and_changes_no_sales(db, bar, location, pier
     assert actions[-2:] == ["location.day_closed", "location.day_reopened"]
 
 
-def test_the_daily_page_records_no_sales_and_closures(db, bar, location):
+def test_the_daily_page_records_no_sales_and_closures(db, bar, location, today):
     from fastapi.testclient import TestClient
 
     from app.main import app
 
-    no_sales, holiday = TODAY - timedelta(days=2), TODAY - timedelta(days=1)
+    no_sales, holiday = today - timedelta(days=2), today - timedelta(days=1)
     with TestClient(app) as client:
         client.post("/login", data={"email": "owner@rosewood.test", "password": "a-good-password"})
         saved = client.post(
