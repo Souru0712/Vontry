@@ -4,6 +4,12 @@ header.site, main.wrap, footer.site { position: relative; z-index: 1; }
 header.site .inner, main.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
 main.wrap { padding-top: 34px; padding-bottom: 76px; }
 .grid { display: grid; gap: 18px; }
+/* FE-6 wave B: the pricing page's two plans side by side (R-06: the class was used, never defined). */
+.grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+/* FE-6 wave B: a card whose foot (its action) sits at its bottom, so the feet of the cards in a
+   grid row are level. The rest goes in one block above it, so its margins collapse as before. */
+.l-card-column { display: flex; flex-direction: column; }
+.l-card-column > .l-foot { margin-top: auto; }
 .grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }

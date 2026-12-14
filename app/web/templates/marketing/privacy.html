@@ -1,11 +1,12 @@
 {% extends "layouts/marketing.html" %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Privacy Policy</h1>
-<p class="lede">Last updated {{ legal.updated }}.
-Draft &mdash; not in effect until it is published.</p>
+{% set lede %}Last updated {{ legal.updated }}.
+Draft &mdash; not in effect until it is published.{% endset %}
+{{ structure.page_header("Privacy Policy", lede) }}
 
 <div class="card small">
-  <h2 style="margin-top:0;">Who we are and what this policy covers</h2>
+  <h2 class="u-mt-0">Who we are and what this policy covers</h2>
   <p>Vontry is inventory software for food-service businesses in the United States, operated by
   {{ legal.company }} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). This policy covers personal information
   about:</p>
@@ -194,7 +195,7 @@ Draft &mdash; not in effect until it is published.</p>
   changed.</p>
 
   <h2>Contact</h2>
-  <p style="margin-bottom:0;">{{ legal.company }},
+  <p class="u-mb-0">{{ legal.company }},
   {{ legal.notice_address }}
   &middot; <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. For a
   security problem, write to the same address with &ldquo;Security&rdquo; in the subject.</p>

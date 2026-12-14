@@ -1,11 +1,12 @@
 {% extends "layouts/marketing.html" %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Support</h1>
-<p class="lede">Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
-with your business's name and what you were doing when something went wrong. A screenshot helps.</p>
+{% set lede %}Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
+with your business's name and what you were doing when something went wrong. A screenshot helps.{% endset %}
+{{ structure.page_header("Support", lede) }}
 
 <div class="card small">
-  <h2 style="margin-top:0;">Never send a password</h2>
+  <h2 class="u-mt-0">Never send a password</h2>
   <p>We never ask for your password, a two-step sign-in code or a card number, by email or any other
   way. If a message claiming to be from Vontry asks for one, do not answer it.</p>
 
@@ -30,7 +31,7 @@ with your business's name and what you were doing when something went wrong. A s
   will help you and work on a fix.</p>
 
   <h2>Security problems</h2>
-  <p style="margin-bottom:0;">Write to the same address with &ldquo;Security&rdquo; in the subject.
+  <p class="u-mb-0">Write to the same address with &ldquo;Security&rdquo; in the subject.
   See also the <a href="/privacy">privacy policy</a> and the
   <a href="/subprocessors">sub-processors</a>.</p>
 </div>

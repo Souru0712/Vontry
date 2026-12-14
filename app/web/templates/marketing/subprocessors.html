@@ -1,12 +1,13 @@
 {% extends "layouts/marketing.html" %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Sub-processors</h1>
-<p class="lede">The outside services that handle your business's data for Vontry, what each does
+{% set lede %}The outside services that handle your business's data for Vontry, what each does
 and when. We email the Owners of every business at least {{ legal.subprocessor_notice_days }} days
 before we add a service to this list. Last updated {{ legal.updated }}.
-Draft &mdash; not in effect until it is published.</p>
+Draft &mdash; not in effect until it is published.{% endset %}
+{{ structure.page_header("Sub-processors", lede) }}
 
-<div class="card small" style="overflow-x:auto;">
+<div class="card small u-scroll-x">
   <table>
     <thead>
       <tr>

@@ -13,8 +13,8 @@ from pathlib import Path
 TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
 
 # Counted 2026-12-09 at 346b997 (the FE-1 baseline): 507; 469 after FE-6 wave A (auth/ and
-# founder/, 38).
-MAX_STYLE_ATTRIBUTES = 469
+# founder/, 38); 449 after wave B (marketing/, 20).
+MAX_STYLE_ATTRIBUTES = 449
 MAX_STYLE_BLOCKS = 0  # FE-2 moved base.html's and app/scan.html's into app/web/static/css/
 MAX_COLOURS_IN_STYLE_ATTRIBUTES = 8
 MAX_FONT_FAMILIES_IN_STYLE_ATTRIBUTES = 1
@@ -44,7 +44,7 @@ def test_style_attributes_do_not_grow():
 
 
 # FE-6: the folders whose pages are on the components, wave by wave; none may take a style="" again.
-MIGRATED = ("auth", "founder")
+MIGRATED = ("auth", "founder", "marketing")
 
 
 def test_pages_moved_onto_the_components_keep_no_style_attributes():

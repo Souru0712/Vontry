@@ -41,6 +41,66 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-12 — FE-6 wave B: the marketing pages without inline styles (Track F)
+
+**Implemented**
+- `marketing/` (6 pages), 20 `style=""` out:
+  - pricing, privacy, terms, support and sub-processors take their heading and lede from
+    `structure.page_header`;
+  - pricing also uses `structure.card`, `actions.post_form`, `actions.button` and
+    `actions.link_button`;
+  - spacing moves to `u-` utilities (`u-mt-2` and `u-scroll-x` new) and colour to `.muted`.
+- `.grid.cols-2` is defined (R-06: the pricing page used it, and nothing defined it), so the two
+  plans stand side by side on a wide screen and stack on a phone, as the plan intended.
+- Each plan card is a column with its action at the bottom (`.l-card-column` and `.l-foot` in
+  `layout.css`), so the two plans' buttons are level side by side, as the owner asked at review.
+  The rest of the card sits in one block above the action, so its margins collapse as before.
+- The landing page's nine inline styles become `mk-end` and `mk-at-sync`, `-draw`, `-alert` and
+  `-anchor` in `surfaces/marketing.css`, with the same values. The landing page keeps its own
+  header, footer and stylesheet: the redesign replaces the page (step 6, C-90 B-3). Moving it onto
+  the marketing layout's header now would change its words ("Sign in", the section anchors) and
+  its look, only to be replaced. The other five pages keep the application's stylesheets for the
+  same reason.
+- Tests: `MAX_STYLE_ATTRIBUTES` goes from 469 to 449, and `MIGRATED` adds `marketing`.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- `/pricing` at 1280 px: the plans sit in two columns (R-06's fix, planned), so the page is about
+  250 px shorter. Their buttons are level: Standalone's, under the shorter list, sits at the
+  bottom of its card, beside Complete's.
+- `/pricing`:
+  - the line under each plan's button is 8 px below it (was 6);
+  - the lists are indented 20 px (was 18).
+- The landing, privacy, terms, support and sub-processors pages are pixel-identical at both widths.
+
+**Verified**
+- Parity against wave A's commit, both captured 2026-12-12 14:07-14:11 UTC: 381 files and 133
+  differences:
+  - 109 pages differ only in stylesheet versions;
+  - 18 captures of the six marketing pages have the markup changes above;
+  - 6 screenshots changed, all of `/pricing`.
+- The buttons levelled (wave B before it, captured 21:33 UTC, against `e5e99c3`, 22:53-22:55
+  UTC): 127 differences, 121 of them stylesheet versions, the three `/pricing` captures' markup,
+  and three desktop screenshots in which only Standalone's action moved, 20 px down. Measured:
+  both buttons' tops at 370 px signed out and 444 px as an Owner (were 350 and 424 on
+  Standalone's side); the cards' and the page's heights are unchanged, and the phone screenshots
+  are identical. Against wave A it is still 133 differences, as above.
+- axe on every visitor and founder capture at both widths: the one finding already on `main`
+  (`/subprocessors` at 375 px, FE-4's entry) and nothing new.
+- `tests/test_style_rules.py`, `test_components.py`, `test_layout_contracts.py`,
+  `test_legal_pages.py` (copy unmodified), `test_security_headers.py`, `test_sessions.py`,
+  `test_brand.py` and `test_asset_url.py` pass (147 tests). With the buttons levelled,
+  `test_style_rules.py`, `test_layout_contracts.py`, `test_components.py` and every test that
+  names `/pricing` (billing, brand, entitlements, legal pages, lifecycle, permissions, plans,
+  security headers, web) pass (252 tests), and axe on every page in Chromium passes.
+
+**Decisions for the owner**
+- Wave B's visible differences under D-5 (C-81): approved by the owner on 2026-12-12 ("Wave B
+  approved"), after review of each before and after image and with the plan buttons levelled at
+  the owner's request. The landing page's own header and footer are kept until redesign step 6
+  (above), not moved in wave B as the plan's table says.
+
+---
+
 ## 2026-12-12 — FE-6 wave A: the sign-in and founder pages on the components (Track F)
 
 **Implemented**

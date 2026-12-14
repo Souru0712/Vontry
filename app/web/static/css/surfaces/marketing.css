@@ -212,6 +212,12 @@ ul{margin:0;padding:0;list-style:none}
   text-transform:uppercase;margin-bottom:.65rem;white-space:nowrap}
 .mk .cap{width:.6rem;height:.6rem;border-radius:50%;background:var(--accent);margin-bottom:1.1rem}
 .mk .stem{width:1px;background:var(--ink);opacity:.28}
+/* FE-6 wave B: the loop's four marks and the stock table's last heading, out of style="". */
+.mk-at-sync{left:9%} .mk-at-sync .stem{height:6.5rem}
+.mk-at-draw{left:36%} .mk-at-draw .stem{height:10.5rem}
+.mk-at-alert{left:63%} .mk-at-alert .stem{height:8rem}
+.mk-at-anchor{left:90%} .mk-at-anchor .stem{height:12.5rem}
+.mk-end{text-align:right}
 .mk .c{position:absolute;top:calc(100% + 1.4rem);width:17rem;text-align:center;font-size:.9rem;
   line-height:1.5;color:var(--muted)}
 .loop-low{display:flex;flex-direction:column;align-items:center;text-align:center}
