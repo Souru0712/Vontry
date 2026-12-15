@@ -4,6 +4,10 @@ Date 2026-12-11. **Approved 2026-12-11** with all eight recommended decisions (C
 [§9](#9-decisions-for-the-owner)). No template, style, route, test or configuration was
 changed to write it.
 
+**Amended 2026-12-15 (C-94):** B-1's colour is reopened. Three cool directions are compared on
+Vontry screens before one is chosen (PD-88); the typefaces and the mark's form stay
+([§3](#3-brand-direction-proposed)).
+
 Why it exists: the owner decided that the redesign comes before the first customer and the
 production environment comes last (C-89). The [frontend architecture plan](FRONTEND_ARCHITECTURE_PLAN.md)
 (Track F, C-80, C-81) builds the structure: layouts, components and tokens. It leaves out the
@@ -164,6 +168,13 @@ Behind these, per the decisions and ADRs:
 
 ## 3. Brand direction (Proposed)
 
+> **Amended by C-94 (2026-12-15).** The palette is reopened. Vermilion is no longer the brand
+> colour or the primary action. Claude Design compares three cool directions (deep slate blue,
+> muted olive, desaturated steel blue) on Vontry screens, and the owner chooses one (PD-88).
+> Amber stays for warnings and crimson for critical errors. The typefaces, the mark's form and the
+> conventions below that are not colour stand. Below, read "vermilion" as the chosen direction's
+> action colour, and "forest" and "amber" as the success and warning roles.
+
 - **Keep the locked system** (B-1): the palette, the three typefaces, the mark and the
   precision-instrument theme. The app and the landing page already share it, and FE-3 puts it in
   one tokens file. A new brand would need brand work before any screen could change.
@@ -309,7 +320,7 @@ it is a visual change or product scope that needs its own decision.
 | 9 | Pending orders summarised, with "view full details" | The deliveries list and each delivery's page | Pending rows link to the full delivery or invoice | Visual |
 | 10 | A vendors tab: each vendor's invoices latest first, three shown and "load more" | The supplier page lists its deliveries (`supplier.html:96-102`) | The Suppliers tab: three per supplier, and a link to the supplier page for the rest. That needs no new data endpoint [OBS] | Visual |
 | 11 | Check the delivery against what was expected; by hand or by photo | Invoiced, Arrived and Kept per line (`receiving_review.html:128`; C-71, C-72, RCV-FR-05); photo or by hand (RCV-FR-01, RCV-FR-03) | Keep the three quantities. "Ordered" appears only once purchase orders exist (PRODUCT_GLOSSARY: ordered, invoiced, arrived, accepted) | Visual; "Ordered" R1.1 |
-| 12 | Rows turn green when they match, red when they do not | Each line's problem is shown and listed (`receiving_review.html:94`, `:188`) | Row state in colour **and** words: "Matches" in forest; "Short 2" or "Over 1" in vermilion (UX-06) | Visual |
+| 12 | Rows turn green when they match, red when they do not | Each line's problem is shown and listed (`receiving_review.html:94`, `:188`) | Row state in colour **and** words: "Matches" in forest; "Short 2" or "Over 1" in amber (UX-06; C-94, was vermilion) | Visual |
 | 13 | Undercounts edited on the form; extras sent back | Arrived and Kept per line; what is not kept is refused and recorded as a discrepancy (RCV-FR-07). A return after posting is RCV-FR-15, in R1.1 | Copy explains Kept as what goes on the shelf | Visual and copy |
 | 14 | A loading state while the pages are read | The review page says the invoice is being read and refreshes itself (`receiving_review.html:36-37`) | A clearer progress state; behaviour unchanged | Visual |
 | 15 | A "No match found" section where lines can quickly become new items | An unmatched line needs a choice, including a new item (RCV-FR-04; `receiving_review.html:155`; C-72) | Unmatched lines grouped first, in their own section | Visual (regrouping existing lines) |
@@ -354,7 +365,7 @@ it is a visual change or product scope that needs its own decision.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done |
+| B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done. **Approved (C-90); colour reopened 2026-12-15 by C-94 (PD-88)** |
 | B-2 | The hero and dates frames: real photographs (shot on a phone against a dark wall, at the comps' crop and grade) or the CSS-composed versions | Composed now; photographs swapped in whenever they exist, since nothing else waits on them |
 | B-3 | The v3 comps replace the live landing page, with the copy rewritten against today's product ([§2.2](#22-the-v3-comps-copy-is-out-of-date-code-doc)) | Yes: the layout stands, and the copy must change anyway |
 | B-4 | Navigation by role: groups as in [§4.3](#43-application-navigation-by-role-b-4), a bottom bar on phones (Today, Receive, Count, Waste, More), grouped navigation on desktops | Yes: same routes and checks; the 15 to 20 links stop being one strip |

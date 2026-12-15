@@ -87,3 +87,4 @@ APP_BASE_URL=http://localhost:8000 .venv/Scripts/python.exe -m pytest -q -p no:c
 | Date | Audit | Outcome |
 |---|---|---|
 | 2026-12-09 | [UI_REDESIGN_REPOSITORY_AUDIT](UI_REDESIGN_REPOSITORY_AUDIT.md): the repository before the UI redesign (read-only; structure, stack, frontend, backend, styling, integrations, risks) | The frontend stays server-rendered and is restructured inside the app (C-80); plan and decisions in [FRONTEND_ARCHITECTURE_PLAN](../roadmap/FRONTEND_ARCHITECTURE_PLAN.md) (C-81), built as Track F |
+| 2026-12-15 | [WORKFLOW_UX_AUDIT](WORKFLOW_UX_AUDIT.md): ten workflows read against every page as each person sees it at `c155e96`, desktop and phone (read-only) | 132 findings (32 High) in ten recurring patterns, feeding [DESIGN_HANDOFF](../roadmap/DESIGN_HANDOFF.md); six defects and eleven product-scope ideas listed apart, none acted on |

@@ -5,6 +5,62 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — Redesign Phases 4 and 5: the workflow UX audit and the design handoff
+
+**Implemented** (documents only; no template, stylesheet, route or test changed)
+- `docs/audit/WORKFLOW_UX_AUDIT.md`: ten workflows (onboarding, floor, receiving, inventory,
+  waste and adjustments, expiration, reordering, reconciliation, the dashboard, marketing and
+  settings). Each has its objective, the path today, findings with evidence and severity,
+  recommendations and what to keep. 132 findings, 32 High, in ten recurring patterns (§1.2).
+  Six defects (§1.3) and eleven product-scope ideas (§1.4) are listed apart; none was acted on.
+- `docs/roadmap/DESIGN_HANDOFF.md`: three rules, product identity, design foundations (the
+  locked system, the tokens as built, measured contrast, refinements F1–F6, PD-87), workflows,
+  findings, technical constraints, scope and order (B-8), deliverables, acceptance, and the
+  instructions and stop points for Claude Design.
+- The owner's colour decision (2026-12-15): PD-87 decided as C-94. B-1's colour is reopened:
+  no warm orange or red, and vermilion is not the primary action. Amber is kept for warnings and
+  crimson for critical errors; the typefaces and the mark's form are kept. Three cool directions
+  are compared on Vontry screens first. The choice is the new open PD-88.
+- `REDESIGN_BRIEF.md` amended: the header, §3, §7 row 12 (amber for differing rows) and §9 B-1.
+  The handoff's Phase 6 is split: 6a, three directions; 6b, the design system.
+- Index rows in `docs/roadmap/README.md` (19) and `docs/audit/README.md` §8.
+
+**Verified**
+- Every page captured at `c155e96` (PR #84's head) with the parity harness, real fonts, for
+  anonymous, Owner, Employee and founder at 1280 and 375 px: 127 pages
+  (`var/design/handoff/parity/`, not in Git). The capture used a scratch copy whose font
+  blocking was turned off; the repository's harness is unchanged.
+- High findings re-checked against the code or a capture: REC-02, REC-03, RCV-01, INV-01,
+  FLR-01, WST-06, EXP-04, MKT-01, SET-01, SET-04, SET-05, SET-06, ONB-03, DSH-01. RCV-02's blank
+  table on the Employee phone is unconfirmed (D-6).
+- Contrast ratios in the handoff §2.3 computed from `tokens/brand.css` (WCAG 2.x formula).
+- `python scripts/check_docs.py`: clean.
+
+**Files changed**
+- `docs/audit/WORKFLOW_UX_AUDIT.md`, `docs/roadmap/DESIGN_HANDOFF.md` (new).
+- `docs/product/PRODUCT_DECISIONS.md` (C-94, PD-87 closed, PD-88), `docs/roadmap/REDESIGN_BRIEF.md`,
+  `docs/roadmap/README.md`, `docs/audit/README.md`, this log.
+
+**Open issues**
+- Defects found by the audit (§1.3), each a small fix of its own:
+  - D-1: Expiring's "today" is UTC (`app/web/dashboard.py:271`).
+  - D-2: exception fix links.
+  - D-3: three destructive actions without confirmation.
+  - D-4: the landing page's write-back claims.
+  - D-5: a typed "30 days".
+  - D-6: to verify on a phone.
+- Design waits for PR #84 to merge (C-92). Screens wait for PD-88.
+
+**Decisions for the owner**
+- PD-88 (open): which of the three colour directions becomes Vontry's, chosen once Claude Design
+  has rendered them.
+
+**Next task**
+- PR #84's review and merge. Then Phase 6a (three colour directions) with Claude Design, per
+  the handoff §7.
+
+---
+
 ## 2026-12-14 — The sales coverage tests read today when they run, not when they are collected
 
 **Implemented**
