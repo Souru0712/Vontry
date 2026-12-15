@@ -5,6 +5,63 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — Redesign handoff completed: screen sheets, RD tasks, scoring and the return path
+
+**Implemented** (documents only; no template, stylesheet, route or test changed)
+- `docs/roadmap/DESIGN_SCREEN_SPECS.md` (new): one sheet per screen the redesign designs, by
+  step (B-8): about 60 sheets from sign-up to the founder console. Each gives the route and
+  template, who may open it (by permission key and role), its job, its one primary action, the
+  other actions it keeps, the data it shows, every state the template renders, what is hidden
+  without costs, its audit findings (High marked), what to keep and what it must not change. A
+  shared frame (§0.3) covers the banners, the read-only business, the location picker and the
+  widths once.
+- `DESIGN_HANDOFF.md`:
+  - the intro, the flow and §7.3 updated now that PR #84 is merged;
+  - §6.1 gives each phase and step its ID and its screen sheets;
+  - §6.4 asks Phase 7 to follow the sheets;
+  - §6.6 (new): the scoring sheet for PD-88: 1 to 5 on four criteria, with evidence and notes.
+    The scores support the choice and do not make it; an AA failure is fixed before a direction
+    can be chosen;
+  - §7.1 and §7.2: the screen sheets and the annotated notes uploaded, and the prompt extended;
+  - §7.4 (new): what comes back and where (`var/design/redesign/<ID>/round-<n>/`), file names
+    after the sheets, `NOTES.md`, and the feasibility review's `REVIEW.md`;
+  - §7.5 (new): how `vision.md` is annotated, and what it marks as not designed.
+- Track R in `DEVELOPMENT_TASK_BREAKDOWN.md`: RD-6a (Ready), RD-6b and RD-1 to RD-7, in the
+  index and in a section of their own; Track R in `MASTER_DEVELOPMENT_ROADMAP.md`; the brief's
+  §8 records the names; row 20 in `docs/roadmap/README.md`.
+- The owner's decision recorded as C-95: the task IDs, the sheets as a record of behaviour (never
+  a redesign of product functionality), the scoring, the return path and the annotated notes.
+- Outside Git: `var/design/handoff/upload/` rebuilt (the screen sheets added, `vision.md`
+  replaced by `vision-annotated.md`, the README's "wait for PR #84" removed).
+
+**Verified**
+- Routes, templates, permission keys and actions read from `app/web/*.py` by a script (222 routes)
+  and each template's headings, columns, forms, buttons, permission checks and conditions by
+  another; role presets from `app/access/permissions.py`. Each audit finding placed on the sheet
+  of the template its evidence cites.
+- `python scripts/check_docs.py`: clean. `tests/test_docs_contract.py`: passed.
+
+**Files changed**
+- `docs/roadmap/DESIGN_SCREEN_SPECS.md` (new), `docs/roadmap/DESIGN_HANDOFF.md`,
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`,
+  `docs/roadmap/REDESIGN_BRIEF.md`, `docs/roadmap/README.md`, `docs/product/PRODUCT_DECISIONS.md`
+  (C-95), this log.
+
+**Open issues**
+- B-4 does not place Scan in a navigation group; the step 1 design proposes where (sheet 1.1).
+- The sign-in pages (log in, two-step code, passwords, invitations) are not named in B-8; the
+  sheets put them in step 2 for the owner to confirm (sheet 2.4).
+- Approved design rounds live under `var/`, outside Git: the owner keeps them in their own
+  backups (handoff §7.4).
+
+**Decisions for the owner**
+- PD-88 (open): the colour direction, chosen with the §6.6 scoring sheet.
+
+**Next task**
+- RD-6a: upload `var/design/handoff/upload/` to Claude Design and paste handoff §7.2.
+
+---
+
 ## 2026-12-15 — Redesign Phases 4 and 5: the workflow UX audit and the design handoff
 
 **Implemented** (documents only; no template, stylesheet, route or test changed)

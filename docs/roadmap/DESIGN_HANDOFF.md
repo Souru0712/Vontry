@@ -10,18 +10,25 @@ changes. This handoff gives a designer what they need to design it without guess
 - the workflows, and what is wrong with them today
   ([WORKFLOW_UX_AUDIT](../audit/WORKFLOW_UX_AUDIT.md));
 - the technical limits;
-- the order in which screens are designed.
+- the order in which screens are designed;
+- what each screen does today, one sheet per screen
+  ([DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md)).
 
-**When it is used.** Design starts once PR #84 (FE-6 waves C–F and FE-7) is reviewed and merged,
-so redesign step 1 is next (C-92). Until then nothing here is designed or built.
+**When it is used.** PR #84 (FE-6 waves C–F and FE-7) merged on 2026-12-15, so the design work
+starts with Phase 6a (RD-6a) once this handoff is merged (C-92). Nothing is built before the
+owner approves a step's design.
 
-**How it flows.**
-1. Phase 6a: three colour directions are designed on Vontry screens (C-94).
+**How it flows.** Each phase and step has a task ID (C-95; the index in
+[DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md)).
+1. **RD-6a:** three colour directions are designed on Vontry screens (C-94) and scored (§6.6).
 2. The owner chooses one (PD-88).
-3. Phase 6b: the design system is designed in that direction, and the owner approves it.
-4. Phase 7: screens are designed, step by step in the order of §6.1.
+3. **RD-6b:** the design system is designed in that direction, and the owner approves it.
+4. **RD-1 to RD-7:** screens are designed, step by step in the order of §6.1, each from its
+   screen sheets.
 5. The owner approves each step's screens and copy.
-6. Claude Code checks feasibility and builds that step as one pull request (brief §8).
+6. Claude Code checks feasibility (§7.4) and builds that step as one pull request (brief §8).
+
+RD-6a and RD-6b are Phase 6, design only. RD-6 is step 6, the marketing pages.
 
 Approved specifications are the source of truth for the build. A design that cannot be built as
 specified comes back as a proposal, never as a silent change.
@@ -344,20 +351,21 @@ with its evidence. The design system should solve its ten recurring patterns onc
 
 ### 6.1 Order (B-8)
 
-| Step | Designed in Phase 7 | Built after |
-|---|---|---|
-| **Phase 6a: colour directions** | Three directions on Vontry screens (§2.5), compared; the owner chooses (PD-88) | — (design only) |
-| **Phase 6b: design system** | Principles; colour roles in the chosen direction; type scale; spacing, radius, elevation and density; the component set (§6.3) with every state | FE-7 merged |
-| 1 Foundation | The application shell: grouped navigation (desktop), the phone bar and More, the page header, notices and banners, the four layouts | Phase 6 approved |
-| 2 First run | Sign-up, the checkout hand-off, the onboarding checklist and its steps, the opening count, quick add, item import | Step 1 |
-| 3 Floor | Today, counts and a count session, waste, production, expiring and a batch, usage, daily sales, scan | Step 1 |
-| 4 Receiving | The receiving area (Pending, Receive, Suppliers; B-5), the invoice review, a delivery, a supplier | Step 1 |
-| 5 Owner | Dashboard, exceptions, reorder, reports, valuation, promotions, items and recipes | Step 1 |
-| 6 Marketing | The v3 landing with its copy rewritten (B-3), pricing, and the legal and support pages' layout | Step 1 |
-| 7 Settings and founder | The Settings hub and its pages; the founder console last (it may follow the first customer) | Step 1 |
+| ID | Step | Designed | Screen sheets | Built after |
+|---|---|---|---|---|
+| RD-6a | **Phase 6a: colour directions** | Three directions on Vontry screens (§2.5), scored (§6.6); the owner chooses (PD-88) | 5.1 and 5.9, for the dashboard and the inventory table | — (design only) |
+| RD-6b | **Phase 6b: design system** | Principles; colour roles in the chosen direction; type scale; spacing, radius, elevation and density; the component set (§6.3) with every state | §0.3 (the frame every screen shares) | — (design only; after PD-88) |
+| RD-1 | 1 Foundation | The application shell: grouped navigation (desktop), the phone bar and More, the page header, notices and banners, the four layouts | §1 | RD-6b approved |
+| RD-2 | 2 First run | Sign-up, the checkout hand-off, the onboarding checklist and its steps, the opening count, quick add, item import | §2 | RD-1 |
+| RD-3 | 3 Floor | Today, counts and a count session, waste, production, expiring and a batch, usage, daily sales, scan | §3 | RD-1 |
+| RD-4 | 4 Receiving | The receiving area (Pending, Receive, Suppliers; B-5), the invoice review, a delivery, a supplier | §4 | RD-1 |
+| RD-5 | 5 Owner | Dashboard, exceptions, reorder, reports, valuation, promotions, items and recipes | §5 | RD-1 |
+| RD-6 | 6 Marketing | The v3 landing with its copy rewritten (B-3), pricing, and the legal and support pages' layout | §6 | RD-1 |
+| RD-7 | 7 Settings and founder | The Settings hub and its pages; the founder console last (it may follow the first customer) | §7 | RD-1 |
 
-Steps 2–6 depend only on step 1 and may be designed in any order. The first customer is onboarded
-once steps 1–6 are merged (C-89).
+"Screen sheets" are sections of [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md). Steps 2–6 depend
+only on step 1 and may be designed in any order. The first customer is onboarded once steps 1–6
+are merged (C-89).
 
 ### 6.2 Boundaries
 
@@ -419,10 +427,11 @@ Each one is shown in every state that applies:
    - the brand and logo treatment;
    - the palette (brand, neutrals, surfaces, semantic);
    - the dashboard and the inventory table at 1280 and 375 px, built from today's content
-     (`4-screens-today/`);
+     (`4-screens-today/`) and their screen sheets (5.1, 5.9);
    - buttons, form fields and status pills in their states.
 2. A contrast table per direction (every text and control pair).
-3. A one-page comparison against the four criteria, with a recommendation.
+3. The scoring sheet of §6.6 filled in for each direction, with its evidence, and a
+   recommendation.
 
 Then stop: the owner chooses (PD-88).
 
@@ -441,6 +450,9 @@ Then stop: the owner chooses (PD-88).
    and focus).
 
 **Phase 7, per step:**
+- each screen from its sheet in [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md): its job, its one
+  primary action, every other action it lists and every state it names. Anything the sheet does
+  not allow comes back as a proposal;
 - each screen at 375 and 1280 px, populated and in its other states;
 - every screen with money shown with and without `inventory.view_costs`;
 - the copy, marked where it changes;
@@ -466,6 +478,48 @@ Then stop: the owner chooses (PD-88).
 - the docs checker clean;
 - an execution-log entry.
 
+### 6.6 Scoring the directions (PD-88)
+
+Each direction is scored on its own, from its rendered pages, before the three are compared. The
+scores support the owner's choice; they do not make it (C-95). The highest total does not win by
+itself.
+
+**Scale.**
+
+| Score | Means |
+|---|---|
+| 5 | Strong: meets the criterion with margin on every screen shown |
+| 4 | Good: meets it; a minor weakness is named |
+| 3 | Adequate: meets it; the design system would have to work around a weakness |
+| 2 | Weak: fails it on at least one screen or pair; fixable within the direction |
+| 1 | Fails: cannot meet it without becoming another direction |
+
+**Criteria and their evidence** (C-94):
+
+| Criterion | The question | Evidence |
+|---|---|---|
+| Brand distinctiveness | Is Vontry recognisable without its name, apart from Toast's warm orange and from generic SaaS blue? | The brand and logo treatment; the direction beside the other two; for the blues, how far slate and steel differ |
+| Usability | Do signals read at a glance on a 375 px phone in a bright kitchen? Is the one primary action obvious? Does the brand stay apart from success, warning, danger, links and focus? | The dashboard and the inventory table at 375 px; the status pills; a differing receiving row ("Short 2") |
+| Accessibility | Do text, controls, focus and semantic states pass, with margin? | The contrast table: 4.5:1 text, 3:1 control boundaries and focus (F2, F3); the thinnest pass named; nothing told by colour alone |
+| Flexibility | Does it hold across marketing, the dense application, a printed label and a later dark mode? | A marketing frame beside an application screen; the production label in greyscale; the role names it needed |
+
+**The sheet**, one per direction:
+
+| Criterion | Score (1–5) | Evidence (screen, pair or frame) | Notes |
+|---|---|---|---|
+| Brand distinctiveness | | | |
+| Usability | | | |
+| Accessibility | | | |
+| Flexibility | | | |
+
+**How it is used.**
+- Claude Design fills a sheet for each direction (§6.4). The owner scores again on the rendered
+  pages. Both sets are kept.
+- A direction that fails WCAG AA (accessibility 1 or 2) is fixed within the direction before it
+  can be chosen (UX-01). Contrast is not traded for distinctiveness.
+- The owner's choice, the scores and the reasons are recorded in the decision that closes PD-88
+  and in RD-6a's execution-log entry.
+
 ---
 
 ## 7. Handing it to Claude Design
@@ -475,24 +529,27 @@ Then stop: the owner chooses (PD-88).
 | # | File | Why |
 |---|---|---|
 | 1 | `docs/roadmap/DESIGN_HANDOFF.md` (this) | The brief for the design |
-| 2 | `docs/audit/WORKFLOW_UX_AUDIT.md` | What is wrong today, with evidence |
-| 3 | `docs/roadmap/REDESIGN_BRIEF.md` | The approved scope and decisions |
-| 4 | `app/web/static/css/tokens/brand.css`, `tokens/semantic.css`, `components.css`, `surfaces/app.css` | The system as built |
-| 5 | `app/web/templates/components/` (five files) | The macros a design maps to |
-| 6 | `docs/product/PRODUCT_GLOSSARY.md` | The words |
-| 7 | `var/design/comps/v3/` (`SPEC.md` and `png/`) | The marketing art direction |
-| 8 | `var/design/colour/colour-directions.html` | Rules F1–F6 on today's palette and an earlier comparison: reference for the framework only, not one of the three directions |
-| 9 | `vision.md` (the owner's notes) | The owner's intent, read with brief §7 |
-| 10 | `var/design/handoff/screens/` (76 screenshots, 38 pages × desktop and phone, named by workflow) | How it looks today, and the content for the directions' dashboard and inventory table; the full capture of 127 pages is in `var/design/handoff/parity/` |
+| 2 | `docs/roadmap/DESIGN_SCREEN_SPECS.md` | What each screen does and must not change, one sheet per screen |
+| 3 | `docs/audit/WORKFLOW_UX_AUDIT.md` | What is wrong today, with evidence |
+| 4 | `docs/roadmap/REDESIGN_BRIEF.md` | The approved scope and decisions |
+| 5 | `app/web/static/css/tokens/brand.css`, `tokens/semantic.css`, `components.css`, `surfaces/app.css` | The system as built |
+| 6 | `app/web/templates/components/` (five files) | The macros a design maps to |
+| 7 | `docs/product/PRODUCT_GLOSSARY.md` | The words |
+| 8 | `var/design/comps/v3/` (`SPEC.md` and `png/`) | The marketing art direction |
+| 9 | `var/design/colour/colour-directions.html` | Rules F1–F6 on today's palette and an earlier comparison: reference for the framework only, not one of the three directions |
+| 10 | `vision-annotated.md` (the owner's notes, annotated, §7.5) | The owner's intent, each part marked as designed now or not |
+| 11 | `var/design/handoff/screens/` (76 screenshots, 38 pages × desktop and phone, named by workflow) | How it looks today, and the content for the directions' dashboard and inventory table; the full capture of 127 pages is in `var/design/handoff/parity/` |
 
-Items 7–10 are not in Git (`var/` is ignored; `vision.md` is kept outside it).
+Items 8–11 are not in Git (`var/` is ignored; `vision.md` and its annotated copy are kept
+outside it). The upload folder `var/design/handoff/upload/` holds all of them, rebuilt from the
+sources when one changes.
 
 ### 7.2 Instructions to give it
 
 ```text
 You are designing the visual redesign of Vontry, an inventory and operations web app for
-independent cafés, juice bars and small kitchens. Read DESIGN_HANDOFF.md first, then the audit
-and the brief. Three rules govern everything:
+independent cafés, juice bars and small kitchens. Read DESIGN_HANDOFF.md first, then
+DESIGN_SCREEN_SPECS.md, the audit and the brief. Three rules govern everything:
 
 1. The identity keeps its typefaces (Inter Tight, Inter, IBM Plex Mono) and the mark's form (a
    square and a dot beside "Vontry"). Its colour is being chosen: the warm orange/red direction
@@ -508,21 +565,104 @@ The build is server-rendered HTML and plain CSS with no framework and almost no 
 deliver HTML and CSS that uses the token role names in semantic.css, works without JavaScript,
 and maps each element to an existing macro or a new component you specify.
 
+Each screen has a sheet in DESIGN_SCREEN_SPECS.md: its job, its one primary action, the other
+actions it keeps, the data it shows, every state, what is hidden without costs, the audit
+findings to solve and what must not change. Design every state a sheet names. vision-annotated.md
+is the owner's own notes; design only the parts marked [Redesign] or [Exists].
+
 Start with Phase 6a only (§2.5, §6.4): three complete colour directions (deep slate blue, muted
-olive, desaturated steel blue), each applied to the dashboard, the inventory table, buttons,
-forms and status indicators, with amber for warnings and crimson for critical errors, a contrast
-table each, and a comparison on distinctiveness, usability, accessibility and long-term
-flexibility. Make the two blues clearly different. Stop when they are done and wait for the
-owner's choice. Where the audit and a decision disagree, the decision wins; where you think a
-decision is wrong, say so as a proposal instead of designing around it.
+olive, desaturated steel blue), each applied to the dashboard and the inventory table (sheets 5.1
+and 5.9), buttons, forms and status indicators, with amber for warnings and crimson for critical
+errors, a contrast table each, and the scoring sheet of §6.6 filled in for each direction with
+its evidence. Make the two blues clearly different. Name your files as §7.4 says and list every
+proposal in NOTES.md. Stop when they are done and wait for the owner's choice. Where the audit
+and a decision disagree, the decision wins; where you think a decision is wrong, say so as a
+proposal instead of designing around it.
 ```
 
 ### 7.3 Stop points
 
 1. **Before Phase 6a:** PR #84 is merged (the owner's condition: no visual design until then).
-2. **After Phase 6a:** the owner chooses a direction (PD-88), with each direction's scores
-   recorded.
-3. **After Phase 6b:** the owner approves the design system. Claude Code checks it against §5 and
-   says what cannot be built as specified.
-4. **After each step's screens:** the owner approves the screens and the copy. Claude Code plans
-   and builds that step as one pull request.
+   *Met 2026-12-15.*
+2. **After Phase 6a (RD-6a):** the owner chooses a direction (PD-88), with each direction's
+   scores recorded (§6.6).
+3. **After Phase 6b (RD-6b):** the owner approves the design system. Claude Code reviews it
+   against §5 (§7.4) and says what cannot be built as specified.
+4. **After each step's screens (RD-1 to RD-7):** the owner approves the screens and the copy.
+   Claude Code reviews them against their sheets and §5 (§7.4), then plans and builds that step
+   as one pull request.
+
+### 7.4 What comes back, and where
+
+**Where.** Each delivery from Claude Design is a round, kept under `var/design/redesign/` (not
+in Git, like the rest of `var/design/`):
+
+```text
+var/design/redesign/
+  RD-6a/round-1/     the three directions
+  RD-6a/round-2/     a revision, if one is asked for
+  RD-6a/approved/    a copy of the round the owner chose from
+  RD-6b/round-1/     the design system
+  RD-1/round-1/      step 1's screens, and so on to RD-7
+```
+
+**Names.**
+
+| What | File |
+|---|---|
+| A direction (RD-6a) | `direction-slate.html`, `direction-olive.html`, `direction-steel.html` |
+| Its contrast table | `contrast-slate.md`, `contrast-olive.md`, `contrast-steel.md` |
+| The scores (§6.6) | `scoring.md` |
+| The design system (RD-6b) | `design-system.md`; the proposed `brand.css` and `semantic.css`; `components/<component>.html` |
+| A screen (RD-1 to RD-7) | `<sheet>-<name>.html`, after its sheet: `4.4-invoice-review.html` |
+| Its screenshots | `<sheet>-<name>.<375 or 1280>.png`; a state adds `--<state>` (`4.4-invoice-review--reading.375.png`); the version without costs adds `--no-costs` |
+| Notes | `NOTES.md` in every round: what is delivered, what changed since the last round, open questions, and every proposal (anything that departs from a sheet, a decision or §5) |
+
+**Feasibility review.** After RD-6b and after each step's screens, Claude Code reads the round
+against §5 and the screen sheets and writes `REVIEW.md` in the round's folder:
+
+| Item | Verdict | Why | What changes |
+|---|---|---|---|
+| A component, or a screen by its sheet | Buildable as designed · Buildable with a named change · Needs a decision | The §5 constraint, sheet field or decision it meets or breaks | The change, or the PD-nn opened |
+
+- A named change goes back to Claude Design or the owner before the build. Nothing is changed
+  silently.
+- "Needs a decision" opens a PD-nn in PRODUCT_DECISIONS §3 before the step is built.
+- The review's totals and each PD-nn opened go into the step's execution-log entry.
+
+**Approval.** The owner's approval is recorded in the step's execution-log entry with the round
+it approved, and that round is copied to `approved/`. `var/` is not in Git: the approved folders
+belong in the owner's own backups.
+
+### 7.5 Reading the owner's notes (`vision.md`)
+
+`vision.md` is the owner's thinking, kept outside Git. Uploaded as it is, its purchase-order ideas
+would read as scope. The upload carries an annotated copy instead
+(`3-references/vision-annotated.md`), which marks each part with its row in brief §7 and a tag:
+
+| Tag | Meaning |
+|---|---|
+| **[Redesign]** | Designed in this redesign, in the step named |
+| **[Exists]** | Already in R1; the redesign restyles it |
+| **[R1.1]** | Product scope for R1.1 (C-29, B-6); not designed |
+| **[Not planned]** | In no release; it would need its own decision |
+
+**Not designed:**
+- the vendor-website import (row 3, not planned);
+- "Add order", its log, and Cancel, Modify and Complete (rows 4 and 5, R1.1, WF-06);
+- "Paid" (row 5, not planned);
+- one order across several vendors (row 6, settled by WF-06);
+- the "Ordered" column (row 11, R1.1);
+- invoices whose changed wording no longer matches (row 16, matching behaviour);
+- a business-wide ledger with each person's role (row 17, a separate task; the role at the time
+  is not stored);
+- orders replacing the invoice photo and the scanner (WF-06's to settle; both stay).
+
+**Designed:**
+- in step 4 (RD-4): the Pending summary and its arc, the Suppliers tab, rows that match or differ
+  in colour and words, Invoiced, Arrived and Kept, the reading state, "No match found" first,
+  and posting that updates stock at once (rows 1, 2, 8–15);
+- the − / + quantity, as a component in RD-6b (row 18);
+- in step 5 (RD-5): Reorder as the list of what to order by supplier (row 7) and an item's
+  history (row 17's part that exists);
+- in every step: each flow's screens linked in their order (row 19).

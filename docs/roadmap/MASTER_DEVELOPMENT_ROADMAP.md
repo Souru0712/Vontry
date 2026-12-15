@@ -37,6 +37,7 @@ Stage 7  Advanced ─────────────────── M9  
 Stage 8  Native POS feasibility ───── M10 go/no-go   (gate: $1,000 MRR C-26 + PD-35 evidence)
 Track V  Customer validation, in parallel from now (TR-31; CUSTOMER_VALIDATION_PLAN)
 Track F  Frontend architecture FE-0–FE-7, outside G-R1 (C-80, C-81; FRONTEND_ARCHITECTURE_PLAN)
+Track R  Visual redesign RD-6a, RD-6b, RD-1–RD-7, before the first customer (C-89, C-95; DESIGN_HANDOFF)
 ```
 
 The task index records each task's milestone ([DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md#index)).
@@ -131,6 +132,17 @@ explicit approval.
 | Exit criteria | Every page on one of the four layouts and on the shared components and tokens; no inline styles; the final parity report lists only approved differences |
 
 Not on the critical path: G-R1 does not wait for it.
+
+### Track R — Visual redesign (P2), before the first customer
+
+| | |
+|---|---|
+| Why | The redesign the owner wants before the first customer (C-89): brand, navigation by role, one receiving area, copy ([brief](REDESIGN_BRIEF.md), C-90) |
+| Tasks | RD-6a and RD-6b (design only), RD-1–RD-7 (design, then one pull request each) ([handoff](DESIGN_HANDOFF.md), [screen sheets](DESIGN_SCREEN_SPECS.md); named by C-95) |
+| Order | RD-6a after FE-7; the owner's choice of direction (PD-88); RD-6b; RD-1; RD-2 to RD-6 in any order; RD-7 last, and it may follow the first customer (B-8). The first customer is onboarded once RD-1 to RD-6 are merged; T4.09 comes after (C-89) |
+| Exit criteria | Steps 1 to 6 merged, each through brief §8's gate |
+
+Outside G-R1's dependencies, though the pilots G-R1 needs wait for it (C-89).
 
 ## 4. Critical path
 

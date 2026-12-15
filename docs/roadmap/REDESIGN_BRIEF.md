@@ -343,7 +343,9 @@ it is a visual change or product scope that needs its own decision.
 ## 8. How it becomes tasks
 
 - **After FE-6 and FE-7, from this brief once approved (C-89, C-92).** The owner names the task IDs, as for
-  Track F (C-81 D-4).
+  Track F (C-81 D-4). *Named 2026-12-15 (C-95): RD-6a and RD-6b for Phase 6, RD-1 to RD-7 for
+  the steps of [§6](#6-which-screens-first-proposed-b-8), each with its screen sheets in
+  [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md).*
 - **One step of [§6](#6-which-screens-first-proposed-b-8) per pull request,** each revertible.
   In each pull request:
   - every visual difference is listed with before and after screenshots from the parity
