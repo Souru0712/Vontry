@@ -64,6 +64,7 @@ from app.security import (
 from app.throttle import client_ip
 from app.transform.alerts import counts_as_waste_risk
 from app.transform.batches import BatchRuleError
+from app.transform.business_days import business_date
 from app.transform.dashboard import DEFAULT_RANGE, DateRange, RangeError, check_range
 from app.transform.expiry import ItemExpiry
 from app.transform.inventory import days_of_cover, suggest_order_base, valuation_cents
@@ -153,6 +154,17 @@ def _locations(db: Session, org: OrgContext) -> list[Location]:
             select_scoped(org, Location).where(Location.is_active.is_(True)).order_by(Location.name)
         )
     )
+
+
+def _business_today(
+    db: Session, org: OrgContext, location: int | None, places: list[Location], now: datetime
+) -> date:
+    """Today on a page that shows one location or all of them (ADR-0027)."""
+    shown = [get_scoped(db, org, Location, location)] if location is not None else places
+    days = [business_date(now, p.timezone, p.business_day_cutoff_hour) for p in shown if p]
+    # With every location shown, the earliest: the date field then never refuses a day that is
+    # still today at the location of the item picked.
+    return min(days) if days else now.date()
 
 
 def _day(text: str) -> date | None:
@@ -255,8 +267,10 @@ def expiring(
     tenant: Tenant = Depends(require_tenant),
     org: OrgContext = Depends(require_permission("inventory.view")),
 ):
+    now = datetime.now(UTC)
+    places = _locations(db, org)
     horizon = get_settings().expiry_horizon_days
-    summary = _expiry_summary(expiry_positions(db, org, location_id=location), horizon)
+    summary = _expiry_summary(expiry_positions(db, org, location_id=location, now=now), horizon)
     return templates.TemplateResponse(
         request,
         "app/expiring.html",
@@ -266,9 +280,11 @@ def expiring(
             "horizon": horizon,
             "items": stock_views(db, org, location),
             "currency": tenant_currency(db, org),
-            "locations": _locations(db, org),
+            "locations": places,
             "selected_location": location,
-            "today": datetime.now(UTC).date(),
+            # Each lot's days left is its own location's business day (AC-ADM-01); this is the
+            # page's "as of" and the date field's earliest day.
+            "today": _business_today(db, org, location, places, now),
             "coverage": expiry_coverage(db, org, location),
             **summary,
         },
