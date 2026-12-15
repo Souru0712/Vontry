@@ -5,6 +5,57 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — Expiring's today is the location's business day (workflow UX audit D-1)
+
+**Implemented**
+- The workflow UX audit (2026-12-15, D-1) found `/app/expiring` passing UTC's date as `today`:
+  the "as of" date under "Dated lots on the shelf" and the `min` of the best-before field. In
+  Los Angeles after 16:00 (17:00 in summer) the page read tomorrow and the field refused
+  today's date; in Auckland in the morning it read yesterday and allowed it. That broke
+  ADR-0027.
+- `today` is now `business_date()` of the location the page shows (`_business_today()` in
+  `app/web/dashboard.py`). With every location shown ("All"), it is the earliest of the active
+  locations' business days. The field lists items from every location, so the earliest is the
+  only `min` that never refuses a day still open where the picked item is. A later location's
+  yesterday is let through, as the server already lets any date through (`date_stock()` takes
+  past dates; such a lot reads as expired). The label shows the same day. With one location, or
+  all of them on the same day (the usual case), the label is exact.
+- Days left and the expired status had no UTC problem: `expiry_positions()` already reads each
+  lot against its own location's business day (AC-ADM-01). The route now passes it the same
+  `now` as the label, so a page reads one clock.
+- No template change: `expiring.html` already used `today` for both.
+
+**Verified**
+- `tests/test_expiring_today.py` (5) pins the page's clock across UTC midnight: Los Angeles at
+  21:30 local (UTC on the next day), Auckland at 09:00 local (UTC on the day before), a 04:00
+  cutoff in UTC at 02:00, and two locations in those zones, shown together and apart. Each
+  checks the "as of" date, the field's `min` and a lot's days left. All 5 fail on `main`
+  (`b21f336`) and pass with the fix.
+- The commit cherry-picked onto PR #84's head (`feat/fe-6-c-to-f-fe-7-scanner`) without a
+  conflict; there, this file and `tests/test_expiry.py`: 32 passed.
+- ruff (check, format) and mypy (210 files): clean. Full suite on SQLite, 2026-12-15 14:40 to
+  15:32 UTC: 1738 passed, 37 skipped.
+
+**Files changed**
+- `app/web/dashboard.py`, `tests/test_expiring_today.py`, this log.
+
+**Open issues**
+- The velocity window still ends on UTC's date: `velocity_map(db, org, now.date())` on the
+  dashboard and in alerts, and `today = now.date()` in `health_input()`. Where UTC's date is a
+  day past the business day, the 28-day window swaps the oldest day of sales for a day with
+  none yet. The "won't sell in time" projection on Expiring and the dashboard's expiry card
+  (one velocity between them) can then read slightly high. The fix belongs in `velocity_map()`
+  (a window per location) for all its callers, so it is a separate change.
+- `/app/promotions` takes `today` as UTC's date for `running()` (`app/web/promotions.py:48`).
+  Not in the audit; noted, not changed.
+
+**Decisions for the owner**
+- None: a defect fix within ADR-0027. "All locations reads the earliest business day" is
+  recorded above for review.
+
+**Next task**
+- FE-6 and FE-7's pull request (#84), on the owner's approval.
+
 ## 2026-12-14 — The sales coverage tests read today when they run, not when they are collected
 
 **Implemented**
