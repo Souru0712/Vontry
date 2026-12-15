@@ -5,16 +5,42 @@ import tempfile
 from pathlib import Path
 
 from cryptography.fernet import Fernet
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.pool import NullPool
 
 # Importing the Settings class reads nothing; settings are only read on first get_settings().
 from app.config import Settings  # noqa: E402
 
+
+def _worker_database(url: str, worker: str) -> str:
+    """The Postgres database of one pytest-xdist worker, created beside `url` on first use."""
+    base = make_url(url)
+    name = f"{base.database}_{worker}"
+    engine = create_engine(base, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    try:
+        with engine.connect() as connection:
+            found = connection.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": name}
+            ).first()
+            if found is None:
+                connection.execute(text(f'CREATE DATABASE "{name}"'))
+    finally:
+        engine.dispose()
+    return base.set(database=name).render_as_string(hide_password=False)
+
+
+# Each process (one per pytest-xdist worker) gets its own folder, so SQLite needs nothing more.
 _TMP = Path(tempfile.mkdtemp(prefix="stockpulse-tests-"))
 # Point TEST_DATABASE_URL at an empty Postgres database to run the whole suite there instead.
 _DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 if _DATABASE_URL.startswith("postgres"):
     # A test that deadlocks against itself should fail in seconds, not hang the run.
     os.environ.setdefault("PGOPTIONS", "-c lock_timeout=10000 -c statement_timeout=120000")
+    # Workers share the server, never a database: every test drops and recreates the schema.
+    if _WORKER := os.environ.get("PYTEST_XDIST_WORKER"):
+        _DATABASE_URL = _worker_database(_DATABASE_URL, _WORKER)
+        os.environ["TEST_DATABASE_URL"] = _DATABASE_URL
 
 # Hermetic: no setting may come from the shell that launched the tests. Every field is either pinned
 # below or takes its default from code. Settings ignore .env under APP_ENV=test (app/config.py).

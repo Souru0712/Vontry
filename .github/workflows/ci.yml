@@ -25,28 +25,84 @@ env:
   UV_PYTHON_DOWNLOADS: never
 
 jobs:
+  changes:
+    # A change made only of documentation skips the code checks (C-97). Any doubt runs them all,
+    # and this job never fails: a skipped required check counts as passed, so a failure here
+    # must not be able to skip anything.
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: Code, or documentation only?
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base="HEAD^1" ;; # the merge commit's first parent is the base branch
+            push) base="$BEFORE" ;;
+            *) base="" ;;
+          esac
+          code=true
+          if [ -n "$base" ] && changed=$(git diff --name-only "$base" HEAD) && [ -n "$changed" ]; then
+            # Documentation: under docs/ or a Markdown file at the root, and never Python.
+            code=false
+            while IFS= read -r path; do
+              case "$path" in
+                *.py) code=true ;;
+                docs/*) ;;
+                */*) code=true ;;
+                *.md) ;;
+                *) code=true ;;
+              esac
+            done <<< "$changed"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Code checks run: $code"
+
   sqlite:
     name: Tests (SQLite)
+    needs: changes
+    # Runs for every change: a documentation-only one is still held to the docs contract.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    # The suite took 18 min 56 s on SQLite with Stage 4, close to the old 20-minute limit.
+    # The suite took 18 min 56 s on SQLite with Stage 4 before it ran on every core (C-97).
     timeout-minutes: 30
+    env:
+      CODE: ${{ needs.changes.outputs.code != 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install locked dependencies
+        if: env.CODE == 'true'
         # --frozen: install exactly uv.lock and fail if it no longer matches pyproject.toml.
         run: |
           python -m pip install "uv==${UV_VERSION}"
           uv sync --frozen
+      # Both scripts use only the standard library, so they need no install.
       - name: Documentation contract
-        run: uv run --frozen python scripts/check_docs.py
+        run: python scripts/check_docs.py
+      - name: Criteria named by tests (the suite checks this when it runs)
+        if: env.CODE != 'true'
+        run: python scripts/trace_criteria.py --tests
       - name: Test suite
-        run: uv run --frozen pytest -q -p no:cacheprovider
+        if: env.CODE == 'true'
+        # One worker per core, tests handed out one by one; test_demo_business.py stays together
+        # (its module fixture takes minutes). On Postgres each worker has a database (conftest.py).
+        run: uv run --frozen pytest -q -p no:cacheprovider -n auto --dist loadgroup
 
   browser:
     name: Accessibility in a browser (axe)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -68,6 +124,8 @@ jobs:
     # MNT-08, AC-SAL-01, AC-SAL-07: every R1 workflow with no POS configured and no POS
     # credentials present, and provider code only inside the adapter (T2.22).
     name: Standalone (no POS)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -88,9 +146,12 @@ jobs:
 
   postgres:
     name: Tests (PostgreSQL 16)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     # The full suite took about 35 minutes on Postgres by T2.22 (run #142 was cut off at 83 %),
-    # and passed 45 with Stage 4 (run #162 was cut off at 99 %, about 3.4 s of setup a test).
+    # and passed 45 with Stage 4 (run #162 was cut off at 99 %, about 3.4 s of setup a test),
+    # before it ran on every core, each worker in its own database (C-97, tests/conftest.py).
     timeout-minutes: 75
     # The steps run in a container on the database's Docker network and reach it by service
     # name, so no host port is published (run #2 failed starting Docker's port proxy).
@@ -118,8 +179,10 @@ jobs:
           uv sync --frozen
       - name: Test suite (no skips allowed)
         # The Postgres-only tests skip silently elsewhere; here every test must actually run.
+        # Four workers at most: each test drops and recreates the schema in one transaction, and
+        # sixteen at once ran out of the server's lock table (max_locks_per_transaction, C-97).
         run: |
-          uv run --frozen pytest -q -p no:cacheprovider -rs | tee pytest.log
+          uv run --frozen pytest -q -p no:cacheprovider -n 4 --dist loadgroup -rs | tee pytest.log
           if grep -Eq "[0-9]+ skipped" pytest.log; then
             echo "::error::tests were skipped on PostgreSQL"
             exit 1
@@ -127,6 +190,8 @@ jobs:
 
   lint:
     name: Lint and types
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -148,6 +213,8 @@ jobs:
 
   audit:
     name: Dependency audit
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -165,6 +232,8 @@ jobs:
 
   docker:
     name: Docker image
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -5,6 +5,57 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — CI waits less: no "up to date" rule, docs-only changes skip the code checks, suites on every core (C-97)
+
+**Implemented**
+- `.github/workflows/ci.yml`: a first job, "What changed", decides whether a change is
+  documentation only (every path under `docs/` or Markdown at the root, no Python); any doubt, or
+  a manual run, counts as code. "Tests (SQLite)" always runs the docs contract, and the criteria
+  trace on a documentation-only change; the suite and the six other required jobs run only for
+  code, and GitHub counts a skipped job as passed. Every job runs unless the workflow is cancelled,
+  so a failure of the first job runs everything.
+- The SQLite and Postgres suites run with `pytest-xdist` (`--dist loadgroup`; `-n auto` on SQLite,
+  `-n 4` on Postgres), added as a
+  development dependency (`pyproject.toml`, `uv.lock`). `tests/conftest.py` gives each worker its
+  own Postgres database beside `TEST_DATABASE_URL`, created on first use;
+  `tests/test_demo_business.py` is one `xdist_group`, so its module fixture is built once.
+- `tests/test_resend_webhook.py`: the skew cases freeze the verifier's clock (the flake CI hit on
+  #87, more likely under parallel load; the same commit as #87's).
+- "Protect main": "Require branches to be up to date before merging" unticked (saved once the
+  owner confirmed access on GitHub).
+- ADR-0108; C-97; `CLAUDE.md` (the ruleset, the fast local run, Postgres per worker, CI).
+
+**Verified**
+- Locally, 16 cores, SQLite: `--dist loadfile` 8 min 32 s, `--dist worksteal` 9 min 24 s (the demo
+  rebuilt by five workers, and the Resend flake), `--dist loadgroup` 6 min 50 s: 1738 passed, 37
+  skipped, as on CI's serial run.
+- Postgres 16 in Docker, `--dist loadgroup`: four workers, 1775 passed, none skipped, 24 min 22 s
+  (CI's serial run took about 45). Sixteen workers ran out of the server's lock table (`out of
+  shared memory`: 17 failed, 542 errors), so the Postgres job runs `-n 4`.
+- The change detection classified eight sample sets of paths as intended; the workflow parses.
+- ruff, mypy (210 files) and `python scripts/check_docs.py`: clean.
+
+**Files changed**
+- `.github/workflows/ci.yml`, `pyproject.toml`, `uv.lock`, `tests/conftest.py`,
+  `tests/test_demo_business.py`, `tests/test_resend_webhook.py`, `CLAUDE.md`,
+  `docs/adr/0108-ci-docs-only-changes-and-parallel-suites.md`, `docs/adr/README.md`,
+  `docs/product/PRODUCT_DECISIONS.md` (C-97), this log.
+
+**Open issues**
+- The first CI run on GitHub's four-core runners gives the real timings; ADR-0108 keeps the local
+  ones.
+- GitHub refused every job on 2026-12-15 while the repository was private (spending limit or
+  payment). Resolved: the owner made it public again, as `CLAUDE.md` says it is, and #87's
+  re-run passed all seven checks.
+
+**Decisions for the owner**
+- None open: C-97 recorded the owner's "Yes, all three".
+
+**Next task**
+- RD-6a (Claude Design), once #87 is merged.
+
+---
+
 ## 2026-12-15 — The owner chooses deep blue: the handoff revised (C-96) and a Resend test flake fixed
 
 **Implemented** (documents, and one test; no template, stylesheet, route or application code changed)
