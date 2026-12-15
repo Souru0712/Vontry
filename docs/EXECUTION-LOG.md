@@ -5,6 +5,50 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — FE-6 and FE-7 Completed (Track F)
+
+**Implemented**
+- Merged into `main`, in order:
+  - PR #80, the sales coverage tests' midnight date (`04307ea`);
+  - FE-6 wave A, PR #81 (`567e324`), and wave B, PR #82 (`b21f336`);
+  - FE-6 waves C to F, FE-7 and the scanner fix, PR #84, squashed into `e73a43d`.
+- The task index: FE-6 and FE-7 Completed.
+
+**Verified**
+- Each pull request's seven checks passed before it merged: the suites on SQLite and PostgreSQL
+  16, lint and types, axe in Chromium, the standalone suite, the dependency audit and the Docker
+  image.
+- `main` at `e73a43d` has the same tree as the reviewed tip (the scanner fix, rebased onto #80).
+- Each piece's own entry below lists its parity capture, axe run and suites, and its approvals:
+  every wave's visible differences under D-5; wave E's real invoice read and phone scan
+  (2026-12-13); the scanner fix's phone check (2026-12-14).
+
+**Files changed**
+- `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md` (FE-6, FE-7), this log.
+
+**Open issues**
+- Track F's rule "one stage, or one FE-6 wave, per pull request, and each one revertible" was set
+  aside for waves C to F, FE-7 and the scanner fix at the owner's request on 2026-12-15 ("they
+  should be all in one branch and commit and push"; "squash and merge it when checks pass"): one
+  CI run of about 47 minutes instead of six in turn, since `main` takes only a branch that is up
+  to date with it. `e73a43d` reverts the six together; each one's own commit stays on the branch
+  `feat/fe-6-c-to-f-fe-7-scanner`, for reverting one alone.
+- The merged branches stay on GitHub (`feat/fe-6-wave-a` to `-f`, `feat/fe-7`,
+  `fix/scanner-rereads`, `fix/coverage-midnight`, `feat/fe-6-c-to-f-fe-7-scanner`) until the
+  owner says to delete them.
+- GitHub's API answers 404 for this repository without signing in, so it reads as private;
+  this repository's `CLAUDE.md` says it is public.
+
+**Decisions for the owner**
+- PD-85 (what a scanned item shows) and PD-86 (reading best-before dates from a photo) are open,
+  from the scanner's phone check (its entry, 2026-12-13).
+
+**Next task**
+- The redesign's step 1, the foundation ([REDESIGN_BRIEF §6](roadmap/REDESIGN_BRIEF.md), C-89,
+  C-90, C-92): its task entry first, then the work.
+
+---
+
 ## 2026-12-14 — The sales coverage tests read today when they run, not when they are collected
 
 **Implemented**
