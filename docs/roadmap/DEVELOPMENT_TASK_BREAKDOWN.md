@@ -137,8 +137,8 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Completed (2026-12-15: waves A and B merged with PRs #81 and #82, waves C to F with FE-7 and the scanner fix in PR #84 at the owner's request; 0 `style=""` outside the emails; each wave's visible differences approved under D-5) |
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Completed (2026-12-15, merged with PR #84: `base.html`, `landing.css`, `_health_block.html`, the token aliases, the snack-box pill rules and `.is-disabled` are gone, each confirmed unused (D-9); the style rules are at zero) |
-| RD-6a | Colour directions (redesign Phase 6a) | P2 | S | Track R | FE-7, C-94 | Ready (2026-12-15: design only, by Claude Design, from DESIGN_HANDOFF §2.5, §6.4 and §6.6; stops at the owner's choice, PD-88) |
-| RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-88 | Not started |
+| RD-6a | Deep-blue palette (redesign Phase 6a) | P2 | S | Track R | FE-7, C-96 | Ready (2026-12-15: design only, by Claude Design, from DESIGN_HANDOFF §2.5, §6.4 and §6.6; deep blue chosen (C-96); stops at the owner's approval of one refinement, PD-89) |
+| RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-89 | Not started |
 | RD-1 | Redesign step 1: foundation | P2 | M | Track R | RD-6b | Not started |
 | RD-2 | Redesign step 2: first run | P2 | M | Track R | RD-1 | Not started |
 | RD-3 | Redesign step 3: floor | P2 | L | Track R | RD-1 | Not started |
@@ -1543,7 +1543,7 @@ Plan, acceptance criteria per stage and the decisions behind them:
 ## Track R — Visual redesign (P2, before the first customer)
 
 The brief, the handoff and one sheet per screen: [REDESIGN_BRIEF](REDESIGN_BRIEF.md) (C-89, C-90,
-C-94), [DESIGN_HANDOFF](DESIGN_HANDOFF.md), [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md). The
+C-94, C-96), [DESIGN_HANDOFF](DESIGN_HANDOFF.md), [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md). The
 owner named the tasks (C-95).
 
 - **Before the first customer, outside G-R1.** Steps 1 to 6 are merged before the first
@@ -1563,8 +1563,8 @@ owner named the tasks (C-95).
 
 | ID | Task | Objective | Depends on | Acceptance | Size |
 |---|---|---|---|---|---|
-| RD-6a | Colour directions | Three directions on Vontry screens, each with its contrast table and scores (handoff §2.5, §6.6) | FE-7, C-94 | The owner chooses one, with the scores and reasons recorded (PD-88) | S |
-| RD-6b | Design system | Principles, colour roles, type scale, spacing and density, and the components of handoff §6.3 in every state, in the chosen direction | RD-6a, PD-88 | The owner approves it; the feasibility review leaves nothing unbuildable without a decision | M |
+| RD-6a | Deep-blue palette | Two or three palette refinements within the chosen deep blue on Vontry screens, each with its contrast table and evaluation sheet, and a recommendation (handoff §2.5, §6.4, §6.6) | FE-7, C-96 | The owner approves one, with the scores and reasons recorded (PD-89) | S |
+| RD-6b | Design system | Principles, colour roles, type scale, spacing and density, and the components of handoff §6.3 in every state, in the approved deep-blue palette | RD-6a, PD-89 | The owner approves it; the feasibility review leaves nothing unbuildable without a decision | M |
 | RD-1 | Foundation | Tokens, macros, the four layouts, navigation by role (B-4), the page header and the banners (sheets §1) | RD-6b | The build gate above; every page takes the new tokens | M |
 | RD-2 | First run | Sign-up to the opening count (sheets §2) | RD-1 | The build gate; timed in the onboarding sessions (AC-SAAS-09, AC-SAAS-10) | M |
 | RD-3 | Floor | Today, counts, waste, adjustments, production, expiry, usage, daily sales, scan (sheets §3) | RD-1 | The build gate; waste in three taps or fewer (PERF-05) | L |

@@ -5,6 +5,50 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — The owner chooses deep blue: the handoff revised (C-96) and a Resend test flake fixed
+
+**Implemented** (documents, and one test; no template, stylesheet, route or application code changed)
+- `docs/roadmap/DESIGN_HANDOFF.md` replaced by the owner's revision: deep blue (deep slate /
+  blue-grey) is the selected brand direction; RD-6a refines its palette in two or three
+  refinements rather than comparing three directions; §0.1 (new) separates binding decisions from
+  visual proposals; B-1's non-colour conventions become principles; §6.6 scores brand character in
+  place of distinctiveness; §7.4 names `palette-deep-blue-<n>.html`, `contrast-deep-blue-<n>.md`
+  and `evaluation.md`. Added only the decision IDs (C-96, PD-89) where it names the selection and
+  the approval.
+- `PRODUCT_DECISIONS.md`: C-96 records the selection and what stays open; PD-88 decided → C-96;
+  PD-89 (new, open) approves the palette refinement; C-94 and C-95 carry the amendment; the
+  handoff anchors follow §2.5's new heading.
+- Aligned: the brief (header and §3 notes, B-1's row), RD-6a and RD-6b in the task index and
+  Track R, Track R's order in the master roadmap, row 19 of the roadmap README, and screen sheets
+  §0.1 (the primary action leads a hierarchy) and §1.2 (the screen order is a reference).
+- `tests/test_resend_webhook.py`: the skew cases freeze the verifier's clock. With the wall clock,
+  `int()` truncation plus the request's latency could bring the +301 s case inside the 300 s
+  window, and CI on #87 failed on it (`tamper4`, 200 instead of 400).
+- Outside Git: `var/design/handoff/upload/1-read-first/` refreshed.
+
+**Verified**
+- `python scripts/check_docs.py`: clean. `tests/test_docs_contract.py`,
+  `tests/test_criteria_trace.py`, `tests/test_resend_webhook.py`: passed.
+
+**Files changed**
+- `docs/roadmap/DESIGN_HANDOFF.md`, `docs/roadmap/DESIGN_SCREEN_SPECS.md`,
+  `docs/roadmap/REDESIGN_BRIEF.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/README.md`,
+  `docs/product/PRODUCT_DECISIONS.md` (C-96, PD-88, PD-89), `tests/test_resend_webhook.py`, this
+  log.
+
+**Open issues**
+- C-96 (4) loosens what C-94 (3) kept from B-1: hairline rules and "one primary action per screen"
+  become open to design. Recorded from the revised handoff (§0.1, §2.1, §6.5).
+
+**Decisions for the owner**
+- PD-89 (open): approve one deep-blue palette refinement at the end of RD-6a.
+
+**Next task**
+- RD-6a: upload `var/design/handoff/upload/` to Claude Design and paste handoff §7.2.
+
+---
+
 ## 2026-12-15 — Redesign handoff completed: screen sheets, RD tasks, scoring and the return path
 
 **Implemented** (documents only; no template, stylesheet, route or test changed)

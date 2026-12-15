@@ -25,7 +25,7 @@ was read in the code [CODE]. Audit recommendations are [DOC]. An inference is ma
 | **Route · template** | Where the screen lives. The build changes neither |
 | **Who** | The permission keys and the roles that hold them (§0.2) |
 | **Job** | What the person comes to do; the flow, where it spans several screens |
-| **Primary action** | The one primary action (P8). Today's label in quotes; the audit's proposed label where it changes one |
+| **Primary action** | The action that leads the screen's action hierarchy (P8, C-96); the others stay discoverable and usable. Today's label in quotes; the audit's proposed label where it changes one |
 | **Also** | The other actions that exist today. A design may regroup, reorder, relabel or collapse them; it may not add or drop one |
 | **Shows** | The data on the screen today |
 | **States** | Every state the template renders. Each one is designed |
@@ -97,9 +97,10 @@ Designed once in step 1 and present on every sheet that follows:
 ### 1.2 Page header and screen pattern
 - **Template:** the `page_header` macro (`components/structure.html`); pages that still write
   their own `<h1>` and back link take it in their step.
-- **Job:** title, location, the one primary action and one back link, always in the same place.
+- **Job:** title, location, the primary action and back navigation where relevant, in a consistent place; their exact composition is open to design (handoff §4 P8, C-96).
 - **Order of every screen (brief §4.5):** header; needs attention for this screen; the work;
-  history with a link to the rest.
+  history with a link to the rest. A reference order: a workflow may depart from it where that
+  helps the task (handoff §4 P5).
 - **States:** with and without a primary action; with a location; with a back link.
 - **Audit:** DSH-02, INV-13, REC-13, SET-08 (P8).
 - **Must not:** put a second primary action on a screen.

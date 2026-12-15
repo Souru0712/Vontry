@@ -1,12 +1,12 @@
 # Design handoff (redesign Phase 5)
 
-Date 2026-12-15. A package for the design work (Claude Design) and the owner. Read-only: no
+Date 2026-12-15. Revised to reflect the owner-selected deep-blue direction (C-96); palette and design-system details remain open. A package for the design work (Claude Design) and the owner. Read-only: no
 template, style, route, test or configuration was changed to write it.
 
 **Why it exists.** The approved [redesign brief](REDESIGN_BRIEF.md) (C-90) says what the redesign
 changes. This handoff gives a designer what they need to design it without guessing:
 - the product and its users;
-- the visual system already decided;
+- the identity decisions already made, the selected deep-blue direction, and the design-system work still open;
 - the workflows, and what is wrong with them today
   ([WORKFLOW_UX_AUDIT](../audit/WORKFLOW_UX_AUDIT.md));
 - the technical limits;
@@ -20,11 +20,10 @@ owner approves a step's design.
 
 **How it flows.** Each phase and step has a task ID (C-95; the index in
 [DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md)).
-1. **RD-6a:** three colour directions are designed on Vontry screens (C-94) and scored (§6.6).
-2. The owner chooses one (PD-88).
-3. **RD-6b:** the design system is designed in that direction, and the owner approves it.
-4. **RD-1 to RD-7:** screens are designed, step by step in the order of §6.1, each from its
-   screen sheets.
+1. **RD-6a:** the selected deep-blue direction is developed on real Vontry screens. Claude Design may explore variations within that direction, not reopen unrelated brand directions (§2.5, §6.4).
+2. The owner reviews and approves the deep-blue palette direction, including its supporting colours and accessibility evidence (PD-89).
+3. **RD-6b:** the complete design system is specified in the approved deep-blue direction, and the owner approves it.
+4. **RD-1 to RD-7:** screens are designed, step by step in the order of §6.1, each from its screen sheets.
 5. The owner approves each step's screens and copy.
 6. Claude Code checks feasibility (§7.4) and builds that step as one pull request (brief §8).
 
@@ -44,25 +43,32 @@ specified comes back as a proposal, never as a silent change.
 
 ## 0. Three rules before anything else
 
-1. **The identity keeps its type and mark; its colour is being chosen.**
-   - C-94 reopens B-1's colour. Vontry leaves the warm orange and red direction, and vermilion
-     is neither the brand colour nor the primary action.
-   - Kept from B-1: the three typefaces, the mark's form (a square and a dot beside "Vontry"),
-     and the precision-instrument conventions that are not colour (§2.1).
-   - Colour is chosen by comparing three cool directions on Vontry screens (§2.5), not by
-     preference. Until the owner chooses (PD-88), no screen is designed.
+1. **The identity keeps its type and mark; the selected brand direction is deep blue.**
+   - The owner has selected a deep-blue visual direction (C-96): deep slate / blue-grey in character, communicating trust, precision and sophistication.
+   - The warm orange/red direction is rejected. Vermilion is neither a brand colour nor a primary-action colour (C-94).
+   - Kept from B-1: the three typefaces, the mark's form (a square and a dot beside "Vontry"), and the non-colour precision-instrument conventions (§2.1).
+   - The direction is decided; its exact palette and the complete design system are not. RD-6a develops and validates the deep-blue palette. RD-6b establishes the system. Neither phase may reopen the brand direction without an explicit owner-approved decision.
 2. **The application stays operationally simple.**
-   - Vontry is an inventory operations tool used on a phone at the back door and on a laptop at
-     the end of the week.
-   - Readability, information density, task completion and predictable interactions come before
-     decoration.
-   - The marketing site may be expressive; the application is not (§2.6).
+   - Vontry is an inventory operations tool used on a phone at the back door and on a laptop at the end of the week.
+   - Readability, information density, task completion, accessibility and predictable interactions come before decoration.
+   - The marketing site may be expressive; the application must remain focused on work. Specific visual treatments remain open unless explicitly approved (§2.6).
 3. **The approved scope is authoritative.**
    - C-90 and its screen order (B-8, §6.1) decide what is designed and when.
-   - Receiving compares **Invoiced, Arrived and Kept**. There are no purchase orders and no
-     "Ordered" (WF-06 is R1.1, C-29, B-6).
-   - No screen adds a workflow, a record, a write path, a permission or an integration
-     (brief §1.2).
+   - Receiving compares **Invoiced, Arrived and Kept**. There are no purchase orders and no "Ordered" (WF-06 is R1.1, C-29, B-6).
+   - No screen adds a workflow, a record, a write path, a permission or an integration (brief §1.2).
+
+### 0.1 Design authority and creative freedom
+
+This handoff separates approved product decisions, technical constraints, functional requirements and visual proposals.
+
+1. **Approved decisions are binding.** Preserve the selected deep-blue brand direction, retained typefaces and mark form, product scope, workflows, permissions, terminology, approved navigation and other decisions explicitly marked as decided.
+2. **Functional requirements are binding; visual solutions are not automatically binding.** A requirement to improve mobile usability, accessibility, information hierarchy or task completion does not prescribe one particular visual treatment.
+3. **Existing visual conventions are references, not automatic requirements.** Claude Design may refine or replace surface treatments, borders, layouts, component appearances and responsive patterns unless an approved decision explicitly locks them.
+4. **Unapproved design choices remain proposals.** Do not silently turn an audit recommendation, existing implementation detail, suggestion or designer preference into an approved decision.
+5. **Explore before committing.** Where multiple visual or interaction solutions can satisfy a requirement, explore viable alternatives and explain the trade-offs.
+6. **Do not change product behaviour or scope.** Any proposed change to workflows, records, fields, permissions, integrations or business rules must be presented separately for owner approval.
+
+The owner is the final decision-maker. Claude Design recommends and specifies; it does not approve its own proposals.
 
 ---
 
@@ -124,17 +130,18 @@ person (ADR-0073).
 
 ## 2. Design foundations
 
-### 2.1 What stays and what is reopened (C-90 B-1, amended by C-94) [DOC] [CODE]
+### 2.1 What stays, what is decided and what remains open (C-90 B-1, amended by C-94 and C-96) [DOC] [CODE]
 
 | Element | Status |
 |---|---|
 | Type | **Kept.** **Inter Tight** for headings and display; **Inter** for body; **IBM Plex Mono** with tabular figures for anything machine-printed or counted (quantities, dates, codes, invoice numbers) |
-| Mark | **Form kept:** a square with a dot beside "Vontry" (`partials/shared/brand_mark.html`). Its colours (ink and vermilion today) follow the chosen direction |
-| Conventions | **Kept:** calibrated readings and printed evidence; hairline rules instead of heavy boxes; one primary action per screen; status in colour and words (brief §3; `var/design/comps/v3/SPEC.md`) |
-| Brand palette | **Reopened.** Today: ink `#15140F`, warm paper `#F5F2EB`, white `#FFFDF8`, vermilion `#C24326`, forest `#3B5D4A`, with warm neutrals. Replaced by the chosen direction (PD-88), its neutrals and surfaces included |
-| Primary action | **Not vermilion** (C-94). The chosen direction's action colour |
-| Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed), distinct from any brand hue. Success and the stock-dimension colours (count, weight, volume) are re-checked against each direction |
-| Motion | **Kept:** none in the application. On the marketing site only, under `prefers-reduced-motion: no-preference` |
+| Mark | **Form kept:** a square with a dot beside "Vontry" (`partials/shared/brand_mark.html`). Its colours follow the selected deep-blue direction |
+| Brand direction | **Decided:** deep blue, with a deep-slate / blue-grey character. Do not reopen warm orange/red, vermilion, olive or an unrelated brand direction as competing options |
+| Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. Specific border, surface, density and action treatments remain open unless explicitly required elsewhere |
+| Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
+| Primary action | **Not vermilion** (C-94). Use a suitable role from the approved deep-blue palette; exact value and treatment remain open until RD-6a approval |
+| Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed), distinct from the brand hue. Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
+| Motion | **Application:** no motion. **Marketing:** motion may be considered under `prefers-reduced-motion: no-preference`; exact use remains a design proposal |
 
 ### 2.2 The tokens as built (FE-3, ADR-0106) [CODE]
 
@@ -187,72 +194,68 @@ failures are what any direction must avoid:
 - **Thin passes.** Any lighter tint of the three thin passes fails. A new palette needs margin,
   not a bare pass.
 
-### 2.4 Refinements that carry into any direction
+### 2.4 Refinements that carry into the deep-blue palette
 
 `var/design/colour/colour-directions.html` applied a brand, semantic and surface framework to
 today's palette on Vontry-like screens, with a live contrast table. Its values are for the warm
-palette. Its rules carry over:
+palette. Its rules carry over to the selected deep-blue palette:
 
 | # | Rule | Status |
 |---|---|---|
 | F1 | One colour for the primary action only; differing rows in amber ("Check · short 2"); critical states in a crimson distinct from the brand | **Decided by C-94:** amber and crimson kept; the action colour comes from the chosen direction, not vermilion |
-| F2 | A control-outline role at 3:1 or more for field boundaries; the light border stays for dividers and card edges | Required in every direction (WCAG 1.4.11; §2.3) |
-| F3 | Text on a tinted surface uses the scale's darker step | Required in every direction |
+| F2 | A control-outline role at 3:1 or more for field boundaries; the light border stays for dividers and card edges | Required in every palette refinement (WCAG 1.4.11; §2.3) |
+| F3 | Text on a tinted surface uses the scale's darker step | Required in every palette refinement |
 | F4 | Literals live only in `tokens/brand.css`, rules use roles | Done by FE-3 |
 | F5 | No information hue: pending, processing and info stay neutral | Keep |
 | F6 | Dark mode later; the role layer already allows a theme block | Defer |
 
-### 2.5 The colour directions (C-94, PD-88)
+### 2.5 The selected deep-blue direction and palette work (C-94, C-96)
 
-The owner's starting points, not palettes:
+**Brand direction: selected.** Vontry is moving toward a deep-blue identity, preferably in a deep-slate / blue-grey register rather than a bright, generic corporate blue. The intended character is trustworthy, precise, composed and sophisticated. This is the direction Claude Design must develop.
 
-| Direction | Character (owner, 2026-12-15) | What to watch |
-|---|---|---|
-| **Deep slate blue** | Trustworthy, precise, sophisticated. The owner's current favourite | Blue is the commonest SaaS colour: distinctiveness rests on its greyness and depth |
-| **Muted olive** | Grounded, distinctive, connected to freshness and inventory | Success must not read as the brand: a green "healthy" beside an olive brand blurs both |
-| **Desaturated steel blue** | Modern, technical, understated; less conventional than saturated corporate blue | Slate and steel are both blues. The two designs must differ clearly (value, saturation, how much surface the colour takes), or the comparison is really two directions |
+The decision is about the brand direction, not a final set of hex values or a fully approved design system. RD-6a should explore a small number of coherent treatments **within the deep-blue direction** and show how each works in the product. These are palette refinements, not competing brand identities.
 
-**Each direction shows** (C-94):
-- the brand and logo treatment;
-- primary, secondary and accent colours;
+**Still open for RD-6a and RD-6b:**
+- exact deep-blue hue, value, saturation and usage proportions;
+- secondary and accent colours, including whether a restrained secondary hue is useful;
+- neutral palette and the light/dark surface hierarchy;
+- text, border, divider, link, focus and control-outline roles;
+- semantic palette integration: amber warnings and crimson critical errors remain distinct from brand colours; success and count/weight/volume dimension colours need validation;
+- logo/mark colour treatment on light, dark and accent surfaces;
+- contrast margins for text, controls and focus, not merely threshold passes.
+
+**RD-6a must show the selected direction in context:**
+- brand and logo treatment;
+- proposed primary, secondary and accent colours;
 - neutral and surface palettes;
-- semantic colours;
-- the dashboard;
-- the inventory table;
-- buttons, forms and status indicators.
+- semantic colours and domain/status indicators;
+- dashboard and inventory table;
+- buttons, forms, links, focus and status indicators;
+- desktop (1280 px) and phone (375 px) views.
 
-**Each direction must:**
-- keep amber for warnings and crimson for critical errors;
-- keep its brand colour distinct from every semantic colour, links and focus included;
-- add no information hue (F5);
-- meet F2 and F3;
-- keep the typefaces and the mark's form;
-- reach 4.5:1 for text and 3:1 for control boundaries and focus, shown in a contrast table.
+**Evaluation criteria:**
+- distinctiveness: recognisable as Vontry, not a generic blue SaaS template and clearly separate from Toast's warm orange territory;
+- usability: information and status signals read at a glance on a 375 px phone in a bright kitchen;
+- accessibility: text at least 4.5:1 and control boundaries/focus at least 3:1, with margin;
+- flexibility: works across the marketing site, dense application screens, printed labels and a future dark mode.
 
-**They are judged on:**
-- distinctiveness (recognisable without the name, and not in Toast's orange territory);
-- usability (signals read at a glance on a 375 px phone in a bright kitchen);
-- accessibility (the contrast tables);
-- long-term flexibility (marketing, the app, print labels, a later dark mode).
+Amber remains warning; crimson remains critical; neither may be repurposed as brand accents. No status may rely on colour alone. No new information hue is introduced (F5). The typefaces and mark form remain unchanged.
 
-The owner chooses (PD-88) with the score of each recorded. The technical cost of any direction
-is small: since FE-3 every colour is a value in `tokens/brand.css`. The design cost is real:
-- the mark;
-- cool neutrals in place of warm paper;
-- recolouring the v3 landing comps (B-3 keeps their layout).
+The owner approves the palette refinement at the end of RD-6a (PD-89). RD-6b then turns that approved palette into a complete system. If Claude Design believes the deep-blue direction itself should be reconsidered, it must stop and present the case as a separate proposal; it must not quietly substitute another direction.
 
-The deep-blue "B" in `colour-directions.html` came from an earlier essay and is not one of the
-three.
+`var/design/colour/colour-directions.html` is a reference for the framework and contrast lessons only. Its warm palette and its old competing-direction exercise are not current design options.
 
 ### 2.6 Marketing and application
 
 | | Marketing (`marketing` layout) | Application (`app` layout) |
 |---|---|---|
 | Job | Explain, earn trust, convert | Let people work |
-| Expression | Editorial: v3's six frames, photography slots (B-2), oversized numerals, two ink-dark frames | Quiet: paper surfaces, hairline rules, dense tables and forms |
-| Colour | One accent per frame, from the chosen direction | One primary action per screen; signals carry meaning only |
-| Motion | Allowed under `prefers-reduced-motion: no-preference` | None |
-| Shared | Palette, type, mark, tokens, the honesty of the copy | |
+| Expression | May be editorial and expressive; v3's six-frame layout and photography slots remain the reference (B-2, B-3) | Must be focused, legible and operationally efficient; exact surfaces, borders, table styling and density treatment remain open to design exploration |
+| Colour | Apply the approved deep-blue system with a deliberate, restrained frame-level hierarchy | Apply the same system with clear action hierarchy; semantic signals carry meaning only |
+| Motion | May be considered under `prefers-reduced-motion: no-preference` | None |
+| Shared | Palette, type, mark, tokens, honest copy | | 
+
+The marketing site and application should feel like one product, but they do not need identical layouts, density or visual expression.
 
 ---
 
@@ -296,13 +299,13 @@ with its evidence. The design system should solve its ten recurring patterns onc
 | # | Pattern | What to design |
 |---|---|---|
 | P1 | Navigation hides the work | B-4's grouped navigation and phone bar; one Receive area; Connections under Settings |
-| P2 | Tables lose their actions on a phone | A table whose rows become cards below 720 px, the action full-width |
+| P2 | Tables lose their actions on a phone | A mobile table treatment that keeps row context and actions usable; explore responsive rows/cards, compact tables or other viable patterns. Cards below 720 px are a proposal, not a mandated solution |
 | P3 | "Fix it" leads nowhere | Every needs-attention row links to the record that fixes it |
 | P4 | Consequences unsaid | A confirm step that states the consequence and works without JavaScript; a destructive button style |
-| P5 | The task is not first | The page order: header, needs attention, the work, history (brief §4.5) |
+| P5 | The task is not first | Establish a clear task-first hierarchy. Header, needs attention, work and history are a reference order; allow workflow-specific exceptions where they improve task completion |
 | P6 | Quantities and items are hard to enter | The − / + quantity component (B-7); a searchable item picker; a unit select |
 | P7 | One thing, several names | One word per thing (PRODUCT_GLOSSARY), one verb per action |
-| P8 | Headers differ | One page header: title, location, one primary action, one back link |
+| P8 | Headers differ | Establish a consistent page-header system. Title, location, primary action and back navigation are required where relevant; exact composition and placement remain open |
 | P9 | Internal text leaks | Names, not emails; labels, not keys or underscores |
 | P10 | Colour says the wrong thing | §2.3, §2.4 |
 
@@ -353,8 +356,8 @@ with its evidence. The design system should solve its ten recurring patterns onc
 
 | ID | Step | Designed | Screen sheets | Built after |
 |---|---|---|---|---|
-| RD-6a | **Phase 6a: colour directions** | Three directions on Vontry screens (§2.5), scored (§6.6); the owner chooses (PD-88) | 5.1 and 5.9, for the dashboard and the inventory table | — (design only) |
-| RD-6b | **Phase 6b: design system** | Principles; colour roles in the chosen direction; type scale; spacing, radius, elevation and density; the component set (§6.3) with every state | §0.3 (the frame every screen shares) | — (design only; after PD-88) |
+| RD-6a | **Phase 6a: deep-blue palette direction** | Develop and validate the selected deep-blue direction on Vontry screens. Explore a small number of palette refinements within deep blue; do not compare unrelated brand identities (§2.5, §6.4) | 5.1 and 5.9, for the dashboard and the inventory table | — (design only) |
+| RD-6b | **Phase 6b: design system** | Principles; approved deep-blue colour roles; type scale; spacing, radius, elevation and density; component capabilities and states (§6.3) | §0.3 (the frame every screen shares) | — (design only; after RD-6a approval) |
 | RD-1 | 1 Foundation | The application shell: grouped navigation (desktop), the phone bar and More, the page header, notices and banners, the four layouts | §1 | RD-6b approved |
 | RD-2 | 2 First run | Sign-up, the checkout hand-off, the onboarding checklist and its steps, the opening count, quick add, item import | §2 | RD-1 |
 | RD-3 | 3 Floor | Today, counts and a count session, waste, production, expiring and a batch, usage, daily sales, scan | §3 | RD-1 |
@@ -388,7 +391,7 @@ are merged (C-89).
 
 ### 6.3 Components the design system specifies
 
-Each one is shown in every state that applies:
+Each component specification describes the required capability and use cases, not a predetermined visual implementation. Claude Design may propose the interaction and presentation pattern, subject to the screen sheets, technical constraints and owner approval. Each is shown in every state that applies:
 - default;
 - hover;
 - focus-visible;
@@ -402,12 +405,12 @@ Each one is shown in every state that applies:
 
 | Component | Why (audit) |
 |---|---|
-| Page header (title, location, one primary action, back link) | P5, P8 |
+| Page-header system (title, contextual location, primary action and back navigation where relevant) | P5, P8 |
 | Desktop grouped navigation; phone bottom bar and More sheet | P1, B-4 |
 | Notices and banners (info, success, warning, error; the five persistent banners) | P10, brief §1.3 |
 | Buttons: primary, secondary, destructive, small; the confirm-with-consequence step | P4 |
 | Status pill set (healthy, attention, problem, neutral) in colour and words | UX-06, F1 |
-| Data table and its phone form (rows as cards, the action full-width) | P2 |
+| Data table and mobile treatment that preserves row context and access to actions | P2 |
 | Row states for receiving lines: matches, short, over, refused, unmatched | B-5, RCV-03 |
 | Quantity field with − / + and its unit (works without JavaScript) | B-7, P6 |
 | Item picker with search (works without JavaScript) | P6, UX-07 |
@@ -421,38 +424,33 @@ Each one is shown in every state that applies:
 
 ### 6.4 What Claude Design delivers
 
-**Phase 6a, the colour directions:**
-1. Three directions (§2.5), each a self-contained HTML and CSS page using the typefaces and the
-   mark's form. Each page shows:
+**Phase 6a, deep-blue palette development:**
+1. A small set of coherent palette refinements within the selected deep-blue direction, each as a self-contained HTML/CSS exploration. Do not produce olive, vermilion or unrelated brand directions.
+2. Each refinement is applied to:
    - the brand and logo treatment;
-   - the palette (brand, neutrals, surfaces, semantic);
-   - the dashboard and the inventory table at 1280 and 375 px, built from today's content
-     (`4-screens-today/`) and their screen sheets (5.1, 5.9);
-   - buttons, form fields and status pills in their states.
-2. A contrast table per direction (every text and control pair).
-3. The scoring sheet of §6.6 filled in for each direction, with its evidence, and a
-   recommendation.
+   - the palette (deep-blue brand roles, secondary/accent roles, neutrals, surfaces and semantic colours);
+   - the dashboard and inventory table at 1280 and 375 px, using today's content (`4-screens-today/`) and screen sheets 5.1 and 5.9;
+   - buttons, form fields, links, focus treatments and status indicators in their relevant states.
+3. A contrast table for every text, control-boundary and focus pair, identifying the thinnest passing combinations and providing margin.
+4. A concise comparison explaining the trade-offs between the deep-blue palette refinements and recommending one, without treating the recommendation as the owner's decision.
 
-Then stop: the owner chooses (PD-88).
+Then stop. The owner approves the palette refinement before RD-6b begins.
 
-**Phase 6b, the design system** (in the chosen direction):
+**Phase 6b, the design system** (in the approved deep-blue palette):
 1. A design-system document:
    - principles (five at most);
-   - colour roles mapped to the role names in `tokens/semantic.css`, with any new role named the
-     same way;
+   - colour roles mapped to the role names in `tokens/semantic.css`, with any new role named consistently;
    - a type scale (named steps, family, size, weight, line height; where Plex Mono is used);
-   - spacing, radius, elevation and density rules (row heights on desktop and phone);
-   - iconography, if any, as inline SVG with no new dependency.
+   - spacing, radius, elevation and density rules (including row heights on desktop and phone);
+   - iconography, if any, as inline SVG with no new dependency;
+   - responsive and interaction principles, including alternatives considered for mobile tables, page headers and content hierarchy.
 2. Token proposals as edits to `tokens/brand.css` and `tokens/semantic.css`.
-3. Each component of §6.3 as HTML and CSS at 1280 and 375 px, every state shown, written against
-   the role names only.
-4. A contrast table for every text and control pair (4.5:1 for text, 3:1 for control boundaries
-   and focus).
+3. Each component capability in §6.3 specified as HTML/CSS at 1280 and 375 px, with every applicable state, written against role names only. Explain any proposed new component or interaction pattern.
+4. A contrast table for every text and control pair (4.5:1 for text, 3:1 for control boundaries and focus).
+5. A short design-system architecture map covering: foundations/primitives (colour, type, spacing, radius, elevation); semantic roles; component patterns and variants; layout/surface patterns (`app`, `marketing`, `auth`, `founder`); responsive behaviour; interaction and state models; accessibility rules; and the mapping to existing Jinja macros/templates. This is a design-system architecture proposal, not permission to add a frontend framework, dependency or build step.
 
 **Phase 7, per step:**
-- each screen from its sheet in [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md): its job, its one
-  primary action, every other action it lists and every state it names. Anything the sheet does
-  not allow comes back as a proposal;
+- each screen from its sheet in [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md): its job, primary action hierarchy, every other action it lists and every state it names. Anything the sheet does not allow comes back as a proposal;
 - each screen at 375 and 1280 px, populated and in its other states;
 - every screen with money shown with and without `inventory.view_costs`;
 - the copy, marked where it changes;
@@ -462,7 +460,7 @@ Then stop: the owner chooses (PD-88).
 
 **A design is approved when:**
 - it keeps §0's three rules and §5's constraints;
-- every screen has one primary action and no action off screen at 375 px;
+- every screen has a clear primary action hierarchy; secondary actions remain discoverable and usable, and no required action is off screen or inaccessible at 375 px;
 - status is in colour and words;
 - contrast meets §6.4;
 - money is gated;
@@ -478,11 +476,9 @@ Then stop: the owner chooses (PD-88).
 - the docs checker clean;
 - an execution-log entry.
 
-### 6.6 Scoring the directions (PD-88)
+### 6.6 Evaluating deep-blue palette refinements
 
-Each direction is scored on its own, from its rendered pages, before the three are compared. The
-scores support the owner's choice; they do not make it (C-95). The highest total does not win by
-itself.
+The evaluation supports the owner's approval of the palette refinement (PD-89). It does not reopen the selected deep-blue brand direction or make the decision automatically.
 
 **Scale.**
 
@@ -491,34 +487,32 @@ itself.
 | 5 | Strong: meets the criterion with margin on every screen shown |
 | 4 | Good: meets it; a minor weakness is named |
 | 3 | Adequate: meets it; the design system would have to work around a weakness |
-| 2 | Weak: fails it on at least one screen or pair; fixable within the direction |
-| 1 | Fails: cannot meet it without becoming another direction |
+| 2 | Weak: fails it on at least one screen or pair; fixable within the palette refinement |
+| 1 | Fails: cannot meet it without abandoning the selected deep-blue direction |
 
-**Criteria and their evidence** (C-94):
+**Criteria and evidence:**
 
 | Criterion | The question | Evidence |
 |---|---|---|
-| Brand distinctiveness | Is Vontry recognisable without its name, apart from Toast's warm orange and from generic SaaS blue? | The brand and logo treatment; the direction beside the other two; for the blues, how far slate and steel differ |
-| Usability | Do signals read at a glance on a 375 px phone in a bright kitchen? Is the one primary action obvious? Does the brand stay apart from success, warning, danger, links and focus? | The dashboard and the inventory table at 375 px; the status pills; a differing receiving row ("Short 2") |
-| Accessibility | Do text, controls, focus and semantic states pass, with margin? | The contrast table: 4.5:1 text, 3:1 control boundaries and focus (F2, F3); the thinnest pass named; nothing told by colour alone |
-| Flexibility | Does it hold across marketing, the dense application, a printed label and a later dark mode? | A marketing frame beside an application screen; the production label in greyscale; the role names it needed |
+| Brand character | Does the deep blue feel trustworthy, precise and sophisticated, while remaining recognisable and avoiding generic SaaS-blue sameness? | Brand and logo treatment; dashboard and inventory table; relative use of hue, saturation and value |
+| Usability | Do actions, hierarchy and status signals read at a glance on a 375 px phone in a bright kitchen? Does brand colour stay distinct from success, warning, danger, links and focus? | Dashboard and inventory table at 375 px; status pills; differing receiving row ("Short 2") |
+| Accessibility | Do text, controls, focus and semantic states pass with margin? | Contrast table: 4.5:1 text, 3:1 control boundaries and focus (F2, F3); thinnest pass named; nothing communicated by colour alone |
+| Flexibility | Does the palette hold across marketing, the dense application, a printed label and a later dark mode? | Marketing frame beside application screen; production label in greyscale; role names required |
 
-**The sheet**, one per direction:
+**The sheet**, one per palette refinement:
 
 | Criterion | Score (1–5) | Evidence (screen, pair or frame) | Notes |
 |---|---|---|---|
-| Brand distinctiveness | | | |
+| Brand character | | | |
 | Usability | | | |
 | Accessibility | | | |
 | Flexibility | | | |
 
 **How it is used.**
-- Claude Design fills a sheet for each direction (§6.4). The owner scores again on the rendered
-  pages. Both sets are kept.
-- A direction that fails WCAG AA (accessibility 1 or 2) is fixed within the direction before it
-  can be chosen (UX-01). Contrast is not traded for distinctiveness.
-- The owner's choice, the scores and the reasons are recorded in the decision that closes PD-88
-  and in RD-6a's execution-log entry.
+- Claude Design completes a sheet for each deep-blue palette refinement and provides its recommendation.
+- The owner reviews the rendered work and approves the palette. Both the designer's evaluation and the owner's decision are retained.
+- A palette that fails WCAG AA is fixed before approval (UX-01). Contrast is not traded for distinctiveness.
+- The approved palette and rationale are recorded in the decision that closes PD-89 and in RD-6a's execution-log entry. The decision record must reflect the owner's already-selected deep-blue direction (C-96); it must not describe the brand direction as undecided.
 
 ---
 
@@ -536,9 +530,9 @@ itself.
 | 6 | `app/web/templates/components/` (five files) | The macros a design maps to |
 | 7 | `docs/product/PRODUCT_GLOSSARY.md` | The words |
 | 8 | `var/design/comps/v3/` (`SPEC.md` and `png/`) | The marketing art direction |
-| 9 | `var/design/colour/colour-directions.html` | Rules F1–F6 on today's palette and an earlier comparison: reference for the framework only, not one of the three directions |
+| 9 | `var/design/colour/colour-directions.html` | Rules F1–F6 and contrast lessons from the earlier palette exercise; reference only, not a source of current brand directions |
 | 10 | `vision-annotated.md` (the owner's notes, annotated, §7.5) | The owner's intent, each part marked as designed now or not |
-| 11 | `var/design/handoff/screens/` (76 screenshots, 38 pages × desktop and phone, named by workflow) | How it looks today, and the content for the directions' dashboard and inventory table; the full capture of 127 pages is in `var/design/handoff/parity/` |
+| 11 | `var/design/handoff/screens/` (76 screenshots, 38 pages × desktop and phone, named by workflow) | How it looks today, and the content for the deep-blue palette explorations' dashboard and inventory table; the full capture of 127 pages is in `var/design/handoff/parity/` |
 
 Items 8–11 are not in Git (`var/` is ignored; `vision.md` and its annotated copy are kept
 outside it). The upload folder `var/design/handoff/upload/` holds all of them, rebuilt from the
@@ -552,8 +546,10 @@ independent cafés, juice bars and small kitchens. Read DESIGN_HANDOFF.md first,
 DESIGN_SCREEN_SPECS.md, the audit and the brief. Three rules govern everything:
 
 1. The identity keeps its typefaces (Inter Tight, Inter, IBM Plex Mono) and the mark's form (a
-   square and a dot beside "Vontry"). Its colour is being chosen: the warm orange/red direction
-   is left behind, and vermilion is neither the brand nor the primary action (decision C-94).
+   square and a dot beside "Vontry"). The owner has selected a deep-blue brand direction, with a
+   deep-slate / blue-grey character. Develop that direction; do not reopen unrelated brand
+   directions. Warm orange/red is rejected, and vermilion is neither the brand nor the primary
+   action (C-94). The exact palette and design system remain open for RD-6a and RD-6b.
 2. The application stays operationally simple: readability, density, task completion and
    predictable interactions before decoration. Employees use it on a 375 px phone; Owners on a
    laptop. The marketing site may be expressive; the application has no motion.
@@ -565,17 +561,20 @@ The build is server-rendered HTML and plain CSS with no framework and almost no 
 deliver HTML and CSS that uses the token role names in semantic.css, works without JavaScript,
 and maps each element to an existing macro or a new component you specify.
 
-Each screen has a sheet in DESIGN_SCREEN_SPECS.md: its job, its one primary action, the other
-actions it keeps, the data it shows, every state, what is hidden without costs, the audit
-findings to solve and what must not change. Design every state a sheet names. vision-annotated.md
-is the owner's own notes; design only the parts marked [Redesign] or [Exists].
+Each screen has a sheet in DESIGN_SCREEN_SPECS.md: its job, primary action hierarchy, other
+actions it keeps, data shown, states, what is hidden without costs, audit findings and what must
+not change. Design every state a sheet names. vision-annotated.md is the owner's own notes;
+design only the parts marked [Redesign] or [Exists]. Treat audit recommendations and current
+visual conventions as requirements or references only where this handoff explicitly says so; do
+not turn a proposed visual solution into a binding decision.
 
-Start with Phase 6a only (§2.5, §6.4): three complete colour directions (deep slate blue, muted
-olive, desaturated steel blue), each applied to the dashboard and the inventory table (sheets 5.1
-and 5.9), buttons, forms and status indicators, with amber for warnings and crimson for critical
-errors, a contrast table each, and the scoring sheet of §6.6 filled in for each direction with
-its evidence. Make the two blues clearly different. Name your files as §7.4 says and list every
-proposal in NOTES.md. Stop when they are done and wait for the owner's choice. Where the audit
+Start with Phase 6a only (§2.5, §6.4): develop a small set of coherent palette refinements
+within the selected deep-blue direction. Apply each to the dashboard and inventory table (sheets
+5.1 and 5.9), logo, buttons, forms, links, focus and status indicators. Keep amber for warnings
+and crimson for critical errors. Include a contrast table and the evaluation sheet of §6.6 for
+each refinement, plus a recommendation and trade-offs. Do not present olive, vermilion or an
+unrelated brand direction as an alternative. Stop when the work is complete and wait for the
+owner to approve the palette before RD-6b begins. Where the audit
 and a decision disagree, the decision wins; where you think a decision is wrong, say so as a
 proposal instead of designing around it.
 ```
@@ -584,8 +583,8 @@ proposal instead of designing around it.
 
 1. **Before Phase 6a:** PR #84 is merged (the owner's condition: no visual design until then).
    *Met 2026-12-15.*
-2. **After Phase 6a (RD-6a):** the owner chooses a direction (PD-88), with each direction's
-   scores recorded (§6.6).
+2. **After Phase 6a (RD-6a):** the owner approves the deep-blue palette refinement (PD-89), with the
+   evaluation and rationale recorded (§6.6). The selected brand direction is not up for re-selection.
 3. **After Phase 6b (RD-6b):** the owner approves the design system. Claude Code reviews it
    against §5 (§7.4) and says what cannot be built as specified.
 4. **After each step's screens (RD-1 to RD-7):** the owner approves the screens and the copy.
@@ -599,7 +598,7 @@ in Git, like the rest of `var/design/`):
 
 ```text
 var/design/redesign/
-  RD-6a/round-1/     the three directions
+  RD-6a/round-1/     deep-blue palette refinements
   RD-6a/round-2/     a revision, if one is asked for
   RD-6a/approved/    a copy of the round the owner chose from
   RD-6b/round-1/     the design system
@@ -610,9 +609,9 @@ var/design/redesign/
 
 | What | File |
 |---|---|
-| A direction (RD-6a) | `direction-slate.html`, `direction-olive.html`, `direction-steel.html` |
-| Its contrast table | `contrast-slate.md`, `contrast-olive.md`, `contrast-steel.md` |
-| The scores (§6.6) | `scoring.md` |
+| A palette refinement (RD-6a) | `palette-deep-blue-1.html`, `palette-deep-blue-2.html` (and `palette-deep-blue-3.html` if useful) |
+| Its contrast table | `contrast-deep-blue-1.md`, `contrast-deep-blue-2.md` (and `contrast-deep-blue-3.md` if useful) |
+| The evaluation sheets (§6.6) | `evaluation.md` |
 | The design system (RD-6b) | `design-system.md`; the proposed `brand.css` and `semantic.css`; `components/<component>.html` |
 | A screen (RD-1 to RD-7) | `<sheet>-<name>.html`, after its sheet: `4.4-invoice-review.html` |
 | Its screenshots | `<sheet>-<name>.<375 or 1280>.png`; a state adds `--<state>` (`4.4-invoice-review--reading.375.png`); the version without costs adds `--no-costs` |

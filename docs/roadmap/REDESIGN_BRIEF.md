@@ -4,8 +4,9 @@ Date 2026-12-11. **Approved 2026-12-11** with all eight recommended decisions (C
 [§9](#9-decisions-for-the-owner)). No template, style, route, test or configuration was
 changed to write it.
 
-**Amended 2026-12-15 (C-94):** B-1's colour is reopened. Three cool directions are compared on
-Vontry screens before one is chosen (PD-88); the typefaces and the mark's form stay
+**Amended 2026-12-15 (C-94, C-96):** B-1's colour is reopened and the owner has chosen deep blue,
+in a deep-slate / blue-grey register (C-96). Its palette is refined on Vontry screens and approved
+before the design system (PD-89); the typefaces and the mark's form stay
 ([§3](#3-brand-direction-proposed)).
 
 Why it exists: the owner decided that the redesign comes before the first customer and the
@@ -171,6 +172,13 @@ Behind these, per the decisions and ADRs:
 > **Amended by C-94 (2026-12-15).** The palette is reopened. Vermilion is no longer the brand
 > colour or the primary action. Claude Design compares three cool directions (deep slate blue,
 > muted olive, desaturated steel blue) on Vontry screens, and the owner chooses one (PD-88).
+>
+> **Amended by C-96 (2026-12-15).** The owner has chosen deep blue, in a deep-slate / blue-grey
+> register; olive and steel are no longer designed. Claude Design refines its palette on Vontry
+> screens and the owner approves one refinement (PD-89). The conventions below beyond colour are
+> principles, not fixed styling: hairline rules, surfaces, density and the primary action's
+> treatment are open to design, and "one primary action per screen" becomes a clear
+> primary-action hierarchy, its secondary actions discoverable and usable.
 > Amber stays for warnings and crimson for critical errors. The typefaces, the mark's form and the
 > conventions below that are not colour stand. Below, read "vermilion" as the chosen direction's
 > action colour, and "forest" and "amber" as the success and warning roles.
@@ -367,7 +375,7 @@ it is a visual change or product scope that needs its own decision.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done. **Approved (C-90); colour reopened 2026-12-15 by C-94 (PD-88)** |
+| B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done. **Approved (C-90); colour reopened 2026-12-15 by C-94 (PD-88); deep blue chosen by C-96, its palette approved under PD-89** |
 | B-2 | The hero and dates frames: real photographs (shot on a phone against a dark wall, at the comps' crop and grade) or the CSS-composed versions | Composed now; photographs swapped in whenever they exist, since nothing else waits on them |
 | B-3 | The v3 comps replace the live landing page, with the copy rewritten against today's product ([§2.2](#22-the-v3-comps-copy-is-out-of-date-code-doc)) | Yes: the layout stands, and the copy must change anyway |
 | B-4 | Navigation by role: groups as in [§4.3](#43-application-navigation-by-role-b-4), a bottom bar on phones (Today, Receive, Count, Waste, More), grouped navigation on desktops | Yes: same routes and checks; the 15 to 20 links stop being one strip |

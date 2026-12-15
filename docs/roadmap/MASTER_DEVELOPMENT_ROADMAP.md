@@ -139,7 +139,7 @@ Not on the critical path: G-R1 does not wait for it.
 |---|---|
 | Why | The redesign the owner wants before the first customer (C-89): brand, navigation by role, one receiving area, copy ([brief](REDESIGN_BRIEF.md), C-90) |
 | Tasks | RD-6a and RD-6b (design only), RD-1–RD-7 (design, then one pull request each) ([handoff](DESIGN_HANDOFF.md), [screen sheets](DESIGN_SCREEN_SPECS.md); named by C-95) |
-| Order | RD-6a after FE-7; the owner's choice of direction (PD-88); RD-6b; RD-1; RD-2 to RD-6 in any order; RD-7 last, and it may follow the first customer (B-8). The first customer is onboarded once RD-1 to RD-6 are merged; T4.09 comes after (C-89) |
+| Order | RD-6a after FE-7, refining the deep-blue palette the owner chose (C-96); the owner's approval of one refinement (PD-89); RD-6b; RD-1; RD-2 to RD-6 in any order; RD-7 last, and it may follow the first customer (B-8). The first customer is onboarded once RD-1 to RD-6 are merged; T4.09 comes after (C-89) |
 | Exit criteria | Steps 1 to 6 merged, each through brief §8's gate |
 
 Outside G-R1's dependencies, though the pilots G-R1 needs wait for it (C-89).

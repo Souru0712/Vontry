@@ -47,7 +47,7 @@ Phase 2 (C-34 wording) with no requirement change.
 | 16 | [GATE_REVIEWS](GATE_REVIEWS.md) | Evidence for each stage gate, and the owner's sign-off |
 | 17 | [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE_PLAN.md) | Layouts, components, tokens and stylesheets; Track F stages with their acceptance criteria (C-80, C-81, ADR-0106) |
 | 18 | [REDESIGN_BRIEF](REDESIGN_BRIEF.md) | The visual redesign after FE-6 and FE-7 (C-92), before the first customer: brand, navigation by role, receiving, copy, steps; the owner's notes mapped to R1 (C-89; approved as C-90) |
-| 19 | [DESIGN_HANDOFF](DESIGN_HANDOFF.md) | Phase 5 of the redesign: what the design work needs (product identity, the locked system and its measured contrast, workflows, the UX audit's patterns, technical constraints, the order of screens), the instructions for Claude Design and its stop points; three colour directions first (C-94, PD-88), scored on one sheet; what comes back and where; the owner's notes annotated |
+| 19 | [DESIGN_HANDOFF](DESIGN_HANDOFF.md) | Phase 5 of the redesign: what the design work needs (product identity, the locked system and its measured contrast, workflows, the UX audit's patterns, technical constraints, the order of screens), the instructions for Claude Design and its stop points; the deep-blue direction chosen (C-96) and its palette refined first (PD-89), scored on one sheet; what comes back and where; the owner's notes annotated |
 | 20 | [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md) | One sheet per screen the redesign designs (Phase 7), by step: route and template, who, job, primary action, data, states, money, audit findings, what to keep and what must not change |
 
 ## 4. Governance
