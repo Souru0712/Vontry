@@ -1,4 +1,7 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% macro unit_options(selected) %}
   {% for dimension, choices in units.items() %}
     <optgroup label="{{ {'count': 'Counted', 'weight': 'Weighed', 'volume': 'Measured by volume'}[dimension] }}">
@@ -7,18 +10,16 @@
   {% endfor %}
 {% endmacro %}
 {% block content %}
-<div style="max-width: 760px;">
-<p class="small"><a href="/app/catalog">&larr; Items</a></p>
-<h1>Add an item</h1>
-<p class="lede">Anything Square does not count for you: the milk, the flour, the beans in the hopper.</p>
-{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+<div class="l-measure-lg">
+{{ structure.page_header("Add an item", "Anything Square does not count for you: the milk, the flour, the beans in the hopper.", back_href="/app/catalog", back_label="Items") }}
+{% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 {% if not locations %}
-<div class="notice error">Stock lives at a location. <a href="/app/locations/new">Add a location</a> first.</div>
+{% call feedback.notice("error") %}Stock lives at a location. <a href="/app/locations/new">Add a location</a> first.{% endcall %}
 {% endif %}
 
-<form class="card" method="post" action="/app/catalog/new">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/catalog/new", "card") %}
   <div class="row">
-    <div class="field" style="flex: 2 1 260px;">
+    <div class="field l-grow-2">
       <label for="name">Name</label>
       <input id="name" name="name" required autofocus placeholder="Whole milk" value="{{ values.name or '' }}">
     </div>
@@ -42,10 +43,10 @@
     </div>
   </div>
 
-  <fieldset class="field" style="border:0; padding:0; margin:8px 0;">
+  <fieldset class="field u-border-0 u-p-0 u-mx-0 u-my-2">
     <legend>Stocked at</legend>
     {% for loc in locations %}
-      <label class="small" style="margin-right:12px;"><input type="checkbox" name="location_ids" value="{{ loc.id }}"{% if loc.id in (values.location_ids or [locations[0].id]) %} checked{% endif %}> {{ loc.name }}</label>
+      <label class="small u-mr-3"><input type="checkbox" name="location_ids" value="{{ loc.id }}"{% if loc.id in (values.location_ids or [locations[0].id]) %} checked{% endif %}> {{ loc.name }}</label>
     {% endfor %}
   </fieldset>
 
@@ -112,7 +113,7 @@
     <textarea id="notes" name="notes" rows="2">{{ values.notes or '' }}</textarea>
   </div>
 
-  <button class="btn" type="submit">Add item</button>
-</form>
+  {{ actions.button("Add item") }}
+{% endcall %}
 </div>
 {% endblock %}

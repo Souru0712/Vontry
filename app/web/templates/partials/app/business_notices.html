@@ -1,16 +1,16 @@
 {#- Notices about the business itself: none without one (the "Not on your plan" page). -#}
 {% if tenant is defined and tenant and tenant.deletion_due_at and not tenant.deleted_at %}
-  <div class="notice error" style="margin-bottom:16px;">
+  <div class="notice error u-mb-4">
     This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.
-    <a href="/app/settings/deletion" style="margin-left:6px;">Keep it</a>
+    <a href="/app/settings/deletion" class="u-ml-2">Keep it</a>
   </div>
 {% endif %}
 {% if tenant is defined and tenant %}
   {% set account = subscription(tenant) %}
   {% if account.message %}
-    <div class="notice {{ 'error' if account.read_only else '' }}" style="margin-bottom:16px;">
+    <div class="notice {{ 'error' if account.read_only else '' }} u-mb-4">
       {{ account.message }}
-      <a href="/pricing" style="margin-left:6px;">{{ "Subscribe" if account.read_only else "See the plans" }}</a>
+      <a href="/pricing" class="u-ml-2">{{ "Subscribe" if account.read_only else "See the plans" }}</a>
     </div>
   {% endif %}
 {% endif %}

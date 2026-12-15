@@ -196,6 +196,13 @@ Structure (ADR-0106, Track F, [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE
   `data-surface`; the chrome is in `partials/`, the application's navigation one list; every
   stylesheet rule is in a cascade layer (FE-4). `base.html` is extended by nothing and goes in
   FE-7 (D-9).
+- **Status, 2026-12-12 (FE-6, FE-7).** Every page is on the components:
+  - no template outside the emails writes a `style=""`, a `<style>` block or a literal colour,
+    and tests hold all three at zero;
+  - spacing, widths and type sizes come from the token scales, through `l-` primitives and `u-`
+    utilities, and a test fails on such a class without a rule;
+  - gone, each confirmed unused (D-9): `base.html`, `landing.css`, `app/_health_block.html`, the
+    old token aliases, the snack-box pill rules and `.is-disabled`.
 
 ## 8. API surface
 

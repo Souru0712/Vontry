@@ -1,17 +1,19 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 {% set edit = can(request, "product.edit") %}
 {% set costs = can(request, "inventory.view_costs") %}
-<h1>Products</h1>
+{{ structure.page_header("Products") }}
 <p class="lede">What the business sells, in each size, with the modifiers that change what it
 uses. This list is yours: a POS catalog is matched to it, never the other way round.</p>
 
-{% if edit %}<p><a class="btn small" href="/app/products/new">Add a product</a></p>{% endif %}
+{% if edit %}<p>{{ actions.link_button("/app/products/new", "Add a product", size="small") }}</p>{% endif %}
 <p class="small">{% if show_all %}<a href="/app/products">On sale</a> · <strong>All</strong>{% else %}<strong>On sale</strong> · <a href="/app/products?show=all">All</a>{% endif %}</p>
 
 {% if not products %}
-<div class="card"><p style="margin:0;">No products yet.{% if edit %} Add what you sell, with a size for each way you sell it.{% endif %}</p></div>
+<div class="card"><p class="u-m-0">No products yet.{% if edit %} Add what you sell, with a size for each way you sell it.{% endif %}</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -30,7 +32,7 @@ uses. This list is yours: a POS catalog is matched to it, never the other way ro
 {% endif %}
 
 {% if unrecipied %}
-<h2 style="margin-top:28px;">Sold without a recipe</h2>
+<h2 class="u-mt-7">Sold without a recipe</h2>
 <p class="small muted">Sold in the last 30 days with no recipe, so what they use is not counted. Most sold first.</p>
 <div class="table-wrap">
 <table>
@@ -48,7 +50,7 @@ uses. This list is yours: a POS catalog is matched to it, never the other way ro
 </div>
 {% endif %}
 
-<h2 id="modifiers" style="margin-top:28px;">Modifiers</h2>
+<h2 id="modifiers" class="u-mt-7">Modifiers</h2>
 <p class="small muted">A modifier either changes nothing in stock, scales the recipe (light ice at
 1.15 uses 115 % of each line) or adds its own ingredients, which you list with recipes.</p>
 {% if modifiers %}
@@ -60,15 +62,15 @@ uses. This list is yours: a POS catalog is matched to it, never the other way ro
     {% if edit %}
     <tr>
       <td colspan="4">
-        <form method="post" action="/app/modifiers/{{ m.id }}" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">{{ csrf_field(request) }}
-          <input name="name" value="{{ m.name }}" aria-label="Name" style="min-width:140px;">
-          <input name="group" value="{{ m.group_name or '' }}" aria-label="Group" placeholder="Group" style="width:120px;">
+        {% call actions.post_form(request, "/app/modifiers/" ~ m.id, "u-flex u-gap-2 u-wrap u-items-end") %}
+          <input name="name" value="{{ m.name }}" aria-label="Name" class="u-min-col-sm">
+          <input name="group" value="{{ m.group_name or '' }}" aria-label="Group" placeholder="Group" class="u-w-ctl-md">
           <select name="effect" aria-label="Effect">{% for e in effects %}<option value="{{ e }}"{% if e == m.effect %} selected{% endif %}>{{ effect_labels[e] }}</option>{% endfor %}</select>
-          <input name="scale_factor" value="{{ m.scale_factor|num if m.scale_factor is not none else '' }}" aria-label="Scale" placeholder="Scale, e.g. 1.15" inputmode="decimal" style="width:120px;">
-          <label class="small" style="display:flex; gap:4px; align-items:center;"><input type="checkbox" name="active" value="yes"{% if m.is_active %} checked{% endif %}> On</label>
-          <button class="btn small secondary" type="submit">Save</button>
+          <input name="scale_factor" value="{{ m.scale_factor|num if m.scale_factor is not none else '' }}" aria-label="Scale" placeholder="Scale, e.g. 1.15" inputmode="decimal" class="u-w-ctl-md">
+          <label class="small u-flex u-gap-1 u-items-center"><input type="checkbox" name="active" value="yes"{% if m.is_active %} checked{% endif %}> On</label>
+          {{ actions.button("Save", "secondary", "small") }}
           {% if m.effect == "add" %}<a class="small" href="/app/recipes/modifier/{{ m.id }}">Recipe</a>{% endif %}
-        </form>
+        {% endcall %}
       </td>
     </tr>
     {% else %}
@@ -87,12 +89,12 @@ uses. This list is yours: a POS catalog is matched to it, never the other way ro
 {% endif %}
 
 {% if edit %}
-<form method="post" action="/app/modifiers" class="card" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-top:12px;">{{ csrf_field(request) }}
-  <div class="field" style="margin:0;"><label for="m-name">New modifier</label><input id="m-name" name="name" required placeholder="e.g. Light ice"></div>
-  <div class="field" style="margin:0;"><label for="m-group">Group</label><input id="m-group" name="group" placeholder="e.g. Ice"></div>
-  <div class="field" style="margin:0;"><label for="m-effect">Effect</label><select id="m-effect" name="effect">{% for e in effects %}<option value="{{ e }}">{{ effect_labels[e] }}</option>{% endfor %}</select></div>
-  <div class="field" style="margin:0;"><label for="m-scale">Scale <span class="muted small">(when it scales)</span></label><input id="m-scale" name="scale_factor" inputmode="decimal" placeholder="1.15"></div>
-  <button class="btn" type="submit">Add modifier</button>
-</form>
+{% call actions.post_form(request, "/app/modifiers", "card u-flex u-gap-3 u-wrap u-items-end u-mt-3") %}
+  <div class="field u-m-0"><label for="m-name">New modifier</label><input id="m-name" name="name" required placeholder="e.g. Light ice"></div>
+  <div class="field u-m-0"><label for="m-group">Group</label><input id="m-group" name="group" placeholder="e.g. Ice"></div>
+  <div class="field u-m-0"><label for="m-effect">Effect</label><select id="m-effect" name="effect">{% for e in effects %}<option value="{{ e }}">{{ effect_labels[e] }}</option>{% endfor %}</select></div>
+  <div class="field u-m-0"><label for="m-scale">Scale <span class="muted small">(when it scales)</span></label><input id="m-scale" name="scale_factor" inputmode="decimal" placeholder="1.15"></div>
+  {{ actions.button("Add modifier") }}
+{% endcall %}
 {% endif %}
 {% endblock %}

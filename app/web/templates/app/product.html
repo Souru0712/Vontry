@@ -1,10 +1,13 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 {% set edit = can(request, "product.edit") %}
 {% set costs = can(request, "inventory.view_costs") %}
-<p class="small"><a href="/app/products">&larr; Products</a></p>
-<h1>{{ product.name }}{% if not product.is_active %} <span class="pill info">inactive</span>{% endif %}</h1>
+{% set title %}{{ product.name }}{% if not product.is_active %} {{ feedback.status_pill("info", "inactive") }}{% endif %}{% endset %}
+{{ structure.page_header(title, back_href="/app/products", back_label="Products") }}
 <p class="lede">{{ product.category or "No category" }} &middot; {{ product.variations|selectattr("is_active")|list|length }} size{{ "s" if product.variations|selectattr("is_active")|list|length != 1 else "" }} on sale.{% if cost_place %} Costs and margins are {{ "estimated at today's costs" }}{% if sizes %} at {{ cost_place.name }}{% endif %}; a + means an ingredient has no cost yet.{% endif %}</p>
 
 <h2>Sizes</h2>
@@ -16,15 +19,15 @@
     {% if edit %}
     <tr>
       <td colspan="4">
-        <form method="post" action="/app/products/{{ product.id }}/variations/{{ v.id }}" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">{{ csrf_field(request) }}
-          <input name="name" value="{{ v.name }}" aria-label="Size" style="flex:1 1 120px;">
-          {% if costs %}<input name="price" value="{{ '%.2f'|format(v.price_cents / 100) if v.price_cents is not none else '' }}" aria-label="Price" inputmode="decimal" placeholder="Price" style="width:110px;">{% endif %}
-          <label class="small" style="display:flex; gap:4px; align-items:center;"><input type="checkbox" name="active" value="yes"{% if v.is_active %} checked{% endif %}> On sale</label>
-          <button class="btn small secondary" type="submit">Save</button>
+        {% call actions.post_form(request, "/app/products/" ~ product.id ~ "/variations/" ~ v.id, "u-flex u-gap-2 u-wrap u-items-center") %}
+          <input name="name" value="{{ v.name }}" aria-label="Size" class="l-grow">
+          {% if costs %}<input name="price" value="{{ '%.2f'|format(v.price_cents / 100) if v.price_cents is not none else '' }}" aria-label="Price" inputmode="decimal" placeholder="Price" class="u-w-ctl-md">{% endif %}
+          <label class="small u-flex u-gap-1 u-items-center"><input type="checkbox" name="active" value="yes"{% if v.is_active %} checked{% endif %}> On sale</label>
+          {{ actions.button("Save", "secondary", "small") }}
           <a class="small" href="/app/recipes/variation/{{ v.id }}">Recipe</a>
           {% set s = sizes.get(v.id) %}{% if s and s.cost %}<span class="small muted">costs {{ s.cost.per_yield_cents|money(currency) }}{% if not s.cost.complete %}+{% endif %}{% if s.margin and s.margin.known %} &middot; margin {{ s.margin.amount_cents|money(currency) }}{% if s.margin.percent is not none %} ({{ s.margin.percent }}%){% endif %}{% endif %}</span>{% elif s %}<span class="small muted">no recipe yet</span>{% endif %}
           {% if v.source_sold_item_id %}<span class="small muted">from your POS sales</span>{% endif %}
-        </form>
+        {% endcall %}
       </td>
     </tr>
     {% else %}
@@ -40,14 +43,14 @@
 </div>
 
 {% if edit %}
-<form method="post" action="/app/products/{{ product.id }}/variations" class="card" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-top:12px;">{{ csrf_field(request) }}
-  <div class="field" style="margin:0;"><label for="v-name">New size</label><input id="v-name" name="name" required placeholder="e.g. 24 oz"></div>
-  {% if costs %}<div class="field" style="margin:0;"><label for="v-price">Price</label><input id="v-price" name="price" inputmode="decimal" placeholder="e.g. 8.50"></div>{% endif %}
-  <button class="btn secondary" type="submit">Add size</button>
-</form>
+{% call actions.post_form(request, "/app/products/" ~ product.id ~ "/variations", "card u-flex u-gap-3 u-wrap u-items-end u-mt-3") %}
+  <div class="field u-m-0"><label for="v-name">New size</label><input id="v-name" name="name" required placeholder="e.g. 24 oz"></div>
+  {% if costs %}<div class="field u-m-0"><label for="v-price">Price</label><input id="v-price" name="price" inputmode="decimal" placeholder="e.g. 8.50"></div>{% endif %}
+  {{ actions.button("Add size", "secondary") }}
+{% endcall %}
 
-<h2 style="margin-top:28px;">Details</h2>
-<form method="post" action="/app/products/{{ product.id }}" class="card">{{ csrf_field(request) }}
+<h2 class="u-mt-7">Details</h2>
+{% call actions.post_form(request, "/app/products/" ~ product.id, "card") %}
   <div class="field"><label for="name">Name</label><input id="name" name="name" required value="{{ product.name }}"></div>
   <div class="field">
     <label for="category">Category</label>
@@ -57,20 +60,20 @@
   <div class="field">
     <label for="production_mode">How it is made</label>
     <select id="production_mode" name="production_mode">{% for key, label in modes.items() %}<option value="{{ key }}"{% if key == product.production_mode %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-    <p class="small muted" style="margin:4px 0 0;">Decides what a sale uses when its recipe has a prepared item, such as a juice: the juice itself (made ahead) or what the juice is made of (made to order). Never both.</p>
+    <p class="small muted u-mt-1 u-mb-0">Decides what a sale uses when its recipe has a prepared item, such as a juice: the juice itself (made ahead) or what the juice is made of (made to order). Never both.</p>
   </div>
-  <button class="btn secondary" type="submit">Save</button>
-</form>
+  {{ actions.button("Save", "secondary") }}
+{% endcall %}
 
-<form method="post" action="/app/products/{{ product.id }}/active" style="margin-top:12px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/products/" ~ product.id ~ "/active", "u-mt-3") %}
   {% if product.is_active %}
   <input type="hidden" name="active" value="no">
-  <button class="btn small secondary" type="submit">Deactivate the product</button>
+  {{ actions.button("Deactivate the product", "secondary", "small") }}
   <span class="small muted">It leaves the list; nothing is deleted.</span>
   {% else %}
   <input type="hidden" name="active" value="yes">
-  <button class="btn small" type="submit">Put it back on sale</button>
+  {{ actions.button("Put it back on sale", size="small") }}
   {% endif %}
-</form>
+{% endcall %}
 {% endif %}
 {% endblock %}

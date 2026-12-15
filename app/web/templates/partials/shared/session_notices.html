@@ -1,24 +1,25 @@
+{% import "components/actions.html" as actions %}
 {#- Notices about the signed-in person's own session. Each shows only where the route resolved the
     person: email_verified by current_user(); mfa_prompt and support by require_org(), which
     /pricing calls too (N-9), so they stay shared rather than the application's alone. -#}
 {% if request.state.email_verified is sameas false %}
-  <div class="notice" style="margin-bottom:16px;">
+  <div class="notice u-mb-4">
     {% if request.query_params.get("verification") == "sent" %}A new link is on its way.{% elif request.query_params.get("verification") == "wait" %}Links went out recently: check your inbox, or ask again in an hour.{% else %}Confirm your email to read invoices and connect your POS: use the link we sent.{% endif %}
-    <form method="post" action="/app/verify-email/resend" style="display:inline; margin:0 0 0 6px;">{{ csrf_field(request) }}
-      <button class="btn small secondary" type="submit">Send the link again</button>
-    </form>
+    {% call actions.post_form(request, "/app/verify-email/resend", "u-inline u-my-0 u-ml-2") %}
+      {{ actions.button("Send the link again", "secondary", "small") }}
+    {% endcall %}
   </div>
 {% endif %}
-{% if request.query_params.get("verified") %}<div class="notice ok" style="margin-bottom:16px;">Your email is confirmed.</div>{% endif %}
+{% if request.query_params.get("verified") %}<div class="notice ok u-mb-4">Your email is confirmed.</div>{% endif %}
 {% if request.state.mfa_prompt is sameas true and not request.url.path.startswith("/app/settings/mfa") %}
-  <div class="notice" style="margin-bottom:16px;">
+  <div class="notice u-mb-4">
     You run this business's account: protect it with two-step sign-in, so a stolen password alone can't open it.
-    <a class="btn small" href="/app/settings/mfa" style="margin-left:6px;">Turn it on</a>
+    <a class="btn small u-ml-2" href="/app/settings/mfa">Turn it on</a>
   </div>
 {% endif %}
 {% if request.state.support is defined and request.state.support %}
-  <div class="notice" style="margin-bottom:16px;">
+  <div class="notice u-mb-4">
     Vontry support, read-only, until {{ request.state.support.expires_at|local("%H:%M %Z") }}.
-    <form method="post" action="/founder/support/end" style="display:inline;">{{ csrf_field(request) }}<button class="btn small" type="submit">Leave</button></form>
+    <form method="post" action="/founder/support/end" class="u-inline">{{ csrf_field(request) }}<button class="btn small" type="submit">Leave</button></form>
   </div>
 {% endif %}

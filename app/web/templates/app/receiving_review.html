@@ -1,20 +1,22 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
 {% if request.query_params.get("applied") %}
-  <div class="notice ok">
+  {% call feedback.notice("ok") %}
     Received {{ request.query_params.get("applied") }} line(s).
     {% if request.query_params.get("batches")|int > 0 %}
       {{ request.query_params.get("batches") }} dated batch(es) now tracked &mdash;
       <a href="/app/expiring">see what expires first</a>.
     {% endif %}
-  </div>
+  {% endcall %}
 {% endif %}
 {% if cost_changes %}
-<div class="card" style="margin-bottom:16px;">
-  <h2 style="margin-top:0;">What this delivery changed in costs</h2>
-  <ul style="margin:0; padding-left:18px;">
+<div class="card u-mb-4">
+  <h2 class="u-mt-0">What this delivery changed in costs</h2>
+  <ul class="u-m-0 u-pl-5">
   {% for c in cost_changes %}
-    <li class="small" style="margin-bottom:4px;">
+    <li class="small u-mb-1">
       <strong>{{ c.item.name }}</strong>:
       {% if c.before is none %}first cost {{ c.after|unit_cost(c.item.display_unit, currency) }}{% else %}{{ c.before|unit_cost(c.item.display_unit, currency) }} to {{ c.after|unit_cost(c.item.display_unit, currency) }}{% if c.after > c.before %} <span class="pill warning">up</span>{% elif c.after < c.before %} <span class="pill ok">down</span>{% endif %}{% endif %}
       {% if c.recipes %} &middot; <a href="/app/catalog/{{ c.item.id }}/recipes?location={{ c.location_id }}">{{ c.recipes }} recipe{{ "s" if c.recipes != 1 else "" }} affected</a>{% endif %}
@@ -24,16 +26,16 @@
 </div>
 {% endif %}
 {% if request.query_params.get("error") == "already_applied" %}
-  <div class="notice error">This delivery has already been received.</div>
+  {% call feedback.notice("error") %}This delivery has already been received.{% endcall %}
 {% elif request.query_params.get("error") %}
-  <div class="notice error">The page was not added: {{ request.query_params.get("error") }}.</div>
+  {% call feedback.notice("error") %}The page was not added: {{ request.query_params.get("error") }}.{% endcall %}
 {% endif %}
 {% if document.error %}
-  <div class="notice error">{{ document.error }}</div>
+  {% call feedback.notice("error") %}{{ document.error }}{% endcall %}
 {% endif %}
 {% set reading = document.status.value == "uploaded" %}
 {% if reading %}
-  <div class="notice ok">Reading the invoice. This page refreshes on its own when it is done.</div>
+  {% call feedback.notice("ok") %}Reading the invoice. This page refreshes on its own when it is done.{% endcall %}
   <script nonce="{{ request.state.csp_nonce }}">setTimeout(function () { window.location.reload(); }, 4000);</script>
 {% endif %}
 
@@ -47,19 +49,18 @@
   {% if document.extractor %}<span class="small muted">&middot; read by {{ document.extractor }}</span>{% endif %}
 </p>
 
-<div style="display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;">
-  <div style="flex: 1 1 240px; max-width: 320px;">
-    <div class="card" style="padding:10px;">
+<div class="u-flex u-gap-5 u-items-start u-wrap">
+  <div class="invoice-photos">
+    <div class="card u-p-3">
       {% if document.photo_deleted_at %}
-        <p class="small muted" style="margin:0;">The photo is no longer kept; the lines read from
+        <p class="small muted u-m-0">The photo is no longer kept; the lines read from
           it stay.</p>
       {% else %}
         {% for page in range(1, pages + 1) %}
           {% set src = "/app/receiving/" ~ document.id ~ "/image" ~ ("" if page == 1 else "?page=" ~ page) %}
-          {% if pages > 1 %}<p class="small muted" style="margin:{{ '0' if page == 1 else '10px 0 0' }};">Page {{ page }} of {{ pages }}</p>{% endif %}
+          {% if pages > 1 %}<p class="small muted {{ 'u-m-0' if page == 1 else 'u-mt-3 u-mb-0' }}">Page {{ page }} of {{ pages }}</p>{% endif %}
           {% if document.content_type.startswith("image/") and (page == 1 or document.more_pages[page - 2].content_type.startswith("image/")) %}
-            <img src="{{ src }}" alt="Invoice page {{ page }} of {{ pages }}"
-                 style="width:100%; border-radius:8px; display:block;">
+            <img src="{{ src }}" alt="Invoice page {{ page }} of {{ pages }}" class="invoice-page">
           {% else %}
             <a class="btn small secondary" href="{{ src }}">Open page {{ page }}</a>
           {% endif %}
@@ -67,36 +68,36 @@
       {% endif %}
     </div>
     {% if document.status.value != "applied" and not reading and not document.photo_deleted_at %}
-    <form method="post" action="/app/receiving/{{ document.id }}/reparse" style="margin-top:10px;">{{ csrf_field(request) }}
-      <button class="btn small secondary" type="submit">Read it again</button>
-    </form>
-    <form class="card" method="post" action="/app/receiving/{{ document.id }}/pages" enctype="multipart/form-data" style="margin-top:10px; padding:10px;">{{ csrf_field(request) }}
+    {% call actions.post_form(request, "/app/receiving/" ~ document.id ~ "/reparse", "u-mt-3") %}
+      {{ actions.button("Read it again", "secondary", "small") }}
+    {% endcall %}
+    <form class="card u-mt-3 u-p-3" method="post" action="/app/receiving/{{ document.id }}/pages" enctype="multipart/form-data">{{ csrf_field(request) }}
       <label for="more-pages" class="small">Another page of this invoice</label>
       <input id="more-pages" name="photo" type="file" accept="image/*,application/pdf" multiple required>
-      <button class="btn small secondary" type="submit" style="margin-top:6px;">Add and read again</button>
+      <button class="btn small secondary u-mt-2" type="submit">Add and read again</button>
     </form>
     {% endif %}
   </div>
 
-  <div style="flex: 3 1 520px; min-width: 0;">
+  <div class="invoice-lines">
     {% if reading %}
-      <div class="card"><p style="margin:0;" class="muted">The lines appear here once the invoice is read.</p></div>
+      <div class="card"><p class="muted u-m-0">The lines appear here once the invoice is read.</p></div>
     {% elif not rows %}
       <div class="card">
-        <p style="margin:0;">No lines were read from this document. Try a clearer photo, or
+        <p class="u-m-0">No lines were read from this document. Try a clearer photo, or
         <a href="/app/catalog/new">add the items</a> and record counts by hand.</p>
       </div>
     {% else %}
     {% set applied = document.status.value == "applied" %}
     {% if problems %}
       <div class="notice error" role="alert">Nothing was received yet: {{ problems|length }} line{{ "s" if problems|length != 1 else "" }} to fix, marked below.
-        <ul style="margin:6px 0 0; padding-left:18px;">
+        <ul class="u-mt-2 u-mb-0 u-pl-5">
           {% for row in rows if row.problem %}<li>{{ row.line.parsed_name }}: {{ row.problem }}</li>{% endfor %}
         </ul>
       </div>
     {% endif %}
     {% if not applied %}
-      <p class="small" style="margin:0 0 10px;">
+      <p class="small u-mt-0 u-mb-3">
         Check each line against the invoice and what came off the truck: the item, how much the
         invoice says, and how much arrived. Arrived and Kept left as "same" are what the invoice
         says.
@@ -105,10 +106,10 @@
       </p>
     {% endif %}
     {% if costs and lines_total_cents is not none and document.total_cents %}
-      <p class="small muted" style="margin:0 0 10px;">The lines add up to {{ lines_total_cents|money(document.currency) }}; the invoice says {{ document.total_cents|money(document.currency) }}.</p>
+      <p class="small muted u-mt-0 u-mb-3">The lines add up to {{ lines_total_cents|money(document.currency) }}; the invoice says {{ document.total_cents|money(document.currency) }}.</p>
     {% endif %}
-    <form method="post" action="/app/receiving/{{ document.id }}/apply">{{ csrf_field(request) }}
-      <div class="row" style="margin-bottom:12px;">
+    {% call actions.post_form(request, "/app/receiving/" ~ document.id ~ "/apply") %}
+      <div class="row u-mb-2">
         <div class="field">
           <label for="supplier">Supplier</label>
           <input id="supplier" name="supplier" value="{{ document.supplier or '' }}"
@@ -120,7 +121,7 @@
                  {% if applied %}disabled{% endif %}>
         </div>
       </div>
-      <p class="small muted" style="margin:-6px 0 12px;">The supplier name is what teaches us their
+      <p class="small muted u-mt-0 u-mb-3">The supplier name is what teaches us their
       wording, so their next invoice matches on its own. Correct it if the reader got it wrong.</p>
       <div class="table-wrap">
       <table>
@@ -136,7 +137,7 @@
           {% set why = p ~ "_problem" if row.problem else none %}
           <tr>
             <td>
-              <input type="checkbox" name="{{ p }}_action" value="apply" style="width:auto;" aria-label="Receive {{ what }}"
+              <input type="checkbox" name="{{ p }}_action" value="apply" class="u-w-auto" aria-label="Receive {{ what }}"
                      {% if why %}aria-describedby="{{ why }}"{% endif %}
                      {% if row.checked %}checked{% endif %}
                      {% if applied %}disabled{% endif %}>
@@ -150,7 +151,7 @@
               </div>
             </td>
             <td>
-              <select name="{{ p }}_item" style="min-width:170px; max-width:220px;" aria-label="{{ what }}: item" {% if why %}aria-describedby="{{ why }}"{% endif %} {% if applied %}disabled{% endif %}>
+              <select name="{{ p }}_item" class="u-min-col-md u-max-col-lg" aria-label="{{ what }}: item" {% if why %}aria-describedby="{{ why }}"{% endif %} {% if applied %}disabled{% endif %}>
                 <option value="">&mdash; not matched &mdash;</option>
                 {% if can_add_items %}<option value="new" {% if row.choice == "new" %}selected{% endif %}>+ New item from this line</option>{% endif %}
                 {% for item in item_list %}
@@ -163,14 +164,14 @@
                 <div class="small muted">{{ "%.0f%%"|format(line.match_confidence * 100) }} &middot; {{ line.match_reason }}</div>
               {% endif %}
               {% if can_add_items and not applied %}
-              <details {% if row.problem and row.choice == "new" %}open{% endif %} style="margin-top:6px;">
+              <details {% if row.problem and row.choice == "new" %}open{% endif %} class="u-mt-2">
                 <summary class="small">New item: {{ row.new_unit_label }}{% if row.new_pack %}, a case of {{ row.new_pack }}{% endif %}<span class="visually-hidden">, from {{ what }}</span></summary>
                 <label class="small" for="{{ p }}_name">Name<span class="visually-hidden"> of the new item from {{ what }}</span></label>
                 <input id="{{ p }}_name" name="{{ p }}_name" value="{{ row.new_name }}" maxlength="200" {% if why %}aria-describedby="{{ why }}"{% endif %}>
-                <div style="display:flex; gap:6px; margin-top:4px;">
+                <div class="u-flex u-gap-2 u-mt-1">
                   <div>
                     <label class="small" for="{{ p }}_unit">Counted in<span class="visually-hidden">: {{ what }}</span></label>
-                    <select id="{{ p }}_unit" name="{{ p }}_unit" style="width:auto;">
+                    <select id="{{ p }}_unit" name="{{ p }}_unit" class="u-w-auto">
                       {% for group, units in unit_choices %}
                         <optgroup label="{{ group }}">
                           {% for code, label in units %}<option value="{{ code }}" {% if code == row.new_unit %}selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -180,41 +181,41 @@
                   </div>
                   <div>
                     <label class="small" for="{{ p }}_pack">A case holds<span class="visually-hidden">: {{ what }}</span></label>
-                    <input id="{{ p }}_pack" name="{{ p }}_pack" inputmode="decimal" style="width:70px;" value="{{ row.new_pack }}">
+                    <input id="{{ p }}_pack" name="{{ p }}_pack" inputmode="decimal" class="u-w-ctl-xs" value="{{ row.new_pack }}">
                   </div>
                 </div>
               </details>
               {% endif %}
-              {% if row.problem %}<div class="small" style="color:var(--danger, #b42318);" id="{{ p }}_problem">{{ row.problem }}</div>{% endif %}
+              {% if row.problem %}<div class="small u-text-danger" id="{{ p }}_problem">{{ row.problem }}</div>{% endif %}
             </td>
-            <td style="white-space:nowrap;">
-              <input name="{{ p }}_qty" inputmode="decimal" style="width:64px;" aria-label="{{ what }}: invoiced{% if row.unit_label %}, in {{ row.unit_label }}{% endif %}"
+            <td class="u-nowrap">
+              <input name="{{ p }}_qty" inputmode="decimal" class="u-w-ctl-xs" aria-label="{{ what }}: invoiced{% if row.unit_label %}, in {{ row.unit_label }}{% endif %}"
                      value="{{ row.invoiced }}" {% if applied %}disabled{% endif %}
                      {% if why %}aria-invalid="true" aria-describedby="{{ why }}"{% endif %}>
               <span class="small muted">{{ row.unit_label }}</span>
             </td>
             <td>
-              <input name="{{ p }}_arrived" inputmode="decimal" style="width:64px;" aria-label="{{ what }}: arrived, blank if the same"
+              <input name="{{ p }}_arrived" inputmode="decimal" class="u-w-ctl-xs" aria-label="{{ what }}: arrived, blank if the same"
                      value="{{ row.arrived }}" placeholder="same" {% if applied %}disabled{% endif %}
                      {% if why %}aria-describedby="{{ why }}"{% endif %}>
             </td>
             <td>
-              <input name="{{ p }}_accepted" inputmode="decimal" style="width:64px;" aria-label="{{ what }}: kept, blank if the same"
+              <input name="{{ p }}_accepted" inputmode="decimal" class="u-w-ctl-xs" aria-label="{{ what }}: kept, blank if the same"
                      value="{{ row.accepted }}" placeholder="same" {% if applied %}disabled{% endif %}
                      {% if why %}aria-describedby="{{ why }}"{% endif %}>
-              <input name="{{ p }}_reason" style="width:120px; margin-top:4px;" aria-label="{{ what }}: why not all of it was kept"
+              <input name="{{ p }}_reason" class="u-w-ctl-md u-mt-1" aria-label="{{ what }}: why not all of it was kept"
                      value="{{ row.reason }}" placeholder="why not kept" maxlength="200" {% if applied %}disabled{% endif %}
                      {% if why %}aria-describedby="{{ why }}"{% endif %}>
             </td>
             {% if edit_costs %}
-            <td style="white-space:nowrap;">
-              <input name="{{ p }}_total" inputmode="decimal" style="width:90px;" aria-label="{{ what }}: line total"
+            <td class="u-nowrap">
+              <input name="{{ p }}_total" inputmode="decimal" class="u-w-ctl-sm" aria-label="{{ what }}: line total"
                      value="{{ "%.2f"|format(line.line_total_cents / 100) if line.line_total_cents else "" }}"
                      {% if applied %}disabled{% endif %}>
             </td>
             {% endif %}
             <td>
-              <input type="date" name="{{ p }}_expires" style="width:auto;" aria-label="{{ what }}: best before"
+              <input type="date" name="{{ p }}_expires" class="u-w-auto" aria-label="{{ what }}: best before"
                      value="{{ line.expires_on.isoformat() if line.expires_on else '' }}"
                      {% if applied %}disabled{% endif %}>
             </td>
@@ -224,20 +225,20 @@
       </table>
       </div>
       {% if not applied and can(request, "receiving.post") %}
-        <p style="margin-top:14px;">
-          <button class="btn" type="submit">Receive ticked lines</button>
-          <a class="btn secondary" href="/app/receiving">Back</a>
+        <p class="u-mt-4">
+          {{ actions.button("Receive ticked lines") }}
+          {{ actions.link_button("/app/receiving", "Back", "secondary") }}
         </p>
         <p class="small muted">What is kept raises your stock; anything short, over or turned away
         is recorded against the invoice. Vontry does not change your Square counts. A best-before
         date applies to the whole line &mdash; check one pack, not every one &mdash; and dated lines
         are sold first-expired-first-out.</p>
       {% else %}
-        <p class="small muted" style="margin-top:14px;">
+        <p class="small muted u-mt-4">
           {% if applied %}Received {{ document.applied_at|local("%d %b %Y %H:%M %Z") }}.{% endif %}
         </p>
       {% endif %}
-    </form>
+    {% endcall %}
     {% endif %}
   </div>
 </div>

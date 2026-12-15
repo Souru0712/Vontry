@@ -61,6 +61,8 @@ jobs:
           uv run --frozen playwright install --with-deps chromium
       - name: axe on every Owner and Employee page (WCAG 2.1 AA)
         run: uv run --frozen pytest -q -p no:cacheprovider -m browser tests/test_browser_accessibility.py
+      - name: The scanner's camera flow (Chromium's fake camera)
+        run: uv run --frozen pytest -q -p no:cacheprovider -m browser tests/test_browser_scanner.py
 
   standalone:
     # MNT-08, AC-SAL-01, AC-SAL-07: every R1 workflow with no POS configured and no POS

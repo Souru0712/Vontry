@@ -77,6 +77,10 @@ class ExpiryReadError(RuntimeError):
     """The photo could not be read; the caller must offer manual entry."""
 
 
+class ExpiryReaderUnavailable(ExpiryReadError):
+    """Nothing here can read a photo (no AI key): the date has to be typed."""
+
+
 class ExpiryReader(Protocol):
     name: str
 
@@ -161,6 +165,15 @@ class StubExpiryReader:
         return _to_read(self._payload, self.name)
 
 
+class UnavailableExpiryReader:
+    """Stands in when no AI key is set: it reads nothing, and says so rather than blame the photo."""
+
+    name = "unavailable"
+
+    def read(self, image: bytes, media_type: str) -> ExpiryRead:
+        raise ExpiryReaderUnavailable("reading dates from a photo is not set up here")
+
+
 def _to_read(payload: dict, reader: str) -> ExpiryRead:
     try:
         confidence = float(payload.get("confidence") or 0)
@@ -182,7 +195,7 @@ def get_reader() -> ExpiryReader:
     if settings.anthropic_api_key:
         return ClaudeExpiryReader()
     log.warning("ANTHROPIC_API_KEY is unset; dates must be typed in by hand")
-    return StubExpiryReader()
+    return UnavailableExpiryReader()
 
 
 def dump(payload: dict) -> str:

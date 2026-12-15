@@ -1,8 +1,10 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/connection">&larr; {{ provider }} connection</a></p>
-<h1>Product mapping</h1>
+{{ structure.page_header("Product mapping") }}
 {% if not connection %}
   <p>Connect {{ provider }} to map its products to yours.</p>
 {% else %}
@@ -18,7 +20,7 @@
       <td>{{ row.external.name }}{% if row.external.variation_name %} <span class="muted">{{ row.external.variation_name }}</span>{% endif %}</td>
       <td>{% if row.unmapped_units %}{{ row.unmapped_units.normalize() }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
       <td>
-        <form method="post" action="/app/mappings/products/{{ row.external.id }}" class="inline-form">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/mappings/products/" ~ row.external.id, "inline-form") %}
           <select name="target" aria-label="Size for {{ row.external.name }}">
             <option value="">{% if row.mapped %}Unmap{% else %}Not mapped{% endif %}</option>
             {% if row.suggestions %}
@@ -31,8 +33,8 @@
             </optgroup>
             {% if not row.mapped %}<option value="new">Make it one of my products</option>{% endif %}
           </select>
-          <button class="btn small secondary" type="submit">Save</button>
-        </form>
+          {{ actions.button("Save", "secondary", "small") }}
+        {% endcall %}
         {% if row.mapped and row.unmapped_units %}<a class="small" href="/app/mappings/products/{{ row.external.id }}/reprocess">Reprocess its sales</a>{% endif %}
       </td>
     </tr>
@@ -50,13 +52,13 @@
     <tr>
       <td>{% if external.list_name %}<span class="muted">{{ external.list_name }}:</span> {% endif %}{{ external.name }}</td>
       <td>
-        <form method="post" action="/app/mappings/modifiers/{{ external.id }}" class="inline-form">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/mappings/modifiers/" ~ external.id, classes="inline-form") %}
           <select name="modifier_id" aria-label="Modifier for {{ external.name }}">
             <option value="">Not mapped</option>
             {% for m in own_modifiers %}<option value="{{ m.id }}"{% if target and target.id == m.id %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
           </select>
-          <button class="btn small secondary" type="submit">Save</button>
-        </form>
+          {{ actions.button("Save", "secondary", "small") }}
+        {% endcall %}
       </td>
     </tr>
   {% endfor %}

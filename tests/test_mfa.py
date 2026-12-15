@@ -19,7 +19,7 @@ from app.transform.mfa import matching_step, new_recovery_codes, recovery_hash
 from tests.accounts import confirm_email
 
 OWNER = {"email": "owner@corner.test", "password": "a-good-password"}
-SETUP_KEY = re.compile(r'<code style="[^"]*">([A-Z2-7 ]+)</code>')
+SETUP_KEY = re.compile(r'<code class="setup-key">([A-Z2-7 ]+)</code>')
 CODES = re.compile(r"<li>([a-z2-9]{5}-[a-z2-9]{5})</li>")
 
 

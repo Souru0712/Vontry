@@ -1,17 +1,18 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 <p class="small"><a href="/app/catalog">&larr; Items</a></p>
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Categories</h1>
-<p class="lede">How your items are grouped. Rename or merge them freely; archiving keeps a category on its items but takes it out of the list for new ones.</p>
+{{ structure.page_header("Categories", "How your items are grouped. Rename or merge them freely; archiving keeps a category on its items but takes it out of the list for new ones.") }}
 
-<form method="post" action="/app/catalog/categories" class="card" style="display:flex; gap:8px; align-items:flex-end; max-width:520px; margin-bottom:16px;">{{ csrf_field(request) }}
-  <div class="field" style="margin:0; flex:1;">
+{% call actions.post_form(request, "/app/catalog/categories", "card u-flex u-gap-2 u-items-end l-measure-xs u-mb-4") %}
+  <div class="field u-m-0 u-flex-1">
     <label for="new_category">New category</label>
     <input id="new_category" name="name" required placeholder="Dairy">
   </div>
-  <button class="btn small" type="submit">Add</button>
-</form>
+  {{ actions.button("Add", size="small") }}
+{% endcall %}
 
 {% if categories %}
 <div class="table-wrap">
@@ -24,25 +25,25 @@
       <td>{{ c.name }}{% if c.archived_at %} <span class="pill expired">archived</span>{% endif %}</td>
       <td>{{ counts.get(c.id, 0) }}</td>
       <td>
-        <form method="post" action="/app/catalog/categories/{{ c.id }}/rename" style="display:flex; gap:6px; margin:0;">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/catalog/categories/" ~ c.id ~ "/rename", "u-flex u-gap-2 u-m-0") %}
           <input aria-label="New name for {{ c.name }}" name="name" size="12" value="{{ c.name }}" required>
-          <button class="btn small secondary" type="submit">Rename</button>
-        </form>
+          {{ actions.button("Rename", "secondary", "small") }}
+        {% endcall %}
       </td>
       <td>
         {% set others = active|rejectattr("id", "equalto", c.id)|list %}
         {% if others %}
-        <form method="post" action="/app/catalog/categories/{{ c.id }}/merge" style="display:flex; gap:6px; margin:0;">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/catalog/categories/" ~ c.id ~ "/merge", "u-flex u-gap-2 u-m-0") %}
           <select aria-label="Merge {{ c.name }} into" name="into_id">{% for o in others %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
-          <button class="btn small secondary" type="submit">Merge</button>
-        </form>
+          {{ actions.button("Merge", "secondary", "small") }}
+        {% endcall %}
         {% endif %}
       </td>
       <td>
         {% if c.archived_at %}
-          <form method="post" action="/app/catalog/categories/{{ c.id }}/restore" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Restore</button></form>
+          {% call actions.post_form(request, "/app/catalog/categories/" ~ c.id ~ "/restore", "u-m-0") %}{{ actions.button("Restore", "secondary", "small") }}{% endcall %}
         {% else %}
-          <form method="post" action="/app/catalog/categories/{{ c.id }}/archive" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Archive</button></form>
+          {% call actions.post_form(request, "/app/catalog/categories/" ~ c.id ~ "/archive", "u-m-0") %}{{ actions.button("Archive", "secondary", "small") }}{% endcall %}
         {% endif %}
       </td>
     </tr>
@@ -51,6 +52,6 @@
 </table>
 </div>
 {% else %}
-  <div class="card"><p style="margin:0;">No categories yet. Add one above, or type a new one when you add an item.</p></div>
+  <div class="card"><p class="u-m-0">No categories yet. Add one above, or type a new one when you add an item.</p></div>
 {% endif %}
 {% endblock %}

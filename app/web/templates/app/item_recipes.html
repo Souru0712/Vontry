@@ -12,7 +12,7 @@
 {% if places|length > 1 %}<p class="small">{% for p in places %}{% if p.id == impact.location.id %}<strong>{{ p.name }}</strong>{% else %}<a href="?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endif %}
 
 {% if not impact.rows %}
-<div class="card"><p style="margin:0;">No recipe uses {{ item.name }}.</p></div>
+<div class="card"><p class="u-m-0">No recipe uses {{ item.name }}.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -27,7 +27,7 @@
       {% if compare %}<td class="small">{{ before|money(currency) }}{% if not row.before.complete %}+{% endif %}</td>{% endif %}
       <td>{{ now|money(currency) }}{% if not row.after.complete %}+{% endif %}</td>
       {% if compare %}
-      <td class="small">{% if now > before %}<span style="color:var(--warn);">+{{ (now - before)|money(currency) }}</span>{% elif now < before %}-{{ (before - now)|money(currency) }}{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td class="small">{% if now > before %}<span class="u-text-warn">+{{ (now - before)|money(currency) }}</span>{% elif now < before %}-{{ (before - now)|money(currency) }}{% else %}<span class="muted">none</span>{% endif %}</td>
       <td class="small">{% if row.margin_before.known %}{{ row.margin_before.amount_cents|money(currency) }}{% if row.margin_before.percent is not none %} ({{ row.margin_before.percent }}%){% endif %}{% else %}<span class="muted">&ndash;</span>{% endif %}</td>
       {% endif %}
       <td class="small">{% if row.margin_after.known %}<strong>{{ row.margin_after.amount_cents|money(currency) }}</strong>{% if row.margin_after.percent is not none %} ({{ row.margin_after.percent }}%){% endif %}{% else %}<span class="muted">&ndash;</span>{% endif %}</td>

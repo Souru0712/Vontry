@@ -1,7 +1,9 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Exceptions</h1>
+{{ structure.page_header("Exceptions") }}
 <p class="lede">What needs a person, most urgent first. Each one closes when its cause is fixed, or
 when someone dismisses it with a reason. Nothing here changes a quantity.</p>
 
@@ -13,7 +15,7 @@ when someone dismisses it with a reason. Nothing here changes a quantity.</p>
 {% set costs = can(request, "inventory.view_costs") %}
 {% set resolve = can(request, "exception.resolve") %}
 {% if not rows %}
-  <div class="card"><p style="margin:0;">{% if closed %}Nothing closed yet.{% else %}Nothing needs attention right now.{% endif %}</p></div>
+  <div class="card"><p class="u-m-0">{% if closed %}Nothing closed yet.{% else %}Nothing needs attention right now.{% endif %}</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -26,7 +28,7 @@ when someone dismisses it with a reason. Nothing here changes a quantity.</p>
   {% for row in rows %}
     <tr>
       <td><span class="pill {{ row.severity }}">{{ row.severity }}</span></td>
-      <td style="min-width:260px;">
+      <td class="u-min-col-xl">
         <strong>{{ row.label }}</strong>{% if row.subject_name %} &middot; {{ row.subject_name }}{% endif %}
         <div class="small">{{ row.title }}</div>
         {% if row.occurrences > 1 %}<div class="small muted">{{ row.occurrences }} times</div>{% endif %}
@@ -35,21 +37,21 @@ when someone dismisses it with a reason. Nothing here changes a quantity.</p>
       </td>
       <td class="small">{{ row.location_name or "Business-wide" }}</td>
       {% if costs %}<td class="small">{% if row.money_impact_cents %}{{ row.money_impact_cents|money(currency) }}{% else %}<span class="muted">&ndash;</span>{% endif %}</td>{% endif %}
-      <td class="small" style="white-space:nowrap;">{{ (row.resolved_at if closed else row.last_seen_at)|local("%b %d, %H:%M %Z") }}</td>
-      <td class="small" style="min-width:220px;">
+      <td class="small u-nowrap">{{ (row.resolved_at if closed else row.last_seen_at)|local("%b %d, %H:%M %Z") }}</td>
+      <td class="small u-min-col-lg">
         {% if not closed %}
           {% set link = fix_links.get(row.type) %}
           {% if link %}<a class="btn small" href="{{ link }}">{{ row.fix }}</a>{% else %}<span class="muted">{{ row.fix }}</span>{% endif %}
           {% if resolve %}
             {% if row.status == "open" %}
-            <form method="post" action="/app/exceptions/{{ row.id }}/acknowledge" style="display:inline;">{{ csrf_field(request) }}
-              <button class="btn small secondary" type="submit">Acknowledge</button>
-            </form>
+            {% call actions.post_form(request, "/app/exceptions/" ~ row.id ~ "/acknowledge", "u-inline") %}
+              {{ actions.button("Acknowledge", "secondary", "small") }}
+            {% endcall %}
             {% endif %}
-            <form method="post" action="/app/exceptions/{{ row.id }}/dismiss" style="display:flex; gap:6px; margin-top:6px;">{{ csrf_field(request) }}
-              <input name="reason" type="text" placeholder="Why dismiss it?" aria-label="Why dismiss it" required style="min-width:140px;">
-              <button class="btn small secondary" type="submit">Dismiss</button>
-            </form>
+            {% call actions.post_form(request, "/app/exceptions/" ~ row.id ~ "/dismiss", "u-flex u-gap-2 u-mt-2") %}
+              <input name="reason" type="text" placeholder="Why dismiss it?" aria-label="Why dismiss it" required class="u-min-col-sm">
+              {{ actions.button("Dismiss", "secondary", "small") }}
+            {% endcall %}
           {% endif %}
         {% endif %}
       </td>

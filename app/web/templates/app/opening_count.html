@@ -1,18 +1,19 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<p class="small"><a href="/app">← Dashboard</a></p>
-<h1>Count your stock</h1>
+{{ structure.page_header("Count your stock", back_href="/app", back_label="Dashboard") }}
 <p class="small muted">Walk the shelves and type what you find. Leave anything blank to skip it. Items you have not counted before start from this number; the rest are corrected to it.</p>
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if place and p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/onboarding/count?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
 {% if not place %}
-<div class="card"><p style="margin:0;">Set up a location first. <a href="/app/locations">Add a location →</a></p></div>
+<div class="card"><p class="u-m-0">Set up a location first. <a href="/app/locations">Add a location →</a></p></div>
 {% elif not rows %}
-<div class="card"><p style="margin:0;">Nothing is stocked here yet. <a href="/app/items/import">Add your items →</a></p></div>
+<div class="card"><p class="u-m-0">Nothing is stocked here yet. <a href="/app/items/import">Add your items →</a></p></div>
 {% else %}
-<form method="post" action="/app/onboarding/count">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/onboarding/count") %}
   <input type="hidden" name="location_id" value="{{ place.id }}">
   <div class="table-wrap">
   <table>
@@ -33,7 +34,7 @@
     </tbody>
   </table>
   </div>
-  <button class="btn" type="submit" style="margin-top:12px;">Save the count</button>
-</form>
+  <button class="btn u-mt-3" type="submit">Save the count</button>
+{% endcall %}
 {% endif %}
 {% endblock %}

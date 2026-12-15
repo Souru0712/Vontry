@@ -88,8 +88,12 @@ services, models, permissions or behaviour:
   - FE-4 completed 2026-12-12: each page extends its area's layout, the chrome is in partials,
     the application's navigation is one list, and the stylesheets are in their cascade layers.
     Its visible differences are D-2, D-3 and C-93 alone.
-  - FE-6 wave A 2026-12-12: the sign-in and founder pages are on the components with no inline
-    style; their widths and spacing moved to the token scale (D-5), `--measure-xl` added.
+  - FE-6 waves A to F, 2026-12-12: every page is on the components, and no template outside the
+    emails writes a `style=""`. Widths, spacing and type sizes moved to the token scales (D-5),
+    and each wave's differences are listed for the owner in the execution log. Wave E's two
+    manual checks are the owner's.
+  - FE-7, 2026-12-12, on FE-6's branches: the legacy pieces are gone (D-9), and the style rules
+    are at zero.
   - The visual redesign follows FE-6 and FE-7 (C-92), from a brief the owner approves, on these layouts,
     components and tokens, and is merged before the first customer is onboarded (C-89).
   - FE-7 comes only after the migration, once the legacy references are verified, and before the

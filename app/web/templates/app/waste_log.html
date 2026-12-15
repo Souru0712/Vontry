@@ -1,8 +1,9 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<p class="small"><a href="/app/waste">← Log waste</a></p>
-<h1>Waste log</h1>
+{{ structure.page_header("Waste log", back_href="/app/waste", back_label="Log waste") }}
 {% if can(request, "data.export") %}<p class="small"><a href="/app/reports.csv?table=waste&range=custom&from={{ filters.since.isoformat() }}&to={{ filters.until.isoformat() }}{% if filters.location %}&location={{ filters.location }}{% endif %}">Waste by reason, item, product and person as CSV</a></p>{% endif %}
 <p class="muted">Every figure here comes from the stock records, so each loss counts once. A voided entry is left out.</p>
 
@@ -19,16 +20,16 @@
     <div class="field"><label for="item">Item</label><select id="item" name="item"><option value="">Any</option>{% for i in items %}<option value="{{ i.id }}"{% if filters.item == i.id %} selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="actor">Who</label><select id="actor" name="actor"><option value="">Anyone</option>{% for uid, who in people.items() %}<option value="{{ uid }}"{% if filters.actor == uid %} selected{% endif %}>{{ who }}</option>{% endfor %}</select></div>
   </div>
-  <button class="btn secondary" type="submit">Show</button>
+  {{ actions.button("Show", "secondary") }}
 </form>
 
 {% if costs %}
-<div class="card"><p style="margin:0;">Waste cost for the period: <strong>{{ summary.total_cost_cents|money(currency) }}</strong>{% if summary.uncosted %} <span class="small muted">plus items with no cost yet</span>{% endif %}</p></div>
+<div class="card"><p class="u-m-0">Waste cost for the period: <strong>{{ summary.total_cost_cents|money(currency) }}</strong>{% if summary.uncosted %} <span class="small muted">plus items with no cost yet</span>{% endif %}</p></div>
 {% endif %}
 
 <h2>Entries</h2>
 {% if not entries %}
-  <div class="card"><p style="margin:0;">No waste logged in this period.</p></div>
+  <div class="card"><p class="u-m-0">No waste logged in this period.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -37,21 +38,21 @@
   {% for entry in entries %}
     {% set e = entry.event %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ e.occurred_at|local("%d %b %H:%M %Z") }}</td>
+      <td class="small u-nowrap">{{ e.occurred_at|local("%d %b %H:%M %Z") }}</td>
       <td>
         {% if entry.losses[0].product %}<strong>{{ entry.losses[0].product }}</strong> × {{ e.quantity|num }}<br>{% endif %}
         {% for loss in entry.losses %}<span class="small">{{ loss.qty_base|qty(loss.unit) }} {{ loss.item }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}
       </td>
       <td class="small">{{ e.reason_label }}{% if e.note %}: {{ e.note }}{% endif %}</td>
       <td class="small">{{ entry.losses[0].person }}</td>
-      {% if costs %}<td class="small" style="white-space:nowrap;">{% if entry.cost_cents is none %}<span class="muted">unknown</span>{% else %}{{ entry.cost_cents|money(currency) }}{% endif %}</td>{% endif %}
+      {% if costs %}<td class="small u-nowrap">{% if entry.cost_cents is none %}<span class="muted">unknown</span>{% else %}{{ entry.cost_cents|money(currency) }}{% endif %}</td>{% endif %}
       <td>
         {% if can(request, "waste.void") or e.recorded_at >= void_until %}
-        <form method="post" action="/app/waste/{{ e.id }}/void" class="inline-form">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/waste/" ~ e.id ~ "/void", "inline-form") %}
           <input type="hidden" name="back" value="/app/waste/log">
           {% if can(request, "waste.void") %}<input name="reason" placeholder="Why void it" aria-label="Why void it" maxlength="300">{% endif %}
           <button class="btn small secondary" type="submit" aria-label="Void {{ entry.losses[0].product or entry.losses[0].item }} logged {{ e.occurred_at|local('%d %b %H:%M') }}">Void</button>
-        </form>
+        {% endcall %}
         {% endif %}
       </td>
     </tr>
@@ -89,7 +90,7 @@
 <h2>Found short at counts</h2>
 <p class="small muted">Stock that counts found missing in the same period: loss nobody logged.</p>
 {% if not short %}
-  <div class="card"><p style="margin:0;">Counts found nothing missing in this period.</p></div>
+  <div class="card"><p class="u-m-0">Counts found nothing missing in this period.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -107,24 +108,24 @@
 {% for r in reasons %}
   <tr>
     <td>
-      <form method="post" action="/app/waste/reasons/{{ r.id }}" class="inline-form">{{ csrf_field(request) }}
+      {% call actions.post_form(request, "/app/waste/reasons/" ~ r.id, "inline-form") %}
         <input name="label" value="{{ r.label }}" aria-label="Reason name" maxlength="80">
-        <button class="btn small secondary" type="submit">Rename</button>
-      </form>
+        {{ actions.button("Rename", "secondary", "small") }}
+      {% endcall %}
     </td>
     <td>
-      <form method="post" action="/app/waste/reasons/{{ r.id }}" class="inline-form">{{ csrf_field(request) }}
+      {% call actions.post_form(request, "/app/waste/reasons/" ~ r.id, "inline-form") %}
         <input type="hidden" name="active" value="{{ 'no' if r.is_active else 'yes' }}">
         <button class="btn small secondary" type="submit">{{ "Archive" if r.is_active else "Bring back" }}</button>
-      </form>
+      {% endcall %}
     </td>
   </tr>
 {% endfor %}
 </tbody></table>
 </div>
-<form method="post" action="/app/waste/reasons" class="inline-form">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/waste/reasons", "inline-form") %}
   <input name="label" placeholder="A new reason" aria-label="A new reason" maxlength="80" required>
-  <button class="btn small secondary" type="submit">Add</button>
-</form>
+  {{ actions.button("Add", "secondary", "small") }}
+{% endcall %}
 {% endif %}
 {% endblock %}

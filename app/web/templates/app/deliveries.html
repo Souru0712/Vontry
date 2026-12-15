@@ -1,15 +1,17 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Deliveries</h1>
+{{ structure.page_header("Deliveries") }}
 <p class="small muted">Receive a delivery by hand. For an invoice photo, use <a href="/app/receiving">Receiving</a>.</p>
-<form method="post" action="/app/deliveries" class="card">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/deliveries", "card") %}
   <div class="row">
     <div class="field"><label for="location_id">Where</label><select id="location_id" name="location_id">{% for p in places %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="supplier_id">From</label><select id="supplier_id" name="supplier_id"><option value="">No supplier</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
   </div>
-  <button class="btn" type="submit">Start a delivery</button>
-</form>
+  {{ actions.button("Start a delivery") }}
+{% endcall %}
 {% if receivings %}
 <div class="table-wrap">
 <table>

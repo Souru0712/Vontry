@@ -1,7 +1,9 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+{% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 <p class="small"><a href="/app">← Inventory</a></p>
 <h1>{{ provider }} connection</h1>
 
@@ -30,13 +32,13 @@
   </ul>
   {% endif %}
 
-  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+  <div class="u-flex u-gap-2 u-wrap">
     {% if connection and connection.status == "active" %}
-      <form method="post" action="/app/connection/disconnect">{{ csrf_field(request) }}
+      {% call actions.post_form(request, "/app/connection/disconnect") %}
         <button class="btn small secondary" type="submit">Disconnect {{ provider }}</button>
-      </form>
+      {% endcall %}
     {% else %}
-      <a class="btn small" href="/connect/square">{% if connection %}Reconnect{% else %}Connect{% endif %} {{ provider }}</a>
+      {{ actions.link_button("/connect/square", ("Reconnect" if connection else "Connect") ~ " " ~ provider, size="small") }}
     {% endif %}
   </div>
   {% if connection and connection.status == "active" %}
@@ -85,7 +87,7 @@
       <td>{{ place.name }}{% if place.address %}<br><span class="small muted">{{ place.address }}</span>{% endif %}{% if not place.active %} <span class="muted">(closed in {{ provider }})</span>{% endif %}</td>
       <td>
         {% if can_map %}
-        <form method="post" action="/app/connection/locations/{{ place.id }}" class="inline-form">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/connection/locations/" ~ place.id, "inline-form") %}
           <select name="location_id" aria-label="Location tracking {{ place.name }}">
             <option value="">Not tracked</option>
             {% for location in own_locations %}
@@ -94,8 +96,8 @@
               {% endif %}
             {% endfor %}
           </select>
-          <button class="btn small secondary" type="submit">Save</button>
-        </form>
+          {{ actions.button("Save", "secondary", "small") }}
+        {% endcall %}
         {% else %}
           {{ tracker.name if tracker else "Not tracked" }}
         {% endif %}

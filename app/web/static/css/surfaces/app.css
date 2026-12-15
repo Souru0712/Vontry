@@ -1,23 +1,23 @@
 /* The chrome (header, nav, footer) and the app's own screens: health, floor tiles. */
 @layer surface {
 header.site { background: var(--color-surface-glass); backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: var(--z-head); }
+  border-bottom: 1px solid var(--color-border); position: sticky; top: 0; z-index: var(--z-header); }
 header.site .inner { display: flex; align-items: center; gap: 24px; min-height: 64px; }
 header.site nav { margin-left: auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-header.site nav a { font-size: 14px; color: var(--muted); text-decoration: none; padding: 7px 10px;
-  border-radius: var(--r-sm); transition: color .18s ease, background .18s ease; }
-header.site nav a:hover { color: var(--ink); background: var(--sunk); }
+header.site nav a { font-size: 14px; color: var(--color-text-muted); text-decoration: none; padding: 7px 10px;
+  border-radius: var(--radius-sm); transition: color .18s ease, background .18s ease; }
+header.site nav a:hover { color: var(--color-text); background: var(--color-surface-sunken); }
 /* Ten links in a row need to say which one you are on. */
-header.site nav a.here { color: var(--ink); background: var(--sunk); font-weight: 500; }
+header.site nav a.here { color: var(--color-text); background: var(--color-surface-sunken); font-weight: 500; }
 header.site nav a.here::after { content: ""; display: block; height: 2px; margin-top: 5px;
-  border-radius: 2px; background: var(--accent); }
+  border-radius: 2px; background: var(--color-accent); }
 .brand { display: inline-flex; align-items: center; font-family: var(--font-display-plain);
-  font-weight: 600; font-size: 18px; letter-spacing: -0.02em; text-decoration: none; color: var(--ink);
+  font-weight: 600; font-size: 18px; letter-spacing: -0.02em; text-decoration: none; color: var(--color-text);
   white-space: nowrap; }
-.brand i { width: 17px; height: 17px; border-radius: 2px; background: var(--ink); position: relative;
+.brand i { width: 17px; height: 17px; border-radius: 2px; background: var(--color-text); position: relative;
   flex: none; margin-right: .5rem; }
-.brand i::after { content: ""; position: absolute; left: 5px; top: 5px; width: 7px; height: 7px; background: var(--accent); }
-.brand span { color: var(--accent); }
+.brand i::after { content: ""; position: absolute; left: 5px; top: 5px; width: 7px; height: 7px; background: var(--color-accent); }
+.brand span { color: var(--color-accent); }
 /* Links turn accent on hover in base; .brand's own colour would win from this later layer. */
 .brand:hover { color: var(--color-accent-hover); }
 
@@ -30,31 +30,31 @@ header.site nav a.here::after { content: ""; display: block; height: 2px; margin
 .health-score { text-decoration: none; color: inherit; display: block; }
 .health-number { font-family: var(--font-display-plain); font-size: 52px; font-weight: 500;
   letter-spacing: -0.04em; line-height: 1.02; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
-.health-number span { font-size: 18px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+.health-number span { font-size: 18px; color: var(--color-text-muted); font-weight: 400; margin-left: 3px; }
 .health-number.big { font-size: 72px; }
 .actions ul { margin: 6px 0 10px; padding-left: 18px; font-size: 14px; }
 .action-tier { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
-  letter-spacing: .16em; color: var(--muted); font-weight: 500; margin-top: 14px; }
+  letter-spacing: .16em; color: var(--color-text-muted); font-weight: 500; margin-top: 14px; }
 .health-hero { display: flex; gap: 34px; align-items: flex-start; flex-wrap: wrap; }
 .health-context { flex: 1 1 320px; }
 .change-lines { margin: 4px 0 0; padding-left: 0; list-style: none; }
 .change-lines .num { display: inline-block; min-width: 36px; font-variant-numeric: tabular-nums; font-weight: 500; }
 .dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
-.dimension .rule { margin: 14px 0 0; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.dimension .rule { margin: 14px 0 0; border-top: 1px solid var(--color-border-subtle); padding-top: 12px; }
 .item-list { padding-top: 2px; }
 @media (max-width: 760px) { .health-top { grid-template-columns: 1fr; } }
 /* A button keeps its own colours inside a notice or the header's nav, whose link rules would
    otherwise outrank it: grey or ink on the accent fails contrast (axe, T4.13). */
 .notice a.btn, header.site nav a.btn { color: var(--color-text-on-accent); }
-header.site nav a.btn:hover { color: var(--color-text-on-accent); background: var(--accent-dark); }
-.notice a.btn.secondary, header.site nav a.btn.secondary { color: var(--ink); }
-header.site nav a.btn.secondary:hover { background: var(--card); }
+header.site nav a.btn:hover { color: var(--color-text-on-accent); background: var(--color-accent-hover); }
+.notice a.btn.secondary, header.site nav a.btn.secondary { color: var(--color-text); }
+header.site nav a.btn.secondary:hover { background: var(--color-surface); }
 header.site .btn { padding: 7px 15px; font-size: 14px; }
 
-footer.site { border-top: 1px solid var(--line); padding: 30px 24px; color: var(--muted); font-size: 13px; }
+footer.site { border-top: 1px solid var(--color-border); padding: 30px 24px; color: var(--color-text-muted); font-size: 13px; }
 footer.site .inner { max-width: 1180px; margin: 0 auto; display: flex; gap: 20px; flex-wrap: wrap; }
-footer.site a { color: var(--muted); text-decoration: none; }
-footer.site a:hover { color: var(--ink); }
+footer.site a { color: var(--color-text-muted); text-decoration: none; }
+footer.site a:hover { color: var(--color-text); }
 
 @media (max-width: 720px) {
   header.site { position: static; }
@@ -68,13 +68,33 @@ footer.site a:hover { color: var(--ink); }
 /* The employee home (T2.21, UX-02/03): big targets, one column on a phone. */
 .floor-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
 .floor-task { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 88px;
-  padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card);
-  color: var(--ink); text-decoration: none; }
+  padding: 16px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface);
+  color: var(--color-text); text-decoration: none; }
 .floor-task strong { font-size: 18px; }
-.floor-task span { font-size: 13px; color: var(--muted); }
-.floor-task:hover, .floor-task:focus-visible { border-color: var(--accent); background: var(--accent-wash); }
+.floor-task span { font-size: 13px; color: var(--color-text-muted); }
+.floor-task:hover, .floor-task:focus-visible { border-color: var(--color-accent); background: var(--color-accent-wash); }
 .floor-task:hover { color: var(--color-accent-hover); }  /* as a:hover, from an earlier layer */
 .floor-select { min-height: 48px; font-size: 16px; flex: 1 1 200px; }
 .floor-button-small { min-height: 48px; }
 @media (max-width: 480px) { .floor-tasks { grid-template-columns: 1fr; } }
+/* FE-6 wave C: the 402 page's message keeps the width it had in the 560 px card (560 less 2 x 23
+   of padding and border), so it breaks where it did; the card is 620 (owner, wave C review). */
+.refusal-message { max-width: 514px; margin-inline: auto; }
+/* FE-6: the two-step setup page (app/mfa.html). */
+.recovery-codes { columns: 2; font-family: var(--font-code); font-size: 16px; line-height: 1.9; }
+.qr-frame { display: inline-block; background: var(--color-surface-qr); padding: var(--space-2);
+  border-radius: var(--radius-sm); }
+.setup-key { font-size: 15px; letter-spacing: 1px; }
+
+/* An invoice under review: its pages beside the lines read from them (FE-6). */
+.invoice-photos { flex: 1 1 240px; max-width: 320px; }
+.invoice-page { display: block; width: 100%; border-radius: var(--radius-sm); }
+.invoice-lines { flex: 3 1 520px; min-width: 0; }
+
+/* The dashboard's needs-attention list; an info item is quieter (FE-6). */
+.attention-item { display: flex; gap: var(--space-3); align-items: flex-start; flex-wrap: wrap;
+  padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
+.attention-item.quiet { opacity: .85; }
+/* Reorder's list beside its notes (FE-6). */
+.reorder-main { flex: 1 1 420px; }
 }

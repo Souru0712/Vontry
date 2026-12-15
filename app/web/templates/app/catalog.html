@@ -1,38 +1,41 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Items</h1>
-<p class="lede">Everything the business stocks, defined once and kept at one or more locations.</p>
+{{ structure.page_header("Items", "Everything the business stocks, defined once and kept at one or more locations.") }}
 
 {% if can(request, "item.edit") %}
-<p><a class="btn small" href="/app/catalog/new">Add an item</a>
-   <a class="btn small secondary" href="/app/catalog/categories">Categories</a></p>
+<p>{{ actions.link_button("/app/catalog/new", "Add an item", size="small") }}
+   {{ actions.link_button("/app/catalog/categories", "Categories", "secondary", "small") }}</p>
 {% endif %}
 
-<form method="get" action="/app/catalog" class="card" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
-  <div class="field" style="margin:0; flex:2 1 200px;">
+<form method="get" action="/app/catalog" class="card u-flex u-gap-3 u-wrap u-items-end u-mb-4">
+  <div class="field u-m-0 l-grow-2 u-basis-col-md">
     <label for="q">Search</label>
     <input id="q" name="q" value="{{ filters.q }}" placeholder="Name">
   </div>
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="category">Category</label>
     <select id="category" name="category">
       <option value="">Any</option>
       {% for c in categories %}<option value="{{ c.id }}"{% if c.id == filters.category %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
     </select>
   </div>
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="supplier">Supplier</label>
     <input id="supplier" name="supplier" value="{{ filters.supplier }}">
   </div>
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="status">Status</label>
     <select id="status" name="status">
       {% for value, label in (("active", "Active"), ("inactive", "Inactive"), ("all", "All")) %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </div>
   {% if locations|length > 1 %}
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="location">Location</label>
     <select id="location" name="location">
       <option value="">All</option>
@@ -40,13 +43,13 @@
     </select>
   </div>
   {% endif %}
-  <label class="small"><input type="checkbox" name="low" value="1"{% if filters.low %} checked{% endif %}> Low stock</label>
+  {{ forms.checkbox("Low stock", "low", "1", checked=filters.low) }}
   <label class="small"><input type="checkbox" name="expiring" value="1"{% if filters.expiring %} checked{% endif %}> Expiring this week</label>
-  <button class="btn secondary" type="submit">Show</button>
+  {{ actions.button("Show", "secondary") }}
 </form>
 
 {% if not rows %}
-  <div class="card"><p style="margin:0;">No items match.{% if can(request, "item.edit") %} <a href="/app/catalog/new">Add one</a>.{% endif %}</p></div>
+  <div class="card"><p class="u-m-0">No items match.{% if can(request, "item.edit") %} <a href="/app/catalog/new">Add one</a>.{% endif %}</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -54,13 +57,13 @@
   <tbody>
   {% for row in rows %}
     <tr>
-      <td style="min-width:180px;"><a href="/app/catalog/{{ row.item.id }}">{{ row.item.name }}</a></td>
+      <td class="u-min-col-md"><a href="/app/catalog/{{ row.item.id }}">{{ row.item.name }}</a></td>
       <td class="small">{{ type_labels[row.item.item_type] }}</td>
       <td class="small">{{ row.item.category or "" }}</td>
       <td class="small">{% for place in row.places %}{{ place.location.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
       <td>{{ row.on_hand_base|qty(row.item.display_unit) }}</td>
       <td class="small">
-        {% if not row.item.is_active %}<span class="pill expired">inactive</span>{% endif %}
+        {% if not row.item.is_active %}{{ feedback.status_pill("expired", "inactive") }}{% endif %}
         {% if row.low %}<span class="pill at_risk">low</span>{% endif %}
         {% if row.expiring %}<span class="pill at_risk">expiring</span>{% endif %}
       </td>

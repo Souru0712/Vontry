@@ -1,39 +1,42 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if request.query_params.get("labelled") %}
-  <div class="notice ok">Dated. That stock will now be sold first-expired-first-out.</div>
+  {% call feedback.notice("ok") %}Dated. That stock will now be sold first-expired-first-out.{% endcall %}
 {% elif request.query_params.get("removed") %}
-  <div class="notice ok">Date removed. The stock itself is unchanged.</div>
+  {% call feedback.notice("ok") %}Date removed. The stock itself is unchanged.{% endcall %}
 {% elif request.query_params.get("coverage") %}
-  <div class="notice ok">Noted. That item is out of the coverage figure from now on.</div>
+  {% call feedback.notice("ok") %}Noted. That item is out of the coverage figure from now on.{% endcall %}
 {% elif request.query_params.get("error") == "invalid" %}
-  <div class="notice error">Enter a quantity above zero and a valid date.</div>
+  {% call feedback.notice("error") %}Enter a quantity above zero and a valid date.{% endcall %}
 {% elif request.query_params.get("disposed") %}
-  <div class="notice ok">Disposed. What the lot held is logged as waste, reason past its date.</div>
+  {% call feedback.notice("ok") %}Disposed. What the lot held is logged as waste, reason past its date.{% endcall %}
 {% elif request.query_params.get("saved") %}
-  <div class="notice ok">Expiry settings saved.</div>
+  {% call feedback.notice("ok") %}Expiry settings saved.{% endcall %}
 {% elif request.query_params.get("error") == "empty" %}
-  <div class="notice error">That lot holds nothing to dispose of.</div>
+  {% call feedback.notice("error") %}That lot holds nothing to dispose of.{% endcall %}
 {% elif request.query_params.get("error") == "days" %}
-  <div class="notice error">The alert window is a number of days, 0 to 60.</div>
+  {% call feedback.notice("error") %}The alert window is a number of days, 0 to 60.{% endcall %}
 {% elif request.query_params.get("error") == "undated" %}
-  <div class="notice error">That is more than the stock without a date. Only stock that no batch holds can be given a date.</div>
+  {% call feedback.notice("error") %}That is more than the stock without a date. Only stock that no batch holds can be given a date.{% endcall %}
 {% endif %}
 
-<h1>Expiring</h1>
+{{ structure.page_header("Expiring") }}
 <p class="lede">Dated stock, sold first-expired-first-out. What will not sell in time is projected
 from the last four weeks of sales.</p>
 
 {% set costs = can(request, "inventory.view_costs") %}
-<div class="grid cols-3" style="margin: 18px 0 8px;">
+<div class="grid cols-3 u-mt-5 u-mb-2">
   <div class="card">
     <div class="stat-label">May expire unsold &middot; next {{ horizon }} days</div>
-    {% if costs %}<div class="stat" style="color: var(--warn);">{{ at_risk_cents|money(currency) }}</div>{% endif %}
+    {% if costs %}<div class="stat u-text-warn">{{ at_risk_cents|money(currency) }}</div>{% endif %}
     <div class="small muted">{{ at_risk_products }} product{{ "s" if at_risk_products != 1 else "" }}{% if costs %}, at cost{% endif %}</div>
   </div>
   <div class="card">
     <div class="stat-label">Past its date, still counted</div>
-    {% if costs %}<div class="stat" style="color: var(--danger);">{{ expired_cents|money(currency) }}</div>{% endif %}
+    {% if costs %}<div class="stat u-text-danger">{{ expired_cents|money(currency) }}</div>{% endif %}
     <div class="small muted">{{ expired_products }} product{{ "s" if expired_products != 1 else "" }}</div>
   </div>
   <div class="card">
@@ -55,8 +58,8 @@ from the last four weeks of sales.</p>
 
 {% if not rows %}
 <div class="card">
-  <h2 style="margin-top:0;">No dated stock yet</h2>
-  <p class="small muted" style="margin-bottom:0;">Stock gets a date two ways: receive a delivery and
+  <h2 class="u-mt-0">No dated stock yet</h2>
+  <p class="small muted u-mb-0">Stock gets a date two ways: receive a delivery and
   enter the best-before on the line &mdash; one date covers the whole line &mdash; or date what is
   already on the shelf below.</p>
 </div>
@@ -86,7 +89,7 @@ from the last four weeks of sales.</p>
           <div class="small muted">{{ item.location_name }}</div>
         {% endif %}
       </td>
-      <td style="white-space:nowrap;">
+      <td class="u-nowrap">
         <a href="/app/expiring/batches/{{ p.batch.id }}" title="This batch and every movement">{{ p.batch.expires_on.strftime("%d %b") }}</a>
         <div class="small muted">
           {% if p.days_left < 0 %}{{ -p.days_left }} day{{ "s" if p.days_left != -1 else "" }} ago
@@ -121,16 +124,15 @@ from the last four weeks of sales.</p>
       </td>
       <td>
         {% if can(request, "waste.record") %}
-        <form method="post" action="/app/expiring/{{ p.batch.id }}/dispose"
-              data-confirm="Throw away what this lot still holds? It is logged as waste.">{{ csrf_field(request) }}
-          <button class="btn small secondary" type="submit" title="Log what this lot holds as waste" aria-label="Dispose of the {{ item.name }} dated {{ p.batch.expires_on.strftime('%d %b %Y') }}">Dispose</button>
-        </form>
+        {% call actions.post_form(request, "/app/expiring/" ~ p.batch.id ~ "/dispose",
+              confirm="Throw away what this lot still holds? It is logged as waste.") %}
+        {{ actions.button("Dispose", "secondary", "small", attrs={"title": "Log what this lot holds as waste", "aria-label": "Dispose of the " ~ item.name ~ " dated " ~ p.batch.expires_on.strftime('%d %b %Y')}) }}
+        {% endcall %}
         {% endif %}
         {% if can(request, "count.record") %}
-        <form method="post" action="/app/expiring/{{ p.batch.id }}/remove"
-              data-confirm="Remove this date? The stock itself is not changed.">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/expiring/" ~ p.batch.id ~ "/remove", none, "Remove this date? The stock itself is not changed.") %}
           <button class="btn small secondary" type="submit" title="Remove a wrongly entered date" aria-label="Remove the date {{ p.batch.expires_on.strftime('%d %b %Y') }} from {{ item.name }}">Remove</button>
-        </form>
+        {% endcall %}
         {% endif %}
       </td>
     </tr>
@@ -146,9 +148,9 @@ accounts for it.</p>
 
 <h2>Expiration tracking coverage</h2>
 <div class="card">
-  <div style="display:flex; gap:24px; align-items:baseline; flex-wrap:wrap;">
+  <div class="u-flex u-gap-6 u-items-baseline u-wrap">
     <div>
-      <div class="stat" style="color: {{ 'var(--accent-dark)' if coverage.percent >= 80 else 'var(--warn)' }};">
+      <div class="stat {{ 'u-text-accent' if coverage.percent >= 80 else 'u-text-warn' }}">
         {{ coverage.percent }}%
       </div>
       <div class="small muted">of stock that can expire has a date</div>
@@ -167,7 +169,7 @@ accounts for it.</p>
   </div>
 
   {% if coverage.needs_dates %}
-  <p class="small muted" style="margin:14px 0 6px;">Most valuable first. Anything that never goes
+  <p class="small muted u-mt-4 u-mb-2">Most valuable first. Anything that never goes
   off can be taken out of this figure, so the percentage means something.</p>
   <div class="table-wrap">
   <table>
@@ -180,11 +182,11 @@ accounts for it.</p>
         {% if costs %}<td>{{ row.undated_cents|money(currency) }}</td>{% endif %}
         <td>
           {% if can(request, "item.edit") %}
-          <form method="post" action="/app/expiring/perishable">{{ csrf_field(request) }}
+          {% call actions.post_form(request, "/app/expiring/perishable") %}
             <input type="hidden" name="stock_item_id" value="{{ row.item.id }}">
             <input type="hidden" name="perishable" value="no">
-            <button class="btn small secondary" type="submit">Never expires</button>
-          </form>
+            {{ actions.button("Never expires", "secondary", "small") }}
+          {% endcall %}
           {% endif %}
         </td>
       </tr>
@@ -193,19 +195,19 @@ accounts for it.</p>
   </table>
   </div>
   {% if coverage.needs_dates|length > 12 %}
-    <p class="small muted" style="margin:10px 0 0;">
+    <p class="small muted u-mt-3 u-mb-0">
       and {{ coverage.needs_dates|length - 12 }} more.
     </p>
   {% endif %}
   {% else %}
-    <p class="small muted" style="margin:14px 0 0;">Everything that can expire carries a date.</p>
+    <p class="small muted u-mt-4 u-mb-0">Everything that can expire carries a date.</p>
   {% endif %}
 </div>
 
 {% if can(request, "count.record") %}
 <h2>Date stock already on the shelf</h2>
 <div class="card">
-  <form method="post" action="/app/expiring/label" class="row">{{ csrf_field(request) }}
+  {% call actions.post_form(request, "/app/expiring/label", "row") %}
     <div>
       <label for="stock_item_id">Item</label>
       <select id="stock_item_id" name="stock_item_id" required>
@@ -222,22 +224,22 @@ accounts for it.</p>
       <label for="expires_on">Best before</label>
       <input id="expires_on" name="expires_on" type="date" required min="{{ today.isoformat() }}">
     </div>
-    <div style="flex: 0 0 auto;">
-      <button class="btn" type="submit">Add date</button>
+    <div class="u-flex-none">
+      {{ actions.button("Add date") }}
     </div>
-  </form>
-  <p class="small muted" style="margin:10px 0 0;">Check one pack and enter the date for all of them.
+  {% endcall %}
+  <p class="small muted u-mt-3 u-mb-0">Check one pack and enter the date for all of them.
   The quantity is in the item&rsquo;s own unit, and your stock level does not change.</p>
 </div>
 {% endif %}
 {% if can(request, "alerts.configure") %}
 <h2 id="expiry-settings">Expiry settings</h2>
-<form method="post" action="/app/expiring/settings" class="card">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/expiring/settings", "card") %}
   <div class="row">
     <div class="field">
       <label for="alert_days">Flag a lot this many days before its date</label>
       <input id="alert_days" name="alert_days" inputmode="numeric" value="{{ tenant.expiry_alert_days }}">
-      <p class="small muted" style="margin:4px 0 0;">An item can set its own on its page.</p>
+      <p class="small muted u-mt-1 u-mb-0">An item can set its own on its page.</p>
     </div>
     <div class="field">
       <label for="auto_dispose">Write off expired prepared batches at day close</label>
@@ -245,10 +247,10 @@ accounts for it.</p>
         <option value="no"{% if not tenant.auto_dispose_prepared %} selected{% endif %}>No, we dispose of them ourselves</option>
         <option value="yes"{% if tenant.auto_dispose_prepared %} selected{% endif %}>Yes, log them as waste automatically</option>
       </select>
-      <p class="small muted" style="margin:4px 0 0;">Only prepared items, and only once the day's sales have taken what they used.</p>
+      <p class="small muted u-mt-1 u-mb-0">Only prepared items, and only once the day's sales have taken what they used.</p>
     </div>
   </div>
-  <button class="btn secondary" type="submit">Save</button>
-</form>
+  {{ actions.button("Save", "secondary") }}
+{% endcall %}
 {% endif %}
 {% endblock %}

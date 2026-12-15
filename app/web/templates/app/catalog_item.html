@@ -1,19 +1,22 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
 {% block content %}
 {% set editable = can(request, "item.edit") %}
 <p class="small"><a href="/app/catalog">&larr; Items</a></p>
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+{% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 
 <h1>{{ item.name }} {% if not item.is_active %}<span class="pill expired">inactive</span>{% endif %}</h1>
 <p class="lede">{{ type_labels[item.item_type] }}{% if item.category %} · {{ item.category }}{% endif %} · counted in {{ unit_label }}</p>
-{% if item.item_type in ("prepared", "finished") and can(request, "recipe.view") %}<p><a class="btn small secondary" href="/app/recipes/item/{{ item.id }}">Production recipe</a></p>{% endif %}
+{% if item.item_type in ("prepared", "finished") and can(request, "recipe.view") %}<p>{{ actions.link_button("/app/recipes/item/" ~ item.id, "Production recipe", "secondary", "small") }}</p>{% endif %}
 
 {% if editable %}
 <h2>Details</h2>
-<form method="post" action="/app/catalog/{{ item.id }}" class="card" style="max-width:760px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/catalog/" ~ item.id, "card l-measure-lg") %}
   <div class="row">
-    <div class="field" style="flex: 2 1 260px;">
+    <div class="field l-grow-2">
       <label for="name">Name</label>
       <input id="name" name="name" required value="{{ item.name }}">
     </div>
@@ -66,12 +69,9 @@
       <select id="batch_order" name="batch_order">{% for key, label in batch_orders.items() %}<option value="{{ key }}"{% if key == item.batch_order %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     </div>
   </div>
-  <div class="field">
-    <label for="notes">Notes</label>
-    <textarea id="notes" name="notes" rows="2">{{ item.notes or '' }}</textarea>
-  </div>
-  <button class="btn" type="submit">Save</button>
-</form>
+  {{ forms.textarea_field("Notes", "notes", value=item.notes or '', rows=2) }}
+  {{ actions.button("Save") }}
+{% endcall %}
 {% endif %}
 
 <h2>Locations</h2>
@@ -79,8 +79,8 @@
 {% if editable %}
   {% for place in row.places %}
     {% set s = place.setting %}
-    <form method="post" action="/app/catalog/{{ item.id }}/settings/{{ s.id }}" class="card" style="max-width:760px; margin-bottom:12px;">{{ csrf_field(request) }}
-      <p style="margin:0 0 10px;"><strong>{{ place.location.name }}</strong>
+    {% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/settings/" ~ s.id, "card l-measure-lg u-mb-3") %}
+      <p class="u-mt-0 u-mb-3"><strong>{{ place.location.name }}</strong>
         <span class="muted">&middot; {{ place.stock.qty_base|qty(item.display_unit) }} on hand</span>
         {% if place.low %}<span class="pill at_risk">low</span>{% endif %}
         {% if not s.is_active %}<span class="pill expired">not stocked</span>{% endif %}</p>
@@ -109,7 +109,7 @@
         </div>
       </div>
       <button class="btn small secondary" type="submit">Save {{ place.location.name }}</button>
-    </form>
+    {% endcall %}
   {% endfor %}
 {% else %}
 <div class="table-wrap">
@@ -134,13 +134,13 @@
 {% endif %}
 
 {% if editable and elsewhere %}
-<form method="post" action="/app/catalog/{{ item.id }}/stock-at" class="card" style="display:flex; gap:8px; align-items:flex-end; max-width:520px; margin-bottom:16px;">{{ csrf_field(request) }}
-  <div class="field" style="margin:0;">
+{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/stock-at", "card u-flex u-gap-2 u-items-end l-measure-xs u-mb-4") %}
+  <div class="field u-m-0">
     <label for="location_id">Also stock it at</label>
     <select id="location_id" name="location_id">{% for loc in elsewhere %}<option value="{{ loc.id }}">{{ loc.name }}</option>{% endfor %}</select>
   </div>
-  <button class="btn small secondary" type="submit">Add</button>
-</form>
+  {{ actions.button("Add", "secondary", "small") }}
+{% endcall %}
 {% endif %}
 
 {% if can(request, "inventory.view_costs") %}
@@ -150,22 +150,22 @@
 they were posted at.</p>
 {% for place in row.places %}
   {% set history = cost_history.get(place.location.id, []) %}
-  <div class="card" style="max-width:760px; margin-bottom:12px;">
-    <p style="margin:0 0 6px;"><strong>{{ place.location.name }}</strong>
+  <div class="card l-measure-lg u-mb-3">
+    <p class="u-mt-0 u-mb-2"><strong>{{ place.location.name }}</strong>
       <span class="muted">&middot; {{ place.stock.cost_per_base_cents|unit_cost(item.display_unit, place.location.currency) }}</span></p>
     {% if history %}
-    <p class="small muted" style="margin:0 0 8px;">{% for h in history %}{{ h.effective_at|local("%d %b %Y") }}: {{ h.cost_per_base_cents|unit_cost(item.display_unit, place.location.currency) }} ({{ h.source_type }}){% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
+    <p class="small muted u-mt-0 u-mb-2">{% for h in history %}{{ h.effective_at|local("%d %b %Y") }}: {{ h.cost_per_base_cents|unit_cost(item.display_unit, place.location.currency) }} ({{ h.source_type }}){% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
     {% endif %}
     {% if can(request, "receiving.edit_costs") %}
-    <form method="post" action="/app/catalog/{{ item.id }}/cost" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">{{ csrf_field(request) }}
+    {% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/cost", "u-flex u-gap-2 u-wrap u-items-end") %}
       <input type="hidden" name="location_id" value="{{ place.location.id }}">
       <input type="hidden" name="unit" value="{{ item.display_unit }}">
-      <div class="field" style="margin:0;">
+      <div class="field u-m-0">
         <label for="price_{{ place.location.id }}">Cost per {{ unit_label }}</label>
-        <input id="price_{{ place.location.id }}" name="price" inputmode="decimal" required style="width:110px;">
+        <input id="price_{{ place.location.id }}" name="price" inputmode="decimal" required class="u-w-ctl-md">
       </div>
-      <button class="btn small secondary" type="submit">Set cost</button>
-    </form>
+      {{ actions.button("Set cost", "secondary", "small") }}
+    {% endcall %}
     {% endif %}
   </div>
 {% endfor %}
@@ -174,7 +174,7 @@ they were posted at.</p>
 <h2>Packages</h2>
 <p class="small muted">How {{ item.name }} comes: a case of 6 &times; 1 gal, a bottle of 750 ml. Counts and deliveries can be entered in any of them.</p>
 {% if item.packages %}
-<div class="table-wrap" style="margin-bottom:12px;">
+<div class="table-wrap u-mb-3">
 <table>
   <thead><tr><th>Package</th><th>Holds</th><th>In {{ base_label }}</th><th>Deliveries</th>{% if editable %}<th></th>{% endif %}</tr></thead>
   <tbody>
@@ -184,8 +184,8 @@ they were posted at.</p>
       <td>{{ p.quantity|num }} {{ p.unit|unit }}</td>
       <td>{% if package_bases[p.id] is not none %}{{ package_bases[p.id]|num }} {{ base_label }}{% else %}<span class="small muted">needs a conversion</span>{% endif %}</td>
       <td>{% if p.is_purchase %}<span class="pill ok">arrive by this</span>{% elif editable %}
-        <form method="post" action="/app/catalog/{{ item.id }}/packages/{{ p.id }}/purchase" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Deliveries arrive by the package {{ p.name }}">Arrive by this</button></form>{% endif %}</td>
-      {% if editable %}<td><form method="post" action="/app/catalog/{{ item.id }}/packages/{{ p.id }}/remove" style="margin:0;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Remove the package {{ p.name }}">Remove</button></form></td>{% endif %}
+        {% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/packages/" ~ p.id ~ "/purchase", "u-m-0") %}<button class="btn small secondary" type="submit" aria-label="Deliveries arrive by the package {{ p.name }}">Arrive by this</button>{% endcall %}{% endif %}</td>
+      {% if editable %}<td>{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/packages/" ~ p.id ~ "/remove", "u-m-0") %}<button class="btn small secondary" type="submit" aria-label="Remove the package {{ p.name }}">Remove</button>{% endcall %}</td>{% endif %}
     </tr>
   {% endfor %}
   </tbody>
@@ -193,7 +193,7 @@ they were posted at.</p>
 </div>
 {% endif %}
 {% if editable %}
-<form method="post" action="/app/catalog/{{ item.id }}/packages" class="card" style="max-width:760px; margin-bottom:16px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/packages", "card l-measure-lg u-mb-4") %}
   <div class="row">
     <div class="field">
       <label for="package_name">Name</label>
@@ -216,8 +216,8 @@ they were posted at.</p>
     </div>
   </div>
   <label class="small"><input type="checkbox" name="purchase" value="yes"> Deliveries arrive in this package</label>
-  <p style="margin:10px 0 0;"><button class="btn small" type="submit">Add package</button></p>
-</form>
+  <p class="u-mt-3 u-mb-0">{{ actions.button("Add package", size="small") }}</p>
+{% endcall %}
 {% endif %}
 
 <h2>Conversions</h2>
@@ -226,12 +226,12 @@ they were posted at.</p>
 <ul>
   {% for c in item.conversions %}
     <li>{{ c.from_quantity|num }} {{ c.from_unit|unit }} = {{ c.to_quantity|num }} {{ c.to_unit|unit }}
-      {% if editable %}<form method="post" action="/app/catalog/{{ item.id }}/conversions/{{ c.id }}/remove" style="display:inline; margin:0 0 0 8px;">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Remove the conversion {{ c.from_quantity|num }} {{ c.from_unit|unit }} = {{ c.to_quantity|num }} {{ c.to_unit|unit }}">Remove</button></form>{% endif %}</li>
+      {% if editable %}{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/conversions/" ~ c.id ~ "/remove", "u-inline u-my-0 u-ml-2") %}<button class="btn small secondary" type="submit" aria-label="Remove the conversion {{ c.from_quantity|num }} {{ c.from_unit|unit }} = {{ c.to_quantity|num }} {{ c.to_unit|unit }}">Remove</button>{% endcall %}{% endif %}</li>
   {% endfor %}
 </ul>
 {% endif %}
 {% if editable %}
-<form method="post" action="/app/catalog/{{ item.id }}/conversions" class="card" style="max-width:760px; margin-bottom:16px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/conversions", "card l-measure-lg u-mb-4") %}
   <div class="row">
     <div class="field">
       <label for="from_quantity">Amount</label>
@@ -254,8 +254,8 @@ they were posted at.</p>
       </select>
     </div>
   </div>
-  <button class="btn small" type="submit">Add conversion</button>
-</form>
+  {{ actions.button("Add conversion", size="small") }}
+{% endcall %}
 {% endif %}
 
 <h2>Barcodes and codes</h2>
@@ -268,14 +268,14 @@ they were posted at.</p>
 {% if editable %}
 <h2>{{ "Bring it back" if not item.is_active else "Stop using it" }}</h2>
 {% if item.is_active %}
-<form method="post" action="/app/catalog/{{ item.id }}/deactivate" class="card" style="max-width:620px;">{{ csrf_field(request) }}
-  <p style="margin:0 0 10px;">Deactivating keeps every count, delivery and sale on record and takes the item out of pick lists. Nothing is deleted.</p>
-  <button class="btn secondary" type="submit">Deactivate</button>
-</form>
+{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/deactivate", "card l-measure-sm") %}
+  <p class="u-mt-0 u-mb-3">Deactivating keeps every count, delivery and sale on record and takes the item out of pick lists. Nothing is deleted.</p>
+  {{ actions.button("Deactivate", "secondary") }}
+{% endcall %}
 {% else %}
-<form method="post" action="/app/catalog/{{ item.id }}/activate" class="card" style="max-width:620px;">{{ csrf_field(request) }}
-  <button class="btn" type="submit">Bring it back</button>
-</form>
+{% call actions.post_form(request, "/app/catalog/" ~ item.id ~ "/activate", "card l-measure-sm") %}
+  {{ actions.button("Bring it back") }}
+{% endcall %}
 {% endif %}
 {% endif %}
 {% endblock %}

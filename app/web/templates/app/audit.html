@@ -1,29 +1,30 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<p class="small"><a href="/app/settings">&larr; Settings</a></p>
-<h1>Business history</h1>
-<p class="lede">Every change to {% if business_wide %}the business settings, locations, team, connections and plan{% else %}your locations{% endif %}: who made it, when, and what it was before. Nothing here can be edited or removed.</p>
+{% set lede %}Every change to {% if business_wide %}the business settings, locations, team, connections and plan{% else %}your locations{% endif %}: who made it, when, and what it was before. Nothing here can be edited or removed.{% endset %}
+{{ structure.page_header("Business history", lede, "/app/settings", "Settings") }}
 
-<form method="get" action="/app/audit" class="card" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; max-width:760px; margin-bottom:16px;">
-  <div class="field" style="margin:0;">
+<form method="get" action="/app/audit" class="card u-flex u-gap-3 u-wrap u-items-end l-measure-lg u-mb-4">
+  <div class="field u-m-0">
     <label for="category">Kind of change</label>
     <select id="category" name="category">
       <option value="">Everything</option>
       {% for key, label in categories.items() %}<option value="{{ key }}"{% if key == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </div>
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="person">Person</label>
     <select id="person" name="person">
       <option value="">Anyone</option>
       {% for id, email in people %}<option value="{{ id }}"{% if id == person %} selected{% endif %}>{{ email }}</option>{% endfor %}
     </select>
   </div>
-  <button class="btn secondary" type="submit">Show</button>
+  {{ actions.button("Show", "secondary") }}
 </form>
 
 {% if not rows %}
-  <div class="card"><p style="margin:0;">No changes recorded{% if category or person %} for this filter{% endif %} yet.</p></div>
+  <div class="card"><p class="u-m-0">No changes recorded{% if category or person %} for this filter{% endif %} yet.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -31,9 +32,9 @@
   <tbody>
   {% for event, email in rows %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ event.at|local("%b %d, %Y %H:%M %Z") }}</td>
+      <td class="small u-nowrap">{{ event.at|local("%b %d, %Y %H:%M %Z") }}</td>
       <td class="small">{% if event.actor_kind == "system" %}<span class="muted">Vontry</span>{% elif event.actor_kind == "support" %}Support{% if email %} ({{ email }}){% endif %}{% else %}{{ email or "A former member" }}{% endif %}</td>
-      <td style="min-width:260px;">
+      <td class="u-min-col-xl">
         {{ event.summary }}
         {% if event.before and event.after %}
           <div class="small muted">{% for key, value in event.after.items() %}{{ key }}: {{ event.before.get(key) if event.before.get(key) is not none else "—" }} &rarr; {{ value if value is not none else "—" }}{% if not loop.last %} · {% endif %}{% endfor %}</div>

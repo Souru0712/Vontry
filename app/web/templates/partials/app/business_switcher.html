@@ -1,12 +1,13 @@
+{% import "components/actions.html" as actions %}
 {% set businesses = request.state.businesses or [] %}
 {% if businesses|length > 1 %}
-  <form method="post" action="/app/organizations/switch" style="display:inline-flex; gap:6px; align-items:center; margin:0 6px;">{{ csrf_field(request) }}
+  {% call actions.post_form(request, "/app/organizations/switch", "u-inline-flex u-gap-2 u-items-center u-my-0 u-mx-2") %}
     <label for="switch-business" class="small muted">Business</label>
     <select id="switch-business" name="membership_id">
       {% for id, name, current in businesses %}
         <option value="{{ id }}"{% if current %} selected{% endif %}>{{ name }}</option>
       {% endfor %}
     </select>
-    <button class="btn secondary" type="submit">Switch</button>
-  </form>
+    {{ actions.button("Switch", "secondary") }}
+  {% endcall %}
 {% endif %}

@@ -1,6 +1,7 @@
 {% extends "layouts/app.html" %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-<h1>Inventory health</h1>
+{{ structure.page_header("Inventory health") }}
 <p class="lede">How healthy your stock is right now, and exactly why. Every dimension is scored by
 a rule written next to it.</p>
 
@@ -15,17 +16,17 @@ a rule written next to it.</p>
   </div>
   <div class="health-context">
     {% if trend.benchmark %}
-      <p style="margin:0;">
+      <p class="u-m-0">
         <strong>{{ trend.benchmark.percent|abs }}% {{ "better" if trend.benchmark.percent >= 0 else "worse" }}</strong>
         than your {{ trend.benchmark.days }}-day average of {{ trend.benchmark.average }}.
       </p>
     {% else %}
-      <p class="small muted" style="margin:0;">A comparison with your own average appears after three
+      <p class="small muted u-m-0">A comparison with your own average appears after three
       nights of history. It is recorded automatically every night.</p>
     {% endif %}
 
     {% if trend.change %}
-      <p style="margin:12px 0 4px;">
+      <p class="u-mt-3 u-mb-1">
         <strong>{{ "%+d"|format(trend.change.points) }} point{{ "s" if trend.change.points|abs != 1 else "" }}</strong>
         since {{ trend.compared_with.strftime("%d %b") }}
       </p>
@@ -36,7 +37,7 @@ a rule written next to it.</p>
         {% endfor %}
       </ul>
       {% else %}
-      <p class="small muted" style="margin:0;">Nothing measurable changed.</p>
+      <p class="small muted u-m-0">Nothing measurable changed.</p>
       {% endif %}
     {% endif %}
   </div>
@@ -92,7 +93,7 @@ a rule written next to it.</p>
 </div>
 {% endif %}
 
-<p class="small muted" style="margin-top:22px;">Status bands: 90 and above excellent, 75 healthy,
+<p class="small muted u-mt-6">Status bands: 90 and above excellent, 75 healthy,
 60 needs attention, 40 at risk, below 40 critical. A dimension with nothing to measure is left out
 and the rest are reweighted, rather than scoring a perfect 100 for data that does not exist.</p>
 {% endblock %}

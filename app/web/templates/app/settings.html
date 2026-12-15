@@ -1,47 +1,49 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if request.query_params.get("saved") == "1" %}
-  <div class="notice ok">Saved. This applies to {{ user.email }}.</div>
+  {% call feedback.notice("ok") %}Saved. This applies to {{ user.email }}.{% endcall %}
 {% endif %}
 
-<h1>Settings</h1>
+{{ structure.page_header("Settings") }}
 {% if can(request, "settings.manage") or can(request, "alerts.configure") %}<p class="small">{% if can(request, "settings.manage") %}<a href="/app/settings/business">Business settings →</a>{% endif %}{% if can(request, "settings.manage") and can(request, "alerts.configure") %} · {% endif %}{% if can(request, "alerts.configure") %}<a href="/app/settings/alerts">Alert settings →</a>{% endif %}</p>{% endif %}
 <p class="lede">What Vontry sends to {{ user.email }}.</p>
 
 {% if suppressed %}
-<div class="notice error">
+{% call feedback.notice("error") %}
   We stopped emailing this address because {{ "it bounced" if suppressed.source == "bounce" else "of a spam complaint" if suppressed.source == "complaint" else "it was suppressed by hand" }}.
   {% if suppressed.reason %}<br><span class="small">{{ suppressed.reason }}</span>{% endif %}
   <br><span class="small">Email {{ support_email or "support" }} once the address works again and we will switch it back on.</span>
-</div>
+{% endcall %}
 {% endif %}
 
-<form method="post" action="/app/settings/email" class="card" style="max-width:620px;">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/settings/email", "card l-measure-sm") %}
   {% for field, attribute, label, description in email_settings %}
-  <label style="display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--line, #eef2f0);">
-    <input type="checkbox" name="{{ field }}" value="1" {% if user[attribute] %}checked{% endif %}
-           style="flex:0 0 auto; width:16px; height:16px; margin:3px 0 0;">
+  <label class="check-row">
+    <input type="checkbox" name="{{ field }}" value="1" {% if user[attribute] %}checked{% endif %}>
     <span>
       <strong>{{ label }}</strong>
       <div class="small muted">{{ description }}</div>
     </span>
   </label>
   {% endfor %}
-  <p style="margin:16px 0 0;">
-    <button class="btn" type="submit">Save</button>
+  <p class="u-mt-4 u-mb-0">
+    {{ actions.button("Save") }}
   </p>
-</form>
+{% endcall %}
 
-<p class="small muted" style="max-width:620px;">
+<p class="small muted l-measure-sm">
   Sign-in links and anything else you asked for are always sent, whatever is ticked here.
 </p>
 
 {% if can(request, "settings.manage") %}
 <h2>Business</h2>
-{% if request.query_params.get("saved") == "business" %}<div class="notice ok">Business details saved.</div>{% endif %}
-{% if request.query_params.get("error") == "name" %}<div class="notice error">The business needs a name.</div>{% endif %}
-{% if request.query_params.get("error") == "email" %}<div class="notice error">That contact email does not look right.</div>{% endif %}
-<form method="post" action="/app/settings/business" class="card" style="max-width:620px;">{{ csrf_field(request) }}
+{% if request.query_params.get("saved") == "business" %}{% call feedback.notice("ok") %}Business details saved.{% endcall %}{% endif %}
+{% if request.query_params.get("error") == "name" %}{% call feedback.notice("error") %}The business needs a name.{% endcall %}{% endif %}
+{% if request.query_params.get("error") == "email" %}{% call feedback.notice("error") %}That contact email does not look right.{% endcall %}{% endif %}
+{% call actions.post_form(request, "/app/settings/business", "card l-measure-sm") %}
   <div class="field">
     <label for="business_name">Business name</label>
     <input id="business_name" name="business_name" required value="{{ tenant.name }}">
@@ -54,17 +56,17 @@
     <label for="contact_email">Contact email for the account (optional)</label>
     <input id="contact_email" name="contact_email" type="email" value="{{ tenant.contact_email or '' }}">
   </div>
-  <p style="margin:12px 0 0;"><button class="btn" type="submit">Save</button>
-     {% if can(request, "location.manage") %}<a class="btn secondary" href="/app/locations">Locations</a>{% endif %}
-     {% if can(request, "team.manage") %}<a class="btn secondary" href="/app/team">Team</a>{% endif %}</p>
-</form>
+  <p class="u-mt-3 u-mb-0">{{ actions.button("Save") }}
+     {% if can(request, "location.manage") %}{{ actions.link_button("/app/locations", "Locations", "secondary") }}{% endif %}
+     {% if can(request, "team.manage") %}{{ actions.link_button("/app/team", "Team", "secondary") }}{% endif %}</p>
+{% endcall %}
 {% endif %}
 
 <h2>Password</h2>
-{% if request.query_params.get("password") == "changed" %}<div class="notice ok">Password changed. Every other device is signed out.</div>{% endif %}
-{% if request.query_params.get("password") == "wrong" %}<div class="notice error">Your current password was not right.</div>{% endif %}
-{% if request.query_params.get("password") == "short" %}<div class="notice error">Use at least 10 characters for the new password.</div>{% endif %}
-<form method="post" action="/app/settings/password" class="card" style="max-width:620px;">{{ csrf_field(request) }}
+{% if request.query_params.get("password") == "changed" %}{% call feedback.notice("ok") %}Password changed. Every other device is signed out.{% endcall %}{% endif %}
+{% if request.query_params.get("password") == "wrong" %}{% call feedback.notice("error") %}Your current password was not right.{% endcall %}{% endif %}
+{% if request.query_params.get("password") == "short" %}{% call feedback.notice("error") %}Use at least 10 characters for the new password.{% endcall %}{% endif %}
+{% call actions.post_form(request, "/app/settings/password", "card l-measure-sm") %}
   <div class="field">
     <label for="current_password">Current password</label>
     <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
@@ -73,87 +75,87 @@
     <label for="new_password">New password</label>
     <input id="new_password" name="new_password" type="password" minlength="10" required autocomplete="new-password">
   </div>
-  <button class="btn" type="submit">Change password</button>
-  <p class="small muted" style="margin:10px 0 0;">Changing it signs you out on every other device.</p>
-</form>
+  {{ actions.button("Change password") }}
+  <p class="small muted u-mt-3 u-mb-0">Changing it signs you out on every other device.</p>
+{% endcall %}
 
 <h2>Two-step sign-in</h2>
-<div class="card" style="max-width:620px;">
+<div class="card l-measure-sm">
   {% if user.mfa_enabled_at %}
-    <p style="margin:0 0 10px;">On. Signing in asks for a code from your authenticator app.</p>
-    <a class="btn secondary" href="/app/settings/mfa">Manage</a>
+    <p class="u-mt-0 u-mb-3">On. Signing in asks for a code from your authenticator app.</p>
+    {{ actions.link_button("/app/settings/mfa", "Manage", "secondary") }}
   {% else %}
-    <p style="margin:0 0 10px;">Off. Add a code from your phone to your password, so a stolen password alone can't open your account.</p>
-    <a class="btn" href="/app/settings/mfa">Turn on two-step sign-in</a>
+    <p class="u-mt-0 u-mb-3">Off. Add a code from your phone to your password, so a stolen password alone can't open your account.</p>
+    {{ actions.link_button("/app/settings/mfa", "Turn on two-step sign-in") }}
   {% endif %}
 </div>
 
 <h2>Sessions</h2>
-<form method="post" action="/app/sessions/end-all" class="card" style="max-width:620px;">{{ csrf_field(request) }}
-  <p style="margin:0 0 10px;">Signed in on a shared or lost device? End every session you have, here included.</p>
-  <button class="btn secondary" type="submit">Log out all devices</button>
-</form>
+{% call actions.post_form(request, "/app/sessions/end-all", "card l-measure-sm") %}
+  <p class="u-mt-0 u-mb-3">Signed in on a shared or lost device? End every session you have, here included.</p>
+  {{ actions.button("Log out all devices", "secondary") }}
+{% endcall %}
 
 {% if can(request, "audit.view") %}
 <h2>Business history</h2>
-<div class="card" style="max-width:620px;">
-  <p style="margin:0 0 10px;">Who changed the business settings, locations, team, connections and plan, and when.</p>
-  <a class="btn secondary" href="/app/audit">Open the history</a>
+<div class="card l-measure-sm">
+  <p class="u-mt-0 u-mb-3">Who changed the business settings, locations, team, connections and plan, and when.</p>
+  {{ actions.link_button("/app/audit", "Open the history", "secondary") }}
 </div>
 {% endif %}
 
 {% if can(request, "data.export") %}
 <h2>Your data</h2>
-<div class="card" style="max-width:620px;">
-  <p style="margin:0 0 10px;">Download every record of the business, with its invoice photos, at any time.</p>
-  <a class="btn secondary" href="/app/exports">Export your data</a>
+<div class="card l-measure-sm">
+  <p class="u-mt-0 u-mb-3">Download every record of the business, with its invoice photos, at any time.</p>
+  {{ actions.link_button("/app/exports", "Export your data", "secondary") }}
 </div>
 {% endif %}
 
 {% if can(request, "account.delete") %}
-<div class="card" style="max-width:620px; margin-top:12px;">
-  <p style="margin:0 0 10px;">{% if tenant.deletion_due_at %}<strong>This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.</strong>{% else %}Delete the business and everything in it.{% endif %}</p>
+<div class="card l-measure-sm u-mt-3">
+  <p class="u-mt-0 u-mb-3">{% if tenant.deletion_due_at %}<strong>This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.</strong>{% else %}Delete the business and everything in it.{% endif %}</p>
   <a class="btn secondary" href="/app/settings/deletion">{{ "Keep the business" if tenant.deletion_due_at else "Delete the business" }}</a>
 </div>
 {% endif %}
 
 <h2>Billing</h2>
-<div class="card" style="max-width:620px;">
-  <p style="margin:0 0 4px;">
-    <strong>{{ account.plan_name }}</strong>{% if can(request, "subscription.view") %} <a class="small" href="/app/subscription" style="margin-left:6px;">What it includes</a>{% endif %}
-    <span class="pill {{ 'ok' if not account.read_only else 'expired' }}" style="margin-left:6px;">
+<div class="card l-measure-sm">
+  <p class="u-mt-0 u-mb-1">
+    <strong>{{ account.plan_name }}</strong>{% if can(request, "subscription.view") %} <a class="small u-ml-2" href="/app/subscription">What it includes</a>{% endif %}
+    <span class="pill {{ 'ok' if not account.read_only else 'expired' }} u-ml-2">
       {{ account.status.replace("_", " ") }}
     </span>
   </p>
   {% if account.trial_days_left is not none %}
-    <p class="small muted" style="margin:0 0 12px;">
+    <p class="small muted u-mt-0 u-mb-3">
       {{ account.trial_days_left }} day{{ "s" if account.trial_days_left != 1 else "" }} left of your trial.
     </p>
   {% elif tenant.subscription_ends_at %}
-    <p class="small muted" style="margin:0 0 12px;">
+    <p class="small muted u-mt-0 u-mb-3">
       Cancelled: ends {{ tenant.subscription_ends_at|local("%d %b %Y") }}, with nothing more to pay.
     </p>
   {% elif tenant.current_period_end and account.status == "active" %}
-    <p class="small muted" style="margin:0 0 12px;">
+    <p class="small muted u-mt-0 u-mb-3">
       Renews {{ tenant.current_period_end|local("%d %b %Y") }}.
     </p>
   {% else %}
-    <p class="small muted" style="margin:0 0 12px;">{{ account.message or "" }}</p>
+    <p class="small muted u-mt-0 u-mb-3">{{ account.message or "" }}</p>
   {% endif %}
 
   {% if not can(request, "subscription.manage") %}
-    <p class="small muted" style="margin:0;">The account owner manages the subscription.</p>
+    <p class="small muted u-m-0">The account owner manages the subscription.</p>
   {% elif tenant.stripe_customer_id and billing_configured %}
-    <form method="post" action="/billing/portal">{{ csrf_field(request) }}
-      <button class="btn small" type="submit">Manage or cancel subscription</button>
-    </form>
-    <p class="small muted" style="margin:10px 0 0;">
+    {% call actions.post_form(request, "/billing/portal") %}
+      {{ actions.button("Manage or cancel subscription", size="small") }}
+    {% endcall %}
+    <p class="small muted u-mt-3 u-mb-0">
       Change your card, switch plan or cancel. Cancelling keeps your data and your Square sync;
       you just cannot change stock until you subscribe again.
     </p>
   {% else %}
-    <a class="btn small secondary" href="/pricing">See the plans</a>
-    <p class="small muted" style="margin:10px 0 0;">Subscribing takes a minute and can be cancelled from here afterwards.</p>
+    {{ actions.link_button("/pricing", "See the plans", "secondary", "small") }}
+    <p class="small muted u-mt-3 u-mb-0">Subscribing takes a minute and can be cancelled from here afterwards.</p>
   {% endif %}
 </div>
 {% endblock %}

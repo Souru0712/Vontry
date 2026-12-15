@@ -1,7 +1,9 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Waste</h1>
+{{ structure.page_header("Waste") }}
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/waste?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
@@ -11,7 +13,7 @@
   <p class="small"><a href="/app/waste?location={{ place.id }}">← Choose something else</a></p>
   <h2>{{ item.name if item else size.product.name ~ " " ~ size.name }}</h2>
   {% if size %}<p class="small muted">The ingredients of its recipe leave stock, as the recipe was when it was wasted.</p>{% endif %}
-  <form method="post" action="/app/waste">{{ csrf_field(request) }}
+  {% call actions.post_form(request, "/app/waste") %}
     <input type="hidden" name="location_id" value="{{ place.id }}">
     {% if item %}<input type="hidden" name="inventory_item_id" value="{{ item.id }}">{% else %}<input type="hidden" name="product_variation_id" value="{{ size.id }}">{% endif %}
     <div class="row">
@@ -49,8 +51,8 @@
       <label for="note">Note (optional)</label>
       <input id="note" name="note" maxlength="300">
     </div>
-    <button class="btn" type="submit">Log waste</button>
-  </form>
+    {{ actions.button("Log waste") }}
+  {% endcall %}
 {% else %}
   <p class="muted">Choose what was thrown away.</p>
   {% if sizes or recent %}
@@ -75,14 +77,14 @@
   <tbody>
   {% for e in recent %}
     <tr>
-      <td class="small" style="white-space:nowrap;">{{ e.occurred_at|local("%H:%M %Z") }}</td>
+      <td class="small u-nowrap">{{ e.occurred_at|local("%H:%M %Z") }}</td>
       <td>{{ labels.get(e.id, "") }}</td>
-      <td style="white-space:nowrap;">{{ e.quantity|num }} {{ e.unit|unit if e.unit else "" }}</td>
+      <td class="u-nowrap">{{ e.quantity|num }} {{ e.unit|unit if e.unit else "" }}</td>
       <td class="small">{{ e.reason_label }}{% if e.note %}: {{ e.note }}{% endif %}</td>
       <td>
         {% if e.status == "voided" %}<span class="small muted">Voided</span>
         {% elif e.recorded_at >= void_until %}
-          <form method="post" action="/app/waste/{{ e.id }}/void">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Void {{ e.quantity|num }} {{ e.unit|unit if e.unit else '' }} {{ labels.get(e.id, '') }} logged at {{ e.occurred_at|local('%H:%M') }}">Void</button></form>
+          {% call actions.post_form(request, "/app/waste/" ~ e.id ~ "/void") %}<button class="btn small secondary" type="submit" aria-label="Void {{ e.quantity|num }} {{ e.unit|unit if e.unit else '' }} {{ labels.get(e.id, '') }} logged at {{ e.occurred_at|local('%H:%M') }}">Void</button>{% endcall %}
         {% endif %}
       </td>
     </tr>

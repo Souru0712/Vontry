@@ -16,7 +16,12 @@ from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped
 from app.batches import new_batch
-from app.extract.expiry import ExpiryReader, ExpiryReadError, get_reader
+from app.extract.expiry import (
+    ExpiryReader,
+    ExpiryReadError,
+    ExpiryReaderUnavailable,
+    get_reader,
+)
 from app.ledger.posting import post_transaction
 from app.models import (
     IdentifierType,
@@ -142,6 +147,8 @@ def read_expiry_photo(
     reader = reader or get_reader()
     try:
         read = reader.read(image, media_type)
+    except ExpiryReaderUnavailable:
+        raise  # not this photo's fault: the caller says reading is not set up
     except ExpiryReadError as exc:
         log.info("could not read a date photo: %s", exc)
         return DateReading(None, "unknown", ZERO, "", str(exc), False)

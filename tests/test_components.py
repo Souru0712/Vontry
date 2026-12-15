@@ -1,10 +1,9 @@
 """FE-5 (ADR-0106): the component library in app/web/templates/components/.
 
-Each macro is checked against a piece of markup a page writes by hand today: the piece is found
-in its page as written, and the page's text and the macro call render to the same HTML for the
-same values, character for character once whitespace is collapsed. Moving a page onto a macro
-(FE-6) therefore changes nothing on screen. Once a page's folder has moved (FE-6, wave by wave),
-the page holds the case's own macro call in place of the markup.
+Each macro is checked against a piece of markup a page wrote by hand before FE-6: the hand markup
+and the macro call render to the same HTML for the same values, character for character once
+whitespace is collapsed, so moving a page onto a macro changed nothing on screen. Since FE-6 the
+page holds the case's own macro call in place of the markup.
 """
 
 from __future__ import annotations
@@ -19,7 +18,6 @@ import pytest
 from jinja2 import nodes
 
 from app.web.templating import templates
-from tests.test_style_rules import MIGRATED
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "app" / "web" / "templates"
@@ -202,8 +200,8 @@ CASES = [
     Case(
         "forms.fieldset",
         "app/supplier.html",
-        """<fieldset class="field"><legend>Delivery days</legend>{% for day in weekdays %}<label class="small" style="margin-right:8px;"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}</fieldset>""",
-        """{% call forms.fieldset("Delivery days") %}{% for day in weekdays %}<label class="small" style="margin-right:8px;"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}{% endcall %}""",
+        """<fieldset class="field"><legend>Delivery days</legend>{% for day in weekdays %}<label class="small u-mr-2"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}</fieldset>""",
+        """{% call forms.fieldset("Delivery days") %}{% for day in weekdays %}<label class="small u-mr-2"><input type="checkbox" name="delivery_days" value="{{ day }}"{% if day in chosen_days %} checked{% endif %}{% if not manage %} disabled{% endif %}> {{ day|capitalize }}</label>{% endfor %}{% endcall %}""",
         [{"weekdays": ["mon", "tue"], "chosen_days": ["tue"], "manage": False}],
     ),
     Case(
@@ -310,8 +308,8 @@ CASES = [
     Case(
         "structure.card",
         "app/counts.html",
-        '<div class="card"><p style="margin:0;">No counts yet.</p></div>',
-        '{% call structure.card() %}<p style="margin:0;">No counts yet.</p>{% endcall %}',
+        '<div class="card"><p class="u-m-0">No counts yet.</p></div>',
+        '{% call structure.card() %}<p class="u-m-0">No counts yet.</p>{% endcall %}',
     ),
 ]
 
@@ -323,10 +321,7 @@ def _id(case: Case) -> str:
 @pytest.mark.parametrize("case", CASES, ids=_id)
 def test_the_markup_is_written_so_in_its_page(case):
     page = squeeze((TEMPLATES / case.page).read_text(encoding="utf-8"))
-    if case.page.split("/")[0] in MIGRATED:
-        assert squeeze(case.call) in page
-    else:
-        assert squeeze(case.markup) in page
+    assert squeeze(case.call) in page
 
 
 @pytest.mark.parametrize("case", CASES, ids=_id)

@@ -240,6 +240,16 @@ implementation sessions; the detail lives in `docs/`.
   and calls `upload_wait()` first (C-76, ADR-0103). A person's own account is erased only by
   `forget_person()` (`app/forget.py`, C-78, ADR-0104): an inactive account is an erased one, named
   "A former member" (`member_names()`); a new place that stores a person's address joins it.
+- Frontend (ADR-0106, Track F):
+  - Each page extends its area's layout in `templates/layouts/`. The chrome lives in
+    `partials/`, and repeated markup in the `components/` macros, which carry no access logic:
+    the page makes the permission checks.
+  - Style lives in `app/web/static/css/`, each rule in its cascade layer. No template outside
+    `email/` writes a `style=""`, a `<style>` block or a literal colour; colours and font stacks
+    are written only in `tokens/brand.css`. Tests hold all of this at zero.
+  - Spacing, widths and type sizes come from the token scales, through `l-` primitives and `u-`
+    utilities. Every such class needs a rule (a test checks).
+  - A script writes its own markup and never calls a macro.
 - Every response carries CSP and the other security headers (`app/web/headers.py`). Inline
   `<script>` tags need `nonce="{{ request.state.csp_nonce }}"`; no inline event handlers or
   `javascript:` URLs (a test enforces both). Templates see only `PublicSettings`, never secrets.
@@ -351,6 +361,7 @@ implementation sessions; the detail lives in `docs/`.
 - Postgres run: set `TEST_DATABASE_URL` to an empty Postgres 16 database.
 - Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
   `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
+  The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
 - UI parity (FE-1, ADR-0106): `UI_PARITY_LABEL=<label> uv run pytest -m parity tests/test_ui_parity.py
   -k capture` saves every page's HTML and screenshots under `var/parity/<label>/`; capture the
   base commit, then the change, then `UI_PARITY_BASE=<a> UI_PARITY_HEAD=<b> uv run pytest -m parity

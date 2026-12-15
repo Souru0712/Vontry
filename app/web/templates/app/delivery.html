@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 <p class="small"><a href="/app/deliveries">← Deliveries</a></p>
@@ -22,14 +23,14 @@
       <td class="small">{{ issues.get(line.id, [])|join(", ") }}{% if line.reject_reason %} ({{ line.reject_reason }}){% endif %}{% if line.expires_on %} · dated {{ line.expires_on.strftime("%d %b") }}{% endif %}</td>
       <td>
         {% if line.status == "open" %}
-        <form method="post" action="/app/deliveries/lines/{{ line.id }}/remove">{{ csrf_field(request) }}<button class="btn small secondary" type="submit" aria-label="Remove the line for {{ item.name if item else 'this item' }}">Remove</button></form>
+        {% call actions.post_form(request, "/app/deliveries/lines/" ~ line.id ~ "/remove") %}<button class="btn small secondary" type="submit" aria-label="Remove the line for {{ item.name if item else 'this item' }}">Remove</button>{% endcall %}
         {% elif line.status == "posted" and can(request, "receiving.correct") %}
         <details><summary class="small">Correct</summary>
-        <form method="post" action="/app/deliveries/lines/{{ line.id }}/correct">{{ csrf_field(request) }}
+        {% call actions.post_form(request, "/app/deliveries/lines/" ~ line.id ~ "/correct") %}
           <input name="accepted" placeholder="Right quantity" aria-label="Right quantity" inputmode="decimal" required>
           <input name="reason" placeholder="Why" aria-label="Why" required maxlength="300">
-          <button class="btn small secondary" type="submit">Correct</button>
-        </form>
+          {{ actions.button("Correct", "secondary", "small") }}
+        {% endcall %}
         </details>
         {% endif %}
       </td>
@@ -42,7 +43,7 @@
 
 {% if receiving.status == "draft" %}
 <h2>Add what arrived</h2>
-<form method="post" action="/app/deliveries/{{ receiving.id }}/lines" class="card">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/deliveries/" ~ receiving.id ~ "/lines", "card") %}
   <div class="row">
     <div class="field"><label for="inventory_item_id">Item</label><select id="inventory_item_id" name="inventory_item_id" required>{% for i in items %}<option value="{{ i.id }}" {% if entered.inventory_item_id == i.id|string %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="unit">Unit</label><input id="unit" name="unit" placeholder="the item's unit" value="{{ entered.unit or '' }}"></div>
@@ -58,12 +59,12 @@
     <div class="field"><label for="lot_code">Lot</label><input id="lot_code" name="lot_code" maxlength="80" value="{{ entered.lot_code or '' }}"></div>
   </div>
   <div class="field"><label for="reject_reason">Why not all accepted (if so)</label><input id="reject_reason" name="reject_reason" maxlength="200" value="{{ entered.reject_reason or '' }}"></div>
-  <button class="btn secondary" type="submit">Add the line</button>
-</form>
+  {{ actions.button("Add the line", "secondary") }}
+{% endcall %}
 {% if receiving.lines and can(request, "receiving.post") %}
-<form method="post" action="/app/deliveries/{{ receiving.id }}/post" style="margin-top:12px;">{{ csrf_field(request) }}
-  <button class="btn" type="submit">Post the delivery</button>
-</form>
+{% call actions.post_form(request, "/app/deliveries/" ~ receiving.id ~ "/post", "u-mt-3") %}
+  {{ actions.button("Post the delivery") }}
+{% endcall %}
 {% endif %}
 {% endif %}
 {% endblock %}

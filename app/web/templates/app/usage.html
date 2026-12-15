@@ -1,13 +1,15 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Usage</h1>
+{{ structure.page_header("Usage") }}
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/usage?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
 <p class="small muted">Ingredients used without a sale: staff meals, samples, catering by weight. They leave stock as manual usage.</p>
 
-<form method="post" action="/app/usage" class="card">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/usage", "card") %}
   <input type="hidden" name="location_id" value="{{ place.id }}">
   <input type="hidden" name="token" value="{{ token }}">
   <datalist id="unit-list">{% for u in units %}<option value="{{ u }}">{% endfor %}</datalist>
@@ -26,8 +28,8 @@
     </div>
     <div class="field"><label for="note">Note (needed for Other)</label><input id="note" name="note" maxlength="200"></div>
   </div>
-  <button class="btn" type="submit">Record usage</button>
-</form>
+  {{ actions.button("Record usage") }}
+{% endcall %}
 
 <h2>Since {{ since.strftime("%a %d %b") }}</h2>
 {% if used %}

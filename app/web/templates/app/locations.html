@@ -1,26 +1,29 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
-{% if request.query_params.get("saved") %}<div class="notice ok">Location saved.</div>{% endif %}
-{% if request.query_params.get("archived") %}<div class="notice ok">Location archived. Its items and history are kept.</div>{% endif %}
-{% if request.query_params.get("restored") %}<div class="notice ok">Location restored.</div>{% endif %}
+{% if request.query_params.get("saved") %}{% call feedback.notice("ok") %}Location saved.{% endcall %}{% endif %}
+{% if request.query_params.get("archived") %}{% call feedback.notice("ok") %}Location archived. Its items and history are kept.{% endcall %}{% endif %}
+{% if request.query_params.get("restored") %}{% call feedback.notice("ok") %}Location restored.{% endcall %}{% endif %}
 {% if request.query_params.get("error") == "limit" %}
-  <div class="notice error">Your plan covers {{ allowance }} active location{{ "s" if allowance != 1 else "" }}. Archive one or upgrade first.</div>
+  {% call feedback.notice("error") %}Your plan covers {{ allowance }} active location{{ "s" if allowance != 1 else "" }}. Archive one or upgrade first.{% endcall %}
 {% endif %}
 
-<h1>Locations</h1>
+{{ structure.page_header("Locations") }}
 <p class="lede">Each location keeps its own stock, time zone and business day. "Today", expiry
 dates and reports follow the location's clock.</p>
 
 <p>
   {% if room %}
-    <a class="btn small" href="/app/locations/new">Add location</a>
+    {{ actions.link_button("/app/locations/new", "Add location", size="small") }}
   {% else %}
     <span class="small muted">Your plan covers {{ allowance }} active location{{ "s" if allowance != 1 else "" }}.</span>
   {% endif %}
 </p>
 
 {% if not locations %}
-  <div class="card"><p style="margin:0;">No locations yet. Add one to start adding stock, or connect Square to bring yours in.</p></div>
+  <div class="card"><p class="u-m-0">No locations yet. Add one to start adding stock, or connect Square to bring yours in.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -44,9 +47,9 @@ dates and reports follow the location's clock.</p>
       </td>
       <td>
         {% if location.archived_at %}
-          <form method="post" action="/app/locations/{{ location.id }}/restore">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Restore</button></form>
+          {% call actions.post_form(request, "/app/locations/" ~ location.id ~ "/restore") %}{{ actions.button("Restore", "secondary", "small") }}{% endcall %}
         {% else %}
-          <form method="post" action="/app/locations/{{ location.id }}/archive">{{ csrf_field(request) }}<button class="btn small secondary" type="submit">Archive</button></form>
+          {% call actions.post_form(request, "/app/locations/" ~ location.id ~ "/archive") %}{{ actions.button("Archive", "secondary", "small") }}{% endcall %}
         {% endif %}
       </td>
     </tr>

@@ -41,6 +41,473 @@ issues · decisions · next task.
 
 **Next task**
 - FE-6 and FE-7's pull requests, on the owner's approval.
+## 2026-12-13 — The scanner: one read is one action, a working Start camera, an honest date reader
+
+From the owner's phone check of wave E (its entry below, 2026-12-13): three defects in the
+scanner's script as written since 2026-09-15 (`d0c84be`). No task ID yet: task IDs wait until
+FE-6 and FE-7 merge. On `fix/scanner-rereads`, on top of FE-7; not pushed.
+
+**Implemented**
+- One read is one action (`app/web/templates/app/scan.html`): once a lookup opens a result, the
+  camera keeps running (Scan the date photographs it) but its reads wait, with the browser's
+  reader not even asked, until the person taps Scan the next one, now on every result screen
+  (found, not recognised, done). Before, the same code was looked up again every 1.5 seconds
+  while in view and each lookup redrew the result, discarding a receive or count half filled in.
+  A code whose check digit fails holds nothing, so a clean read still replaces it. Scan the next
+  one moves the cursor to the typed-code field only with the camera off, where a phone's keyboard
+  would not cover it.
+- Start camera works before the barcode library arrives: the 336 KB library is deferred, so it
+  no longer holds up the script that wires the buttons; Start camera is disabled until that
+  script has run. With no browser reader (an iPhone), the camera opens at once and says "Loading
+  the barcode reader…" until the library arrives; if it fails to load, the page says so instead
+  of "This browser cannot read barcodes".
+- Scan the date with no AI key: `get_reader()` returns `UnavailableExpiryReader`, whose refusal
+  (`ExpiryReaderUnavailable`) the route answers with "Reading dates from a photo is not set up
+  here. Type the date instead." Before, the stand-in reader answered "nothing legible in the
+  photo. Try again", though nothing had read it.
+- `tests/test_browser_scanner.py`, in Chromium with its fake camera, runs in the browser CI job:
+  a scripted browser reader holds a barcode in view through a link and a receive half filled in;
+  a misread is replaced by the next clean read; the library held back, the camera opens and a
+  real barcode in the fake camera's picture is read through ZXing, once; a library that fails
+  to load is named. Route and page tests in `tests/test_scanning.py`.
+
+**Verified**
+- `tests/test_browser_scanner.py`: 4 passed. Against the old page, 3 fail (the receive test
+  saw 3 lookups in 3 seconds; neither library message appears) and the misread case passes,
+  as it should: the old page already kept reading after a misread.
+- The scanner, date photo, date and account suites: 95 passed. Full suite on SQLite: 1736
+  passed, 37 skipped. Axe in Chromium on every page: passed. ruff, ruff format, mypy (210
+  files) and the docs checker: clean.
+- The owner's phone check of the fix (iPhone, 2026-12-14, a fresh demo built from this commit
+  with no AI key, through a temporary tunnel): passed by the owner's account, everything but
+  Scan the date working end to end, nothing reset while a barcode stayed in view. The demo's
+  records agree: 3 lookups for 3 scans, the code linked once, one `receipt` (one batch,
+  best-before 2026-12-31), no count saved. Scan the date answered that reading is not set up,
+  as it should without a key.
+
+**Files changed**
+- `app/web/templates/app/scan.html`, `app/extract/expiry.py`, `app/orchestration/scanning.py`,
+  `app/web/scanning.py`, `tests/test_scanning.py`, `tests/test_browser_scanner.py`,
+  `.github/workflows/ci.yml`, `CLAUDE.md`, `docs/EXECUTION-LOG.md`,
+  `docs/product/PRODUCT_DECISIONS.md`.
+
+**Decisions for the owner**
+- Approve the fix and where it lands: as its own change after FE-7.
+- Proposed, not done: compress responses (for example Starlette's `GZipMiddleware`). The
+  barcode library is 336 KB uncompressed and 99 KB compressed; a technical decision, it needs
+  its own ADR and approval.
+- From the phone check, two OPEN decisions: PD-85, a scanned item shows its details (levels,
+  last count, batches and dates) in place of the Inventory button, which opens the dashboard;
+  PD-86, Scan the date, since makers code their dates differently: recommended hidden until
+  R2, where the spec has it (BAT-FR-17).
+
+---
+
+## 2026-12-12 — FE-7: the legacy frontend pieces retired, the style rules at zero (Track F)
+
+**Implemented**
+- Removed, each confirmed unreferenced by any template, script or Python module and without a
+  planned use (D-9): `base.html`, `app/web/static/landing.css`, `app/_health_block.html`, the
+  32 old token aliases (225 uses moved to their roles), the eight snack-box pill rules
+  (`.pill.short` kept) and `.is-disabled`.
+- `tests/test_style_rules.py`: no `style=""`, `<style>` block or literal colour in a template
+  outside the emails; the per-wave list is gone, and FE-5's cases check each page's call.
+- The header test reads `/static/css/surfaces/marketing.css`; TARGET_ARCHITECTURE §7 and
+  `CLAUDE.md` state the frontend rules. The optional items (CSP `'unsafe-inline'`, BE-2, fonts)
+  are not done: each needs its own approval.
+
+**Verified**
+- ruff, ruff format, mypy (210 files) and the docs checker: clean. Style rules, components,
+  layout contracts, security headers, accessibility, brand, asset URLs: 122 passed.
+- Parity against wave F, both captured 2026-12-12 15:40-15:49 UTC: 381 files, 127
+  differences, every one a stylesheet version; no markup or screenshot changed.
+- Final parity, the FE-1 baseline (`var/parity/fe1-run1`, 2026-12-09) against FE-7: 381 files,
+  347 differences. They are FE-2 to FE-5's approved differences and FE-6's, listed per wave
+  above for the owner.
+- Full suite on SQLite: 1732 passed, 37 skipped, 1 failed:
+  `test_a_busy_server_refusing_some_sign_ins_is_reported_not_thrown_away`, the wall-clock
+  failure PR #79 fixed. #79 is merged and FE-6's branches are rebased onto it: at FE-7,
+  `tests/test_load.py` passes (11).
+  `test_every_screen_the_driver_opens_loads_for_each_role` passes, so every screen the load
+  driver opens still loads.
+- Axe in Chromium on every page: passed.
+- Again on 2026-12-13, after wave F's fix to the dashboard's warning colours (its entry):
+  parity against the corrected wave F, 127 differences, every one a stylesheet version; the
+  FE-1 baseline against FE-7, 347 differences, as before; ruff, ruff format, mypy and the
+  docs checker clean; style rules, components, layout contracts, security headers,
+  accessibility, brand and asset URLs, 120 passed; `tests/test_load.py`, 11 passed.
+
+**Decisions for the owner**
+- Approve the removals and the final parity report.
+
+---
+
+## 2026-12-12 — FE-6 wave F: the dashboard, reports and the shared partials without inline styles (Track F)
+
+**Implemented**
+- 101 `style=""` out, and none is left outside the emails; `MAX_STYLE_ATTRIBUTES` is 0.
+  - 12 pages: the dashboard, `_sales_status`, `_health_block`, exceptions, reorder, suppliers
+    and a supplier, reports and a report, valuation, health and promotions.
+  - 4 partials every application page includes: the business and session notices, the business
+    switcher and log out.
+- Mapped as in the earlier waves, with these named classes and choices:
+  - the dashboard's needs-attention items take `.attention-item`, quieter with `.quiet` for an
+    info item, in `surfaces/app.css`;
+  - its finished checklist steps take `muted`, the colour they had;
+  - its figures, and valuation's, take `.grid.l-stats-wide`;
+  - reorder's list takes `.reorder-main`; promotions' columns keep their starts
+    (`u-basis-col-xl`, `u-basis-col-lg`);
+  - conditional margins and the missing-sales colour pick a class where they picked a value.
+  - the dashboard's waste and may-expire figures are amber only when not zero, as before. A
+    first version left their `{% if %}` empty and the colour unconditional: found in the
+    review's comparison on 2026-12-13, and `test_no_condition_is_left_empty` now holds
+    every template to it.
+- The support banner's Leave form stays hand-written: as a macro call it would gain whitespace
+  inside an inline form.
+- Two more FE-5 cases are now written in their pages as their calls: the supplier's notes field and
+  its delivery days. The delivery-days case writes `class="small u-mr-2"` where it wrote
+  `style="margin-right:8px;"`.
+- Every wave defines the utilities it uses. The class test now reads every quoted string,
+  so it also sees a class passed to a macro (`post_form(..., "u-inline")`). Before that, it
+  missed `u-inline` and `u-my-2` in wave C and `u-my-0` and `u-my-4` in wave D: team's and an
+  item's inline forms stacked, a visible difference that wave C's and D's entries first listed
+  as spacing. Each is now defined in its own wave, and the captures below are of the corrected
+  commits.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- Every page with a session notice: its button or link sits 8 px after the text (was 6). That
+  includes the two-step reminder on each owner page and the founder's notices. The business
+  switcher's margins are 8 px (were 6).
+- The dashboard: a needs-attention item has 12 px of padding (was 10); 4 px taller.
+- The dashboard's stock table, for every role: the count field is 96 px wide, the shared
+  small-control width (was 88), and Save sits 8 px after it (was 6), so the Record count
+  column is 10 px wider and the other columns give way. Found in the review's comparison
+  on 2026-12-13; the first list left it out.
+- Promotions: 8 to 10 px taller. Exceptions, reorder and health shift by 1 or 2 px.
+
+**Verified**
+- Parity against wave E's commit, captured again for the review on 2026-12-13 (18:53 and 19:02
+  UTC, after the fix above): 381 files, 256 differences, as on 2026-12-12:
+  - 32 pages differ only in stylesheet versions;
+  - 92 captures have markup changes, since the partials are on every application page;
+  - 132 screenshots changed: 110 by the notice button's 2 px alone, and 22 as listed above.
+- Waves C and D captured again after the fix (B to C, C to D, 15:31-15:38 UTC). Wave C no
+  longer changes team at all. Wave D makes an item's page 8 px taller (was 33). Both entries
+  are corrected.
+- Tests:
+  - 505 passed and 1 skipped, across 28 suites: wave F's (dashboard, sales status, health and
+    its flow, exceptions, reorder, suppliers, reports, promotions and its flow, sales coverage);
+    those the partials touch (web, accounts, founder, memberships, sessions, lifecycle,
+    deletion, two-step, billing); isolation, permissions, accessibility, security headers,
+    onboarding, standalone and alerts;
+  - style rules, components and layout contracts again after the fix.
+  - again at the corrected commit, 2026-12-13: those suites with style rules, components and
+    layout contracts, 592 passed and 1 skipped; ruff, ruff format, mypy and the docs
+    checker clean; axe in Chromium on every page passed.
+  - the full suite at the corrected commit, 2026-12-13 22:55 to 2026-12-14 04:55 UTC: 1730
+    passed, 37 skipped, 5 failed, all in `tests/test_sales_coverage.py`. Its `TODAY` is
+    fixed when the file is collected, so a run that starts before midnight UTC and reaches
+    it after midnight compares two dates. Reproduced on `main` (`2f20e71`) by putting that
+    date one day behind: the same 5 fail. Wave F changes neither the file nor the code it
+    tests; run again at once, it passes (11).
+
+**Decisions for the owner**
+- Approve wave F's differences under D-5, including the 2 px shift of every session notice's
+  button.
+- Visual review approved by the owner, 2026-12-13: the 17 distinct before/after views,
+  desktop and phone, in the review page (`var/parity/review/wave-f.html`), with no
+  corrections requested; the session notices, the business switcher, the dashboard's
+  attention card and wider count field, promotions, exceptions, reorder and health all
+  accepted. Technical and accessibility sign-off follow separately.
+
+---
+
+## 2026-12-12 — FE-6 wave E: the floor and stock operations without inline styles (Track F)
+
+**Implemented**
+- 18 pages, 136 `style=""` out: the floor, counts and a count, the opening count, expiring and a
+  batch, waste and its log, production, receiving and an invoice's review, deliveries and a
+  delivery, the scanner, usage, daily sales, and the sales import and its review.
+- Every declaration is mapped as in waves C and D, plus these:
+  - hand-set sizes take `u-text-md`, `-lg`, `-xl` and `-figure` (16, 17, 18 px and 1.25 em);
+  - a count's row of figures takes `.grid.l-stats` (cards at least 150 px), and wave F's
+    takes `.l-stats-wide` (170 px);
+  - an invoice's review lays out its pages and its lines with `.invoice-photos`,
+    `.invoice-page` and `.invoice-lines`, in `surfaces/app.css`;
+  - the coverage figure on expiring picks `u-text-accent` or `u-text-warn` where it picked a
+    colour.
+- The scanner's script writes classes where it wrote `style=""`, nothing else. A new test fails
+  on a macro call inside a `<script>`: the conversion first wrote five of the script's buttons
+  and links as macro calls, and they are back as written.
+- Notices keep the role they had, which here is none. The conversion script had given 38 notices
+  in waves A, C and D a `role` of `alert` or `status`. That is taken out in each wave's own
+  commit, before review, so no page's semantics change.
+- Notices, plain forms, buttons and page headers move onto the macros. Five FE-5 cases are now
+  written in their pages as their calls. The empty-counts case in `tests/test_components.py`
+  now writes `class="u-m-0"` where it wrote `style="margin:0;"`, in its markup and in its call.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- A count, expiring, the floor, the scanner and daily sales: vertical gaps are on the scale (6, 10,
+  14, 18 and 22 px become 8, 12, 16, 20 and 24), so a count is 8 px taller, expiring 6, the
+  others 2; the floor's list is indented 20 px (was 18).
+- Daily sales: a size's quantity field is 96 px wide (was 6 em, 84 px at the table's text size),
+  so the Sold column is 27 px wider and the Product column narrower.
+- An invoice's review:
+  - the extra-page card has 12 px of padding (was 10), with 12 px gaps (were 10), so its photo
+    is 4 px narrower;
+  - the supplier note sits 8 px under the fields (was 6);
+  - the invoice page has a 6 px radius (was 8), `--radius-sm`, as wave C's QR frame;
+  - a line's item list is at least 180 px wide (was 170), its total 96 px (was 90) and its new
+    item's case 64 px (was 70), 8 px from its unit (was 6): the table, which scrolls sideways
+    as before, is 10 px wider, 16 for someone who sees costs;
+  - the page is 6 px taller, 16 on a phone.
+- Not in the captured states, rendered separately from both commits:
+  - the item name on a prepared batch's label and on production's label is 1.25 em, 20 px
+    (were 1.2 em, 19.2 px, and 1.3 em, 20.8 px), and production's "Made" line sits 8 px under
+    the label (was 6): each label is 1 px taller;
+  - the scanner's results, drawn by its script: gaps of 14, 10 and 6 px become 16, 12 and 8, so
+    a found code, a misread one, receiving and a count are 2 px taller, a received delivery 4;
+    an unknown code's screen is unchanged.
+- Unchanged at both widths: production's times field (6 em is 96 px at its text size), counts,
+  a delivery, the opening count, receiving, the sales import's review and the waste log.
+
+**Verified**
+- Parity against wave D as approved (`4792720`) and wave E (`602eed7`), both captured
+  2026-12-13 16:03-16:05 UTC: 381 files and 146 differences:
+  - 99 pages differ only in stylesheet versions;
+  - 25 captures of wave E pages have markup changes, fourteen of them identical on screen
+    (counts, a batch, production, a delivery, the opening count and receiving, each for an
+    Owner and an Employee, and the sales import's review and the waste log);
+  - 22 screenshots changed, all of the eleven others, as listed above.
+- Computed styles of every element of those 25 pages, before and after, at both widths: nothing
+  changed beyond the list above.
+- Rendered separately from both commits: production's proposal and its label after a run, a
+  prepared batch's page, and the scanner's six result screens (an unknown, a misread and a found
+  code, receiving, a received delivery and a count) with its own answers from the test suite.
+- 664 tests across 37 suites passed, run before the scanner's script was put back:
+  - wave E's: floor, count screens and sessions, expiry, its actions and photos, batches, waste,
+    production, receiving (four suites), scanning, barcodes, usage, daily sales, sales import,
+    photo draft, invoice AI and standalone;
+  - those the notice fix touched: accounts, founder, two-step, settings, team, catalog and
+    products;
+  - components, style rules, layout contracts, accessibility, sessions, security headers,
+    isolation and permissions.
+- After the script was put back, style rules, scanning and barcodes passed again (60 tests).
+- At `602eed7`, with the script as written: wave E's 30 suites (its pages', components, style
+  rules, layout contracts, accessibility, sessions, security headers, isolation and permissions)
+  pass (599 tests); ruff, mypy, the docs checker and axe in Chromium on every page pass.
+
+**Still to do: the owner's manual checks (FE-6 wave E acceptance)**
+- Scan a barcode with a phone camera on `/app/scan`, then link a code, receive and count from
+  the result.
+- Reload an invoice's review while it is being read, and after, and check it keeps its lines.
+- Rehearsed in Chromium against the demo on 2026-12-13, at wave D (`4792720`) and wave E
+  (`602eed7`) with the same results, the invoice read by a stub that takes 20 seconds (no AI
+  call) and the camera fed a UPC-A barcode through Chromium's fake capture:
+  - an invoice photo uploaded opens its review saying it is being read; reloaded by hand it
+    still says so, with no error; the page reloads itself until the lines appear (two rows),
+    and reloaded after, it shows the same lines;
+  - on a phone-sized page the camera starts, the barcode is read (not recognised), linked to
+    an item, received (2) and, read again through the camera, found and counted (5);
+  - no failed requests and no CSP violations; the one console warning, "Trying to play video
+    that is already playing.", is the same at wave D: the page starts the video itself, then
+    hands the stream to the bundled ZXing reader, whose own start finds it playing and says so.
+    It comes only where the browser has no barcode reader of its own (ZXing is the fallback),
+    and the scanner has been written that way since 2026-09-15; FE-6 does not change it.
+  That covers the pages' own code, not a phone's camera, its permission prompt or a real
+  invoice read: those stay the owner's checks above.
+- A real invoice read, 2026-12-13, with the owner's approval: the demo built fresh from wave E,
+  the API key passed from the main checkout's `.env` to that one process (never printed, copied
+  or written), the generated invoice image the only thing sent. The reader (`claude-opus-5`)
+  took about 6.5 seconds (its job ran 16:48:11.9-16:48:18.4 UTC); the review reloaded by hand at
+  16:48:13.6 and 16:48:16.3, during the read, still said it was being read, with no error. After
+  it the page showed the supplier, the invoice number and both lines as printed (12 Whole milk,
+  $4.50, $54.00; 6 Oat milk barista, $6.25, $37.50; $91.50), and reloads right after and 10
+  seconds later showed the same state, every field equal. No failed requests, CSP violations,
+  console messages or server errors. The read used 2,791 input and 360 output tokens, about
+  $0.023 at $5 and $25 a million. The real-read check passes; the phone scan stays the owner's.
+- The owner's phone scan, 2026-12-13: an iPhone (Safari 27.2) on the wave E demo (`d03cf04`,
+  no AI key), reached over https through a temporary localhost.run tunnel the owner approved, and
+  later through a scratch relay in front of the demo that compressed its responses and reported
+  the page's events (the app unchanged). The camera prompt and the back camera worked and the
+  codes read were accurate (the owner: "The scan works well and is accurate"); a code was linked
+  to All-purpose flour and 2 lb received, posted once as one receipt (`receipt:scan:...`). Three
+  findings, all in the scanner's script as written since 2026-09-15, which FE-6 does not change:
+  - after a read the camera keeps reading: while the barcode stays in view the same code is looked
+    up again every 1.5 seconds, and each lookup redraws the result, discarding a half-filled
+    receive or count (quantity, best-before date) before Confirm; the owner had to point the phone
+    away, and the count was not finished on the phone. Of the three codes linked to the flour, the
+    EAN 9040662302457 beside the UPC 036602302457 is probably a misread taken by such a re-read;
+  - Start camera shows before its script is ready: the 336 KB barcode library, served without
+    compression, loads ahead of the page's own script, so on a slow connection the button does
+    nothing until it arrives (93 seconds through the free tunnel; seconds once compressed);
+  - with no AI key, Scan the date answers that nothing is legible, though nothing was read; a real
+    date read was not tried.
+  The phone check passes for the camera, its permission, the reading, the link and the receipt;
+  the three findings are proposed as their own fix after FE-7, for the owner to decide.
+
+**Decisions for the owner**
+- Wave E's visible differences under D-5 (C-81): approved by the owner on 2026-12-13 ("Visual
+  review approved") at `2283170`, after review of each before and after image and the separately
+  rendered labels and scanner screens; no correction asked. That approval covers the
+  screenshots; the test, accessibility and manual-check sign-off is separate.
+- The owner's review of the rehearsal, 2026-12-13: visual review approved; the invoice-reload and
+  scanner rehearsals in Chromium, and the request and CSP checks, passed; the console warning
+  stays documented above. The two manual checks are still required, on a physical phone and with
+  a real invoice read in progress, before wave E's manual-check gate closes and wave F begins.
+- The owner's phone check, 2026-12-13: the scan works and is accurate; the re-reads that reset a
+  receive or count before Confirm, and Scan the date, raised as problems. Whether the scanner
+  fixes wait for their own change after FE-7 or hold wave E's manual-check gate is the owner's
+  call.
+
+---
+
+## 2026-12-12 — FE-6 wave D: catalog, products and recipes without inline styles (Track F)
+
+**Implemented**
+- 16 pages, 114 `style=""` out: the catalog and its filter, an item's form and page, categories,
+  the import and quick-add screens, an item's recipes, products, a product and its form, a
+  recipe, its edit and apply screens, the stock adjustment and the stock history.
+- Every declaration is mapped as in wave C, plus these:
+  - short inputs (quantities, prices, codes) take `u-w-ctl-*` on `--control-*` (64 to 140 px);
+  - a row's grown field takes `l-grow` or `l-grow-2`.
+- The catalog's search field and a recipe's ingredient keep their narrower start,
+  `u-basis-col-md` (180 px). Without it, the catalog filter's Show button wrapped onto a second
+  line; the first capture showed this, and it was fixed before this entry.
+- Its three fieldsets (an item's locations, a product's sizes, a recipe's ingredients) take
+  `u-mx-0` with their margins, as wave C's do, so they keep no side margin.
+- Notices, plain forms, buttons and page headers with their back links move onto the macros. Four
+  FE-5 cases are now written in their pages as their own calls: the item's notes field, the
+  catalog's checkbox, the status pill and the product's header.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- These forms are 440 px wide (was 520): new category, and "Also stock it at" on an item's page
+  (shown when the item is not stocked everywhere).
+- These inputs are 120 px wide (was 110): an item's cost at a location, a product size's price
+  (its name field beside it is 10 px narrower) and a recipe's servings.
+- An item's page, a product's form and a recipe's edit screen: gaps of 6 or 10 px become 8 or
+  12 px, so they are 8, 2 and 2 px taller.
+- Headings set 28 px below what precedes them take 32 (products' Modifiers, a product's Details,
+  a recipe's Cost and Versions), and a recipe's two cost lines sit 12 px apart (were 10):
+  products and a product are 4 px taller, a recipe 12 (4 for an Employee, who sees no costs).
+- Categories: each rename and merge form's controls are 8 px apart (was 6).
+- The catalog filter row is unchanged at both widths: its search field starts from 180 px
+  (`u-basis-col-md`, was 200), which moves nothing.
+
+**Verified**
+- Parity against wave C as approved (captured 2026-12-13 00:05-00:07 UTC) and wave D (`1f4eccd`,
+  00:41-00:43 UTC): 381 files and 142 differences:
+  - 105 pages differ only in stylesheet versions;
+  - 19 captures of wave D pages have markup changes, ten of them identical on screen (the
+    catalog filtered by category for an Owner and an Employee, an item for an Employee, an
+    adjustment, the history for both, a new item, the two import screens and quick add);
+  - 18 screenshots changed, all of wave D pages, as listed above.
+- The computed styles of every element of those 19 pages, before and after, show only the
+  changes above and the captures' times. An item's page with "Also stock it at", which the
+  capture does not reach, was rendered from both commits.
+- 541 tests across 34 suites passed for waves C and D together: settings, business settings,
+  two-step, team, locations, billing, subscription, history, exports, connections, mappings,
+  deletion, lifecycle, sales modes, alerts, catalog, item import, products, recipe screens,
+  recipes, adjustments, inventory, units and packages, web, isolation, permissions, sessions,
+  accessibility, security headers, recipe backdating, costs, item split, onboarding and
+  entitlements. 13 two-step tests first failed: they found the setup key by its inline style,
+  and wave C now finds it by its class (see that entry). Style, component and layout tests also
+  pass.
+- At wave D with its fieldsets fixed (`1f4eccd`): the adjustment, catalog, cost, inventory, item
+  import, product, recipe, recipe screen, recipe backdating, unit and package suites, with the
+  style, component, layout-contract, session and isolation tests, pass (345 tests).
+- At `4792720`, wave D as approved: ruff, mypy, the docs checker and axe in Chromium on every
+  page pass.
+
+**Decisions for the owner**
+- Wave D's visible differences under D-5 (C-81): approved by the owner on 2026-12-13 ("Wave D
+  visual review approved") at `48bd664`, after review of each before and after image and the
+  separately rendered "Also stock it at" form; no correction asked. That approval covers the
+  screenshots; the owner signs off the test and accessibility gates separately.
+
+---
+
+## 2026-12-12 — FE-6 wave C: settings and administration without inline styles (Track F)
+
+**Implemented**
+- 18 pages, 98 `style=""` out: settings, business and alert settings, two-step, deletion,
+  locations and the location form, sales source, team, connection, sync history, mappings and
+  their reprocessing, exports, history, subscription, `/billing/success` and the 402 page.
+- Each declaration becomes a class on the token scales:
+  - margins and padding use `u-` steps of `--space-*` (ties round up);
+  - widths use `l-measure-*` (the nearest one);
+  - a row's wider field uses `l-grow-2`.
+- The four shapes no utility fits become named classes with their values:
+  - `.check-row`, in `components.css`, for the email settings' checkbox rows;
+  - `.recovery-codes`, `.qr-frame` and `.setup-key`, in `surfaces/app.css`, for the two-step page.
+    The QR code's white is `--color-surface-qr`, and the codes use `--font-code`.
+- A fieldset whose style set its margin (`margin: 12px 0`) takes `u-mx-0` beside its `u-my-` or
+  `u-mt-`/`u-mb-` classes: `margin-block` alone gave back the browser's 2 px side margins, which
+  the review's computed styles showed (a location's days, a sales source's choices, the team's
+  locations).
+- A location's weekday checkboxes keep their 20 px a day: 8 px to the day's name and 12 px to the
+  next (were 6 and 14). Rounding both up would make 24 and push Thursday onto a phone's second
+  row.
+- The 402 page's message keeps the 514 px it had (`.refusal-message` in `surfaces/app.css`),
+  centred in the 620 px card, so it breaks where it did, as the owner asked at review.
+- Plain markup moves onto the macros: notices, POST forms opening with the session token,
+  buttons and link buttons with a plain label, and headings. The seven FE-5 cases taken from these
+  pages are now written there as the case's own call. Fields stay hand-written.
+- Tests:
+  - `MAX_STYLE_ATTRIBUTES` goes from 449 to 351, and `MIGRATED` names the wave's pages;
+  - a new test fails on any `l-` or `u-` class a template uses that no stylesheet defines. It
+    would have caught `l-measure-sm`, which this wave first used undefined; the parity screenshot
+    showed it;
+  - `tests/test_mfa.py` finds the setup key by its class (`<code class="setup-key">`), not by
+    its inline style. No words it reads change.
+
+**Visible differences, for review under D-5** (before and after images in the pull request)
+- `/app/locations/new` and a location's page: the form is 760 px wide (was 720); each weekday's
+  checkbox is 8 px from its name (was 6) and 12 px from the next day (was 14), so the days take
+  the width they did and break where they did on a phone.
+- `/billing/success` and the 402 page: 620 px wide (was 560). The 402 page's message keeps its
+  514 px, centred, so it breaks where it did.
+- Settings, two-step and deletion, and the 402 page: gaps of 10 or 18 px become 12 or 20 px, so
+  settings is 14 px taller for an Owner (6 for an Employee), two-step 6, the 402 card 4, and
+  deletion's button sits 2 px lower.
+- Settings and subscription: the plan's state ("trialing") and "What it includes" sit 8 px after
+  the words before them (was 6); the subscription's list is indented 20 px (was 18).
+- On the two-step page, the QR code's frame has 8 px of padding (was 6) and a 6 px radius (was 8).
+- Nothing else moves: the sales source, team, connection, exports, history and business settings
+  pages are pixel-identical.
+
+**Verified**
+- Parity against wave B as approved (captured 2026-12-12 22:53-22:55 UTC) and wave C as reviewed
+  (`b549175`, 23:24-23:26 UTC): 381 files and 144 differences:
+  - 112 pages differ only in stylesheet versions;
+  - 15 captures of wave C pages have markup changes, six of them identical on screen;
+  - 17 screenshots changed, all of wave C pages, as listed above.
+- The computed styles of every element of the changed pages, before and after, show only the
+  changes above. The 402 page, which the capture does not reach, was rendered from both commits.
+- The 402 message held at 514 px (`bc68593`): on a desktop it breaks as on wave B ("…cannot be
+  changed." / "Everything is still here to read."), centred in the card; the phone render is
+  identical to the one reviewed. axe finds nothing on the 402 page at either width. Every page
+  captured after midnight at the reviewed wave C (`b549175`, 00:02-00:04 UTC on 2026-12-13) and
+  at `bc68593` (00:05-00:07 UTC): 125 differences, 124 of them stylesheet versions, and the
+  receiving review's phone screenshot, whose table only the first of the two painted (`main` and
+  the FE-1 baseline capture it unpainted too).
+- At FE-7 with the 402 fix, the style, component, layout-contract, entitlement, lifecycle,
+  security-header and session tests pass (173), and axe on every page in Chromium passes.
+- At wave C and again at wave D, `test_style_rules.py`, `test_components.py`,
+  `test_layout_contracts.py`, `test_sessions.py`, `test_security_headers.py`, `test_mfa.py`,
+  `test_team.py` and `test_locations.py` pass (175 tests).
+- All templates compile. These pass: `tests/test_style_rules.py`, `test_components.py`,
+  `test_layout_contracts.py`, `test_sessions.py` (CSRF on every form) and
+  `test_security_headers.py`.
+
+**Decisions for the owner**
+- Wave C's visible differences under D-5 (C-81): approved by the owner on 2026-12-13 ("Wave C
+  approved") at `d31fbeb`, after review of each before and after image, with the fieldsets' side
+  margins and the weekdays' row break kept as they were, and the 402 message held at its 514 px
+  at the owner's request.
+
+---
+
 ## 2026-12-12 — FE-6 wave B: the marketing pages without inline styles (Track F)
 
 **Implemented**

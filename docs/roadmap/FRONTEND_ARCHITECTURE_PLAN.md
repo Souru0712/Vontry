@@ -433,8 +433,15 @@ Wave A (2026-12-12) added the widths `l-measure-xs`, `-md`, `-lg` and `-xl` and 
 (`layout.css`), and nine utilities on the space scale (`utilities.css`): `u-m-0`, `u-mt-0`,
 `u-mb-0`, `u-mb-2`, `u-mb-3`, `u-my-5`, `u-my-10`, `u-pl-5` and `u-text-center`. Later waves
 reuse these before adding any. Wave B (2026-12-12) added `u-mt-2`, `u-scroll-x`, `.grid.cols-2`
-(R-06) and the landing page's `mk-at-*` and `mk-end` in `surfaces/marketing.css`. A migrated folder may not take a `style=""` again (`MIGRATED`
-in `tests/test_style_rules.py`, extended by each wave).
+(R-06) and the landing page's `mk-at-*` and `mk-end` in `surfaces/marketing.css`. From wave C
+a script maps each declaration to a class on the scales (ties round up; a `max-width` to the
+nearest measure), and adds the utilities it uses; new scales in `tokens/semantic.css`:
+`--measure-2xs` (320), `--column-sm` to `-xl` (140 to 260, a column's least width),
+`--control-xs` to `-lg` (64 to 140, short controls) and `--text-md`, `-lg`, `-xl`, `-figure`.
+A test fails on an `l-` or `u-` class a template uses and no stylesheet defines, read from
+every quoted string, so a class passed to a macro counts too. After wave F no template outside
+the emails writes a `style=""`, and FE-7 holds this at zero, along with `<style>` blocks and
+literal colours (`tests/test_style_rules.py`).
 
 ### 6.6 Caching and CSP
 

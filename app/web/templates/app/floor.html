@@ -1,10 +1,12 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Today</h1>
+{{ structure.page_header("Today") }}
 
 {% if shared %}
-<form method="post" action="/app/floor/person" class="card floor-person">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/floor/person", "card floor-person") %}
   <label for="membership_id"><strong>Who's working?</strong> <span class="small muted">Everything saved from this device names them.</span></label>
   <div class="row">
     <select id="membership_id" name="membership_id" class="floor-select">
@@ -12,13 +14,13 @@
     </select>
     <button class="btn floor-button-small" type="submit">That's me</button>
   </div>
-</form>
+{% endcall %}
 {% endif %}
 
 {% if alerts %}
 <div class="card">
-  <h2 style="margin:0 0 6px; font-size:inherit;">Needs attention{% if alerts_total > alerts|length %} <span class="small muted">({{ alerts_total }})</span>{% endif %}</h2>
-  <ul class="small" style="margin:0; padding-left:18px;">{% for a in alerts %}<li style="margin:4px 0;">{{ a.title }}</li>{% endfor %}</ul>
+  <h2 class="u-mt-0 u-mb-2 u-text-inherit">Needs attention{% if alerts_total > alerts|length %} <span class="small muted">({{ alerts_total }})</span>{% endif %}</h2>
+  <ul class="small u-m-0 u-pl-5">{% for a in alerts %}<li class="u-my-1">{{ a.title }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 

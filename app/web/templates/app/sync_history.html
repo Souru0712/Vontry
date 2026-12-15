@@ -1,7 +1,8 @@
 {% extends "layouts/app.html" %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 <p class="small"><a href="/app/connection">&larr; {{ provider }} connection</a></p>
-<h1>Sync history</h1>
+{{ structure.page_header("Sync history") }}
 <p class="small muted">Every read of {{ provider }}, newest first. A failed read is tried again on the next one; a daily check compares {{ provider }}'s count of each closed day with ours.</p>
 {% if not runs %}<p>Nothing has run yet.</p>{% else %}
 <table>

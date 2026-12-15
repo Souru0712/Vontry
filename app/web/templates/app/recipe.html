@@ -13,10 +13,10 @@
 {% endfor %}
 
 {% if not current %}
-<div class="card"><p style="margin:0;">No recipe yet{% if upcoming %} in effect{% endif %}.{% if not can_edit %} Ask a manager to write it.{% endif %}</p></div>
+<div class="card"><p class="u-m-0">No recipe yet{% if upcoming %} in effect{% endif %}.{% if not can_edit %} Ask a manager to write it.{% endif %}</p></div>
 {% else %}
 <div class="card recipe-card">
-  <h2 style="margin-top:0;">What goes in</h2>
+  <h2 class="u-mt-0">What goes in</h2>
   <div class="table-wrap">
   <table>
     <thead><tr><th>Ingredient</th><th>Amount</th></tr></thead>
@@ -32,13 +32,13 @@
   </div>
   {% if current.instructions %}
   <h2>How to make it</h2>
-  <div class="small" style="white-space:pre-line; line-height:1.6;">{{ current.instructions }}</div>
+  <div class="small u-pre-line u-leading-relaxed">{{ current.instructions }}</div>
   {% endif %}
 </div>
 {% endif %}
 
 {% if cost %}
-<h2 style="margin-top:28px;">Cost{% if cost_places|length > 1 %} at {{ cost_place.name }}{% endif %}</h2>
+<h2 class="u-mt-7">Cost{% if cost_places|length > 1 %} at {{ cost_place.name }}{% endif %}</h2>
 {% if cost_places|length > 1 %}<p class="small">{% for p in cost_places %}{% if p.id == cost_place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endif %}
 <div class="card">
   <div class="table-wrap">
@@ -57,11 +57,11 @@
     </tbody>
   </table>
   </div>
-  <p class="small" style="margin:10px 0 0;">Ingredients {{ cost.ingredient_cents|money(currency) }} &middot; packaging {{ cost.packaging_cents|money(currency) }}
+  <p class="small u-mt-3 u-mb-0">Ingredients {{ cost.ingredient_cents|money(currency) }} &middot; packaging {{ cost.packaging_cents|money(currency) }}
   &middot; <strong>{% if kind == "item" %}a batch of {{ current.yield_quantity|num }} {{ current.yield_unit|unit }} costs {{ cost.total_cents|money(currency) }}{% else %}{{ cost.per_yield_cents|money(currency) }} a serving{% endif %}</strong>{% if not cost.complete %} (at least){% endif %}</p>
-  {% if not cost.complete %}<div class="notice warn" style="margin:10px 0 0;">No cost yet for {% for i in cost.missing %}{{ cost_items[i].name }}{% if not loop.last %}, {% endif %}{% endfor %}: the cost above leaves {{ "it" if cost.missing|length == 1 else "them" }} out. Receive a delivery or set a cost on the item.</div>{% endif %}
+  {% if not cost.complete %}<div class="notice warn u-mt-3 u-mb-0">No cost yet for {% for i in cost.missing %}{{ cost_items[i].name }}{% if not loop.last %}, {% endif %}{% endfor %}: the cost above leaves {{ "it" if cost.missing|length == 1 else "them" }} out. Receive a delivery or set a cost on the item.</div>{% endif %}
   {% if margin %}
-  <p style="margin:10px 0 0;">
+  <p class="u-mt-3 u-mb-0">
     {% if margin.price_cents is none %}No price set for this size, so no margin.
     {% elif not margin.complete %}Price {{ margin.price_cents|money(currency) }}; the margin is unknown until every ingredient has a cost.
     {% else %}Price {{ margin.price_cents|money(currency) }} &middot; <strong>margin {{ margin.amount_cents|money(currency) }}{% if margin.percent is not none %} ({{ margin.percent }}%){% endif %}</strong>, {{ margin.label }}.{% endif %}
@@ -71,7 +71,7 @@
 {% endif %}
 
 {% if history %}
-<h2 style="margin-top:28px;">Versions</h2>
+<h2 class="u-mt-7">Versions</h2>
 <p class="small muted">Every save is a new version. Each sale, waste or prep uses the version in effect when it happened, so editing never changes the past.</p>
 <div class="table-wrap">
 <table>
@@ -80,7 +80,7 @@
   {% for h in history %}
     <tr>
       <td>{{ h.version.version_no }}{% if current and h.version.id == current.id %} <span class="pill ok">in use</span>{% endif %}</td>
-      <td class="small" style="white-space:nowrap;">{% if h.version.effective_from <= from_the_start %}the start{% else %}{{ h.version.effective_from.astimezone(zone).strftime("%d %b %Y %H:%M") }}{% endif %}</td>
+      <td class="small u-nowrap">{% if h.version.effective_from <= from_the_start %}the start{% else %}{{ h.version.effective_from.astimezone(zone).strftime("%d %b %Y %H:%M") }}{% endif %}</td>
       <td class="small">{{ h.version.created_at.astimezone(zone).strftime("%d %b %Y") }}{% if h.who %}<div class="muted">{{ h.who }}</div>{% endif %}</td>
       <td class="small">{{ h.changes|join("; ") }}</td>
     </tr>

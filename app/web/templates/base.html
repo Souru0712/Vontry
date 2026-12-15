@@ -1,9 +1,0 @@
-{#- Legacy (FE-4): nothing extends this file any more; each page extends its layout in layouts/.
-    It stays until FE-7 confirms it has no use left (C-81 D-9), and renders its old chrome from
-    the shared partials so that no second copy of them can drift. data-surface="legacy" makes any
-    page still using it fail the layout contract tests. -#}
-{% extends "layouts/_document.html" %}
-{% block surface %}legacy{% endblock %}
-{% block header %}{% if tenant %}{% include "partials/app/header.html" %}{% else %}{% include "partials/marketing/header.html" %}{% endif %}{% endblock %}
-{% block notices %}{% include "partials/shared/session_notices.html" %}{% include "partials/app/business_notices.html" %}{% endblock %}
-{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

@@ -1,10 +1,12 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Suppliers</h1>
+{{ structure.page_header("Suppliers") }}
 <p class="small">{% if show == "all" %}<a href="/app/suppliers">Active only</a>{% else %}<a href="/app/suppliers?show=all">Show deactivated too</a>{% endif %}</p>
 {% if not suppliers %}
-  <div class="card"><p style="margin:0;">No suppliers yet.</p></div>
+  <div class="card"><p class="u-m-0">No suppliers yet.</p></div>
 {% else %}
 <div class="table-wrap">
 <table>
@@ -26,14 +28,14 @@
 
 {% if can(request, "supplier.manage") %}
 <h2>Add a supplier</h2>
-<form method="post" action="/app/suppliers" class="card">{{ csrf_field(request) }}
+{% call actions.post_form(request, "/app/suppliers", "card") %}
   <div class="row">
     <div class="field"><label for="name">Name</label><input id="name" name="name" required maxlength="200"></div>
     <div class="field"><label for="ordering_method">Orders by</label><select id="ordering_method" name="ordering_method">{% for key, label in methods.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
     <div class="field"><label for="lead_time_days">Lead time (days)</label><input id="lead_time_days" name="lead_time_days" value="2" inputmode="numeric"></div>
   </div>
-  <fieldset class="field"><legend>Delivery days</legend>{% for day in weekdays %}<label class="small" style="margin-right:8px;"><input type="checkbox" name="delivery_days" value="{{ day }}"> {{ day|capitalize }}</label>{% endfor %}</fieldset>
-  <button class="btn" type="submit">Add</button>
-</form>
+  <fieldset class="field"><legend>Delivery days</legend>{% for day in weekdays %}<label class="small u-mr-2"><input type="checkbox" name="delivery_days" value="{{ day }}"> {{ day|capitalize }}</label>{% endfor %}</fieldset>
+  {{ actions.button("Add") }}
+{% endcall %}
 {% endif %}
 {% endblock %}

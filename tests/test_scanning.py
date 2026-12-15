@@ -258,6 +258,17 @@ def test_the_scan_page_renders(client):
     assert "/static/vendor/zxing.min.js" in response.text
 
 
+def test_the_barcode_library_does_not_hold_up_the_page(client):
+    """A phone over a slow line showed Start camera for 93 seconds before it did anything: the
+    library loaded ahead of the script that wires the button. Now it is deferred, and the button
+    is disabled until that script has wired it (the owner's phone check, 2026-12-13)."""
+    signed_up(client)
+    html = client.get("/app/scan").text
+    assert '<script src="/static/vendor/zxing.min.js" id="zxing-lib" defer></script>' in html
+    assert '<button class="btn" id="start" type="button" disabled>Start camera</button>' in html
+    assert 'el("start").disabled = false;' in html
+
+
 def test_an_unknown_code_offers_to_be_linked(client):
     signed_up(client)
     body = client.get("/app/scan/lookup", params={"code": COKE}).json()
@@ -378,6 +389,30 @@ def test_an_unreadable_photo_asks_for_manual_entry(client, monkeypatch):
     ).json()
     assert body["found"] is False
     assert body["needs_confirmation"] is True
+
+
+def test_without_an_ai_key_a_date_photo_says_reading_is_not_set_up(client):
+    """Not "nothing legible": nothing read the photo, so the page must not ask for another try."""
+    from app.extract.expiry import UnavailableExpiryReader, get_reader
+
+    assert isinstance(get_reader(), UnavailableExpiryReader)  # the suite runs with no key
+    signed_up(client)
+    response = client.post(
+        "/app/scan/expiry", files={"photo": ("date.jpg", b"bytes", "image/jpeg")}
+    )
+    body = response.json()
+    assert response.status_code == 200
+    assert body["found"] is False
+    assert body["unavailable"] is True
+    assert body["note"] == "Reading dates from a photo is not set up here. Type the date instead."
+
+
+def test_an_unavailable_reader_is_not_mistaken_for_an_unreadable_photo():
+    from app.extract.expiry import ExpiryReaderUnavailable, UnavailableExpiryReader
+    from app.orchestration.scanning import read_expiry_photo
+
+    with pytest.raises(ExpiryReaderUnavailable):
+        read_expiry_photo(b"bytes", "image/jpeg", reader=UnavailableExpiryReader())
 
 
 def test_an_empty_photo_is_refused(client):

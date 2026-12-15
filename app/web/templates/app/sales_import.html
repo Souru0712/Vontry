@@ -1,14 +1,16 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-<h1>Import sales</h1>
+{{ structure.page_header("Import sales") }}
 <p class="small muted">A CSV export from a card terminal, register, delivery platform or spreadsheet: one row per product and day. Imported sales are labelled as imported.</p>
 <form method="post" action="/app/sales/import" enctype="multipart/form-data" class="card">{{ csrf_field(request) }}
   <div class="row">
     <div class="field"><label for="location_id">For</label><select id="location_id" name="location_id">{% for p in places %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="file">File (CSV)</label><input id="file" type="file" name="file" accept=".csv,text/csv" required></div>
   </div>
-  <button class="btn" type="submit">Upload</button>
+  {{ actions.button("Upload") }}
 </form>
 {% if imports %}
 <div class="table-wrap">

@@ -1,29 +1,32 @@
 {% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/data.html" as data %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
 {% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
 {% if step0 %}
-<form method="post" action="/app/onboarding/payments" class="card" style="margin-bottom:16px;">{{ csrf_field(request) }}
-  <p style="margin:0 0 8px;"><strong>How do you take payments today?</strong> <span class="small muted">It decides how your sales reach your stock.</span></p>
+{% call actions.post_form(request, "/app/onboarding/payments", "card u-mb-4") %}
+  <p class="u-mt-0 u-mb-2"><strong>How do you take payments today?</strong> <span class="small muted">It decides how your sales reach your stock.</span></p>
   {% for key, label in answers.items() %}
-  <label style="display:block; margin:4px 0;"><input type="radio" name="answer" value="{{ key }}" required> {{ label }}</label>
+  <label class="u-block u-my-1"><input type="radio" name="answer" value="{{ key }}" required> {{ label }}</label>
   {% endfor %}
-  <div class="field" style="max-width:320px; margin-top:8px;"><label for="pos_name">Which POS? <span class="muted small">(if we don't support it yet)</span></label><input id="pos_name" name="pos_name" maxlength="80"></div>
-  <button class="btn small" type="submit">Continue</button>
-</form>
+  <div class="field l-measure-2xs u-mt-2"><label for="pos_name">Which POS? <span class="muted small">(if we don't support it yet)</span></label><input id="pos_name" name="pos_name" maxlength="80"></div>
+  {{ actions.button("Continue", size="small") }}
+{% endcall %}
 {% endif %}
 {% set left = checklist|rejectattr("done")|rejectattr("skipped")|list %}
 {% set put_off = checklist|selectattr("skipped")|list %}
 {% if left or put_off %}
-<div class="card" style="margin-bottom:16px;">
-  <p style="margin:0 0 8px;"><strong>Getting set up</strong> <span class="small muted">{{ checklist|selectattr("done")|list|length }} of {{ checklist|length }} done. Skip anything; it all works as you go.</span></p>
-  <ol class="small" style="margin:0; padding-left:20px;">
+<div class="card u-mb-4">
+  <p class="u-mt-0 u-mb-2"><strong>Getting set up</strong> <span class="small muted">{{ checklist|selectattr("done")|list|length }} of {{ checklist|length }} done. Skip anything; it all works as you go.</span></p>
+  <ol class="small u-m-0 u-pl-5">
     {% for step in checklist %}
-    <li style="margin:4px 0;{% if step.done or step.skipped %} color:var(--muted, #5d6f67);{% endif %}">
+    <li class="u-my-1{% if step.done or step.skipped %} muted{% endif %}">
       {% if step.done %}<s>{{ step.title }}</s>
       {% elif step.skipped %}{{ step.title }} <span class="muted">skipped</span>
-        <form method="post" action="/app/onboarding/skip" class="inline-form" style="display:inline;">{{ csrf_field(request) }}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="no"><button class="btn small secondary" type="submit" aria-label="Take back up: {{ step.title }}">Take it back up</button></form>
+        {% call actions.post_form(request, "/app/onboarding/skip", "inline-form u-inline") %}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="no"><button class="btn small secondary" type="submit" aria-label="Take back up: {{ step.title }}">Take it back up</button>{% endcall %}
       {% else %}<a href="{{ step.link }}"><strong>{{ step.title }}</strong></a> <span class="muted">{{ step.hint }}</span>
-        <form method="post" action="/app/onboarding/skip" class="inline-form" style="display:inline;">{{ csrf_field(request) }}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="yes"><button class="btn small secondary" type="submit" aria-label="Skip: {{ step.title }}">Skip</button></form>
+        {% call actions.post_form(request, "/app/onboarding/skip", "inline-form u-inline") %}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="yes"><button class="btn small secondary" type="submit" aria-label="Skip: {{ step.title }}">Skip</button>{% endcall %}
       {% endif %}
     </li>
     {% endfor %}
@@ -31,46 +34,46 @@
 </div>
 {% endif %}
 {% if request.query_params.get("connected") %}
-  <div class="notice ok">Square is connected and your first sync has run.</div>
+  {% call feedback.notice("ok") %}Square is connected and your first sync has run.{% endcall %}
 {% endif %}
 {% if request.query_params.get("error") == "not_connected" %}
-  <div class="notice error">Connect Square before syncing.</div>
+  {% call feedback.notice("error") %}Connect Square before syncing.{% endcall %}
 {% elif request.query_params.get("error") == "sync_failed" %}
-  <div class="notice error">The sync failed. Check the server logs for the reason.</div>
+  {% call feedback.notice("error") %}The sync failed. Check the server logs for the reason.{% endcall %}
 {% elif request.query_params.get("error") == "first_sync_failed" %}
-  <div class="notice error">Square is connected, but the first sync failed. Try Sync now.</div>
+  {% call feedback.notice("error") %}Square is connected, but the first sync failed. Try Sync now.{% endcall %}
 {% endif %}
 
-<div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+<div class="u-flex u-items-start u-gap-4 u-wrap">
   <div>
     <h1>{{ tenant.name }}</h1>
     {% include "app/_sales_status.html" %}
   </div>
-  <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+  <div class="u-ml-auto u-flex u-gap-2 u-wrap">
     {% if connection and can(request, "mapping.manage") %}
-      <form method="post" action="/app/sync">{{ csrf_field(request) }}<button class="btn small" type="submit">Sync now</button></form>
+      {% call actions.post_form(request, "/app/sync") %}{{ actions.button("Sync now", size="small") }}{% endcall %}
     {% elif not connection and can(request, "pos.manage") %}
-      <a class="btn small" href="/connect/square">Connect Square</a>
+      {{ actions.link_button("/connect/square", "Connect Square", size="small") }}
     {% endif %}
-    {% if can(request, "receiving.record") %}<a class="btn small secondary" href="/app/receiving">Receive delivery</a>{% endif %}
-    {% if can(request, "item.edit") %}<a class="btn small secondary" href="/app/catalog/new">Add item</a>{% endif %}
+    {% if can(request, "receiving.record") %}{{ actions.link_button("/app/receiving", "Receive delivery", "secondary", "small") }}{% endif %}
+    {% if can(request, "item.edit") %}{{ actions.link_button("/app/catalog/new", "Add item", "secondary", "small") }}{% endif %}
   </div>
 </div>
 
 {% set costs = can(request, "inventory.view_costs") %}
 
-{% if completeness %}<div class="notice warn"><strong>Incomplete:</strong> {{ completeness }} <span class="small">Give each product a recipe, or link it to the stock it sells.</span></div>{% endif %}
+{% if completeness %}{% call feedback.notice("warn") %}<strong>Incomplete:</strong> {{ completeness }} <span class="small">Give each product a recipe, or link it to the stock it sells.</span>{% endcall %}{% endif %}
 
-<section class="card" style="margin-bottom:16px;">
-  <h2 style="margin-top:0;">Needs attention{% if attention_total %} <span class="muted">({{ attention_total }})</span>{% endif %}</h2>
+<section class="card u-mb-4">
+  <h2 class="u-mt-0">Needs attention{% if attention_total %} <span class="muted">({{ attention_total }})</span>{% endif %}</h2>
   {% if not attention %}
-    <p class="small muted" style="margin:0;">Nothing needs attention right now.</p>
+    <p class="small muted u-m-0">Nothing needs attention right now.</p>
   {% else %}
-  <ul class="attention" style="list-style:none; padding:0; margin:0;">
+  <ul class="attention u-list-none u-p-0 u-m-0">
     {% for v in attention %}
-    <li style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--line, #e6e1d8);{% if v.severity == 'info' %} opacity:.85;{% endif %}">
+    <li class="attention-item{% if v.severity == 'info' %} quiet{% endif %}">
       <span class="pill {{ v.severity }}">{{ v.severity }}</span>
-      <div style="flex:1; min-width:220px;">
+      <div class="u-flex-1 u-min-col-lg">
         <strong>{{ v.label }}</strong>{% if v.subject_name %} &middot; {% if v.link %}<a href="{{ v.link }}">{{ v.subject_name }}</a>{% else %}{{ v.subject_name }}{% endif %}{% endif %}
         {% if v.location_name and locations|length > 1 %}<span class="small muted"> &middot; {{ v.location_name }}</span>{% endif %}
         <div class="small">{{ v.title }}</div>
@@ -81,19 +84,19 @@
     </li>
     {% endfor %}
   </ul>
-  {% if attention_total > attention|length %}<p class="small" style="margin:8px 0 0;"><a href="/app/exceptions">All {{ attention_total }} exceptions</a></p>{% endif %}
+  {% if attention_total > attention|length %}<p class="small u-mt-2 u-mb-0"><a href="/app/exceptions">All {{ attention_total }} exceptions</a></p>{% endif %}
   {% endif %}
 </section>
 
-{% if range_error %}<div class="notice error">{{ range_error }} Showing the last 7 days.</div>{% endif %}
-<form method="get" action="/app" class="card" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin:0 0 16px;">
+{% if range_error %}{% call feedback.notice("error") %}{{ range_error }} Showing the last 7 days.{% endcall %}{% endif %}
+<form method="get" action="/app" class="card u-flex u-gap-3 u-wrap u-items-end u-mt-0 u-mb-4">
   {% if locations|length > 1 %}
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="location">Location</label>
     <select id="location" name="location"><option value="">All</option>{% for loc in locations %}<option value="{{ loc.id }}"{% if loc.id == selected_location %} selected{% endif %}>{{ loc.name }}</option>{% endfor %}</select>
   </div>
   {% endif %}
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="range">Period</label>
     <select id="range" name="range">
       {% for value, name in [("today", "Today"), ("7d", "Last 7 days"), ("30d", "Last 30 days"), ("custom", "Your own dates")] %}
@@ -101,30 +104,28 @@
       {% endfor %}
     </select>
   </div>
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="from">From <span class="muted small">(your own dates)</span></label>
     <input id="from" name="from" type="date" value="{{ period.first.isoformat() if period.first else '' }}">
   </div>
-  <div class="field" style="margin:0;">
+  <div class="field u-m-0">
     <label for="to">To</label>
     <input id="to" name="to" type="date" value="{{ period.last.isoformat() if period.last else '' }}">
   </div>
-  <button class="btn secondary" type="submit">Show</button>
-  <p class="small muted" style="margin:0; flex-basis:100%;">{{ period.label }}, in each location's own business days.</p>
+  {{ actions.button("Show", "secondary") }}
+  <p class="small muted u-m-0 u-basis-full">{{ period.label }}, in each location's own business days.</p>
 </form>
 
-<div class="grid cols-4" style="margin: 0 0 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+<div class="grid cols-4 l-stats-wide u-mt-0 u-mb-2">
   {% if costs and stock_value %}
-  <div class="card">
-    <div class="stat-label">Stock on hand</div>
-    <div class="stat">{{ stock_value.total_cents|money(currency) }}</div>
+  {% call data.stat("Stock on hand", stock_value.total_cents|money(currency)) %}
     <div class="small muted">At {{ stock_value.basis }}{% if stock_value.without_cost %}; {{ stock_value.without_cost|length }} held without a cost{% endif %}.{% if can(request, "reports.financial") %} <a href="/app/valuation">Detail</a>{% endif %}</div>
-  </div>
+  {% endcall %}
   {% endif %}
   {% if costs and money %}
   <div class="card">
     <div class="stat-label">Waste &middot; {{ period.label|lower }}</div>
-    <div class="stat"{% if money.waste.value_cents %} style="color: var(--warn);"{% endif %}>{{ (-money.waste.value_cents)|money(currency) }}</div>
+    <div class="stat{% if money.waste.value_cents %} u-text-warn{% endif %}">{{ (-money.waste.value_cents)|money(currency) }}</div>
     <div class="small muted">{{ money.waste.movements }} line{{ "s" if money.waste.movements != 1 else "" }}, at the cost when wasted</div>
   </div>
   <div class="card">
@@ -139,16 +140,16 @@
   </div>
   {% endif %}
   {% if expiry %}
-  <a class="card" href="/app/expiring" style="text-decoration:none; color:inherit;">
+  <a class="card u-no-underline u-color-inherit" href="/app/expiring">
     <div class="stat-label">May expire unsold</div>
     {% if costs %}
-    <div class="stat"{% if expiry.at_risk_cents %} style="color: var(--warn);"{% endif %}>{{ expiry.at_risk_cents|money(currency) }}</div>
+    <div class="stat{% if expiry.at_risk_cents %} u-text-warn{% endif %}">{{ expiry.at_risk_cents|money(currency) }}</div>
     <div class="small muted">
       {{ expiry.at_risk_products }} product{{ "s" if expiry.at_risk_products != 1 else "" }}
       {% if expiry.expired_cents %}&middot; {{ expiry.expired_cents|money(currency) }} past date{% endif %}
     </div>
     {% else %}
-    <div class="stat"{% if expiry.at_risk_products %} style="color: var(--warn);"{% endif %}>{{ expiry.at_risk_products }}</div>
+    <div class="stat{% if expiry.at_risk_products %} u-text-warn{% endif %}">{{ expiry.at_risk_products }}</div>
     <div class="small muted">product{{ "s" if expiry.at_risk_products != 1 else "" }}{% if expiry.expired_products %} &middot; {{ expiry.expired_products }} past date{% endif %}</div>
     {% endif %}
   </a>
@@ -164,13 +165,13 @@
 
 {% if not rows %}
 <div class="card">
-  <h2 style="margin-top:0;">Nothing here yet</h2>
+  <h2 class="u-mt-0">Nothing here yet</h2>
   <p class="small muted">Connect Square to pull in the items it already counts, then add the things
   it does not &mdash; the milk, the flour, the beans you weigh out. No Square? Add your location
   and your stock by hand.</p>
-  <p>{% if can(request, "pos.manage") %}<a class="btn small" href="/connect/square">Connect Square</a>{% endif %}
-     {% if locations and can(request, "item.edit") %}<a class="btn small secondary" href="/app/catalog/new">Add a stock item</a>
-     {% elif not locations and can(request, "location.manage") %}<a class="btn small secondary" href="/app/locations/new">Add a location</a>{% endif %}</p>
+  <p>{% if can(request, "pos.manage") %}{{ actions.link_button("/connect/square", "Connect Square", size="small") }}{% endif %}
+     {% if locations and can(request, "item.edit") %}{{ actions.link_button("/app/catalog/new", "Add a stock item", "secondary", "small") }}
+     {% elif not locations and can(request, "location.manage") %}{{ actions.link_button("/app/locations/new", "Add a location", "secondary", "small") }}{% endif %}</p>
 </div>
 {% else %}
 <h2>Stock</h2>
@@ -213,13 +214,13 @@
       <td><span class="pill {{ row.status }}">{{ row.status.replace("_", " ") }}</span></td>
       {% if can(request, "count.record") %}
       <td>
-        <form method="post" action="/app/items/{{ item.id }}/count" style="display:flex; gap:6px;">{{ csrf_field(request) }}
-          <input name="quantity" type="text" inputmode="decimal" style="width:88px;"
+        {% call actions.post_form(request, "/app/items/" ~ item.id ~ "/count", "u-flex u-gap-2") %}
+          <input name="quantity" type="text" inputmode="decimal" class="u-w-ctl-sm"
                  aria-label="Counted quantity of {{ item.name }}"
                  placeholder="{{ item.qty_base|plain(item.stock_unit) }}" required>
           <button class="btn small secondary" type="submit"
                   aria-label="Save the count of {{ item.name }}">Save</button>
-        </form>
+        {% endcall %}
       </td>
       {% endif %}
     </tr>
