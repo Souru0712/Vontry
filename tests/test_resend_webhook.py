@@ -4,6 +4,7 @@ import base64
 import json
 import logging
 import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.models import EmailSuppression
+from app.notify import resend as resend_module
 from app.notify.resend import Unverified, sign, signing_key, verify
 
 SECRET = "whsec_" + base64.b64encode(b"resend-test-signing-key-32-bytes").decode()
@@ -141,10 +143,14 @@ def test_one_matching_signature_among_several_is_enough(resend):
         {"msg_id": ""},
     ],
 )
-def test_an_unproven_call_is_refused_and_writes_nothing(resend, tamper):
+def test_an_unproven_call_is_refused_and_writes_nothing(resend, tamper, monkeypatch):
     tamper = dict(tamper)
     if "skew" in tamper:
-        tamper["sent"] = int(time.time()) + tamper.pop("skew")
+        # The verifier reads a frozen clock: on the wall clock, int() truncation plus the
+        # request's latency could bring a 301 s skew back inside the 300 s window.
+        now = int(time.time())
+        monkeypatch.setattr(resend_module, "time", SimpleNamespace(time=lambda: now))
+        tamper["sent"] = now + tamper.pop("skew")
     response = deliver(resend, event(), **tamper)
 
     assert response.status_code == 400
