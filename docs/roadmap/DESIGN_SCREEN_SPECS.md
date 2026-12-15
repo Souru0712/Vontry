@@ -25,7 +25,7 @@ was read in the code [CODE]. Audit recommendations are [DOC]. An inference is ma
 | **Route · template** | Where the screen lives. The build changes neither |
 | **Who** | The permission keys and the roles that hold them (§0.2) |
 | **Job** | What the person comes to do; the flow, where it spans several screens |
-| **Primary action** | The action that leads the screen's action hierarchy (P8, C-96); the others stay discoverable and usable. Today's label in quotes; the audit's proposed label where it changes one |
+| **Primary action** | The screen's one clearly identifiable primary action (P8, C-96). Other actions may also be prominent where task importance and frequency call for it; secondary and contextual actions stay accessible. Today's label in quotes; the audit's proposed label where it changes one |
 | **Also** | The other actions that exist today. A design may regroup, reorder, relabel or collapse them; it may not add or drop one |
 | **Shows** | The data on the screen today |
 | **States** | Every state the template renders. Each one is designed |

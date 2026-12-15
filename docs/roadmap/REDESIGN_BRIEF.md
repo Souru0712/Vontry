@@ -176,9 +176,11 @@ Behind these, per the decisions and ADRs:
 > **Amended by C-96 (2026-12-15).** The owner has chosen deep blue, in a deep-slate / blue-grey
 > register; olive and steel are no longer designed. Claude Design refines its palette on Vontry
 > screens and the owner approves one refinement (PD-89). The conventions below beyond colour are
-> principles, not fixed styling: hairline rules, surfaces, density and the primary action's
-> treatment are open to design, and "one primary action per screen" becomes a clear
-> primary-action hierarchy, its secondary actions discoverable and usable.
+> principles and preferences, not fixed styling: hairline rules stay the preferred convention but
+> are not mandatory (borders, surface separation and whitespace may be explored where they
+> improve usability); every screen keeps one clearly identifiable primary action, while other
+> actions may be prominent where task importance and frequency call for it, and secondary and
+> contextual actions stay accessible. Its treatment is no longer a vermilion pill.
 > Amber stays for warnings and crimson for critical errors. The typefaces, the mark's form and the
 > conventions below that are not colour stand. Below, read "vermilion" as the chosen direction's
 > action colour, and "forest" and "amber" as the success and warning roles.

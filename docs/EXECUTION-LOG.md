@@ -38,8 +38,10 @@ issues · decisions · next task.
   log.
 
 **Open issues**
-- C-96 (4) loosens what C-94 (3) kept from B-1: hairline rules and "one primary action per screen"
-  become open to design. Recorded from the revised handoff (§0.1, §2.1, §6.5).
+- None. C-96 (4), which loosens what C-94 (3) kept from B-1, was confirmed by the owner the same
+  day and recorded in the handoff (§2.1, §6.5, §7.2), the brief and sheet field 0.1: hairline
+  rules are preferred, not mandatory; every screen keeps one clearly identifiable primary action,
+  other actions may be prominent, and secondary and contextual actions stay accessible.
 
 **Decisions for the owner**
 - PD-89 (open): approve one deep-blue palette refinement at the end of RD-6a.

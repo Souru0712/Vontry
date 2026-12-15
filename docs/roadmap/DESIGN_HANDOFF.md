@@ -137,7 +137,7 @@ person (ADR-0073).
 | Type | **Kept.** **Inter Tight** for headings and display; **Inter** for body; **IBM Plex Mono** with tabular figures for anything machine-printed or counted (quantities, dates, codes, invoice numbers) |
 | Mark | **Form kept:** a square with a dot beside "Vontry" (`partials/shared/brand_mark.html`). Its colours follow the selected deep-blue direction |
 | Brand direction | **Decided:** deep blue, with a deep-slate / blue-grey character. Do not reopen warm orange/red, vermilion, olive or an unrelated brand direction as competing options |
-| Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. Specific border, surface, density and action treatments remain open unless explicitly required elsewhere |
+| Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. **Hairline rules** are the preferred convention, tied to Vontry's precise, restrained identity, but not mandatory: borders, surface separation, whitespace and other treatments may be explored where they improve usability. **One clearly identifiable primary action** on every screen (§6.5). Specific border, surface, density and action treatments remain open unless explicitly required elsewhere (C-96) |
 | Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
 | Primary action | **Not vermilion** (C-94). Use a suitable role from the approved deep-blue palette; exact value and treatment remain open until RD-6a approval |
 | Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed), distinct from the brand hue. Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
@@ -460,7 +460,7 @@ Then stop. The owner approves the palette refinement before RD-6b begins.
 
 **A design is approved when:**
 - it keeps §0's three rules and §5's constraints;
-- every screen has a clear primary action hierarchy; secondary actions remain discoverable and usable, and no required action is off screen or inaccessible at 375 px;
+- every screen has one clearly identifiable primary action. That does not limit a screen to one prominent action or hide secondary actions: the hierarchy follows task importance and frequency, secondary and contextual actions stay accessible, and no required action is off screen or inaccessible at 375 px (C-96);
 - status is in colour and words;
 - contrast meets §6.4;
 - money is gated;
@@ -561,9 +561,10 @@ The build is server-rendered HTML and plain CSS with no framework and almost no 
 deliver HTML and CSS that uses the token role names in semantic.css, works without JavaScript,
 and maps each element to an existing macro or a new component you specify.
 
-Each screen has a sheet in DESIGN_SCREEN_SPECS.md: its job, primary action hierarchy, other
-actions it keeps, data shown, states, what is hidden without costs, audit findings and what must
-not change. Design every state a sheet names. vision-annotated.md is the owner's own notes;
+Each screen has a sheet in DESIGN_SCREEN_SPECS.md: its job, its one clearly identifiable primary
+action, the other actions it keeps (accessible, ordered by task importance and frequency), data
+shown, states, what is hidden without costs, audit findings and what must not change. Design
+every state a sheet names. vision-annotated.md is the owner's own notes;
 design only the parts marked [Redesign] or [Exists]. Treat audit recommendations and current
 visual conventions as requirements or references only where this handoff explicitly says so; do
 not turn a proposed visual solution into a binding decision.
