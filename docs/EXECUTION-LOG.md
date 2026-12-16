@@ -5,6 +5,165 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-15 — The owner chooses deep blue: the handoff revised (C-96) and a Resend test flake fixed
+
+**Implemented** (documents, and one test; no template, stylesheet, route or application code changed)
+- `docs/roadmap/DESIGN_HANDOFF.md` replaced by the owner's revision: deep blue (deep slate /
+  blue-grey) is the selected brand direction; RD-6a refines its palette in two or three
+  refinements rather than comparing three directions; §0.1 (new) separates binding decisions from
+  visual proposals; B-1's non-colour conventions become principles; §6.6 scores brand character in
+  place of distinctiveness; §7.4 names `palette-deep-blue-<n>.html`, `contrast-deep-blue-<n>.md`
+  and `evaluation.md`. Added only the decision IDs (C-96, PD-89) where it names the selection and
+  the approval.
+- `PRODUCT_DECISIONS.md`: C-96 records the selection and what stays open; PD-88 decided → C-96;
+  PD-89 (new, open) approves the palette refinement; C-94 and C-95 carry the amendment; the
+  handoff anchors follow §2.5's new heading.
+- Aligned: the brief (header and §3 notes, B-1's row), RD-6a and RD-6b in the task index and
+  Track R, Track R's order in the master roadmap, row 19 of the roadmap README, and screen sheets
+  §0.1 (the primary action leads a hierarchy) and §1.2 (the screen order is a reference).
+- `tests/test_resend_webhook.py`: the skew cases freeze the verifier's clock. With the wall clock,
+  `int()` truncation plus the request's latency could bring the +301 s case inside the 300 s
+  window, and CI on #87 failed on it (`tamper4`, 200 instead of 400).
+- Outside Git: `var/design/handoff/upload/1-read-first/` refreshed.
+
+**Verified**
+- `python scripts/check_docs.py`: clean. `tests/test_docs_contract.py`,
+  `tests/test_criteria_trace.py`, `tests/test_resend_webhook.py`: passed.
+
+**Files changed**
+- `docs/roadmap/DESIGN_HANDOFF.md`, `docs/roadmap/DESIGN_SCREEN_SPECS.md`,
+  `docs/roadmap/REDESIGN_BRIEF.md`, `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`,
+  `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`, `docs/roadmap/README.md`,
+  `docs/product/PRODUCT_DECISIONS.md` (C-96, PD-88, PD-89), `tests/test_resend_webhook.py`, this
+  log.
+
+**Open issues**
+- None. C-96 (4), which loosens what C-94 (3) kept from B-1, was confirmed by the owner the same
+  day and recorded in the handoff (§2.1, §6.5, §7.2), the brief and sheet field 0.1: hairline
+  rules are preferred, not mandatory; every screen keeps one clearly identifiable primary action,
+  other actions may be prominent, and secondary and contextual actions stay accessible.
+
+**Decisions for the owner**
+- PD-89 (open): approve one deep-blue palette refinement at the end of RD-6a.
+
+**Next task**
+- RD-6a: upload `var/design/handoff/upload/` to Claude Design and paste handoff §7.2.
+
+---
+
+## 2026-12-15 — Redesign handoff completed: screen sheets, RD tasks, scoring and the return path
+
+**Implemented** (documents only; no template, stylesheet, route or test changed)
+- `docs/roadmap/DESIGN_SCREEN_SPECS.md` (new): one sheet per screen the redesign designs, by
+  step (B-8): about 60 sheets from sign-up to the founder console. Each gives the route and
+  template, who may open it (by permission key and role), its job, its one primary action, the
+  other actions it keeps, the data it shows, every state the template renders, what is hidden
+  without costs, its audit findings (High marked), what to keep and what it must not change. A
+  shared frame (§0.3) covers the banners, the read-only business, the location picker and the
+  widths once.
+- `DESIGN_HANDOFF.md`:
+  - the intro, the flow and §7.3 updated now that PR #84 is merged;
+  - §6.1 gives each phase and step its ID and its screen sheets;
+  - §6.4 asks Phase 7 to follow the sheets;
+  - §6.6 (new): the scoring sheet for PD-88: 1 to 5 on four criteria, with evidence and notes.
+    The scores support the choice and do not make it; an AA failure is fixed before a direction
+    can be chosen;
+  - §7.1 and §7.2: the screen sheets and the annotated notes uploaded, and the prompt extended;
+  - §7.4 (new): what comes back and where (`var/design/redesign/<ID>/round-<n>/`), file names
+    after the sheets, `NOTES.md`, and the feasibility review's `REVIEW.md`;
+  - §7.5 (new): how `vision.md` is annotated, and what it marks as not designed.
+- Track R in `DEVELOPMENT_TASK_BREAKDOWN.md`: RD-6a (Ready), RD-6b and RD-1 to RD-7, in the
+  index and in a section of their own; Track R in `MASTER_DEVELOPMENT_ROADMAP.md`; the brief's
+  §8 records the names; row 20 in `docs/roadmap/README.md`.
+- The owner's decision recorded as C-95: the task IDs, the sheets as a record of behaviour (never
+  a redesign of product functionality), the scoring, the return path and the annotated notes.
+- Outside Git: `var/design/handoff/upload/` rebuilt (the screen sheets added, `vision.md`
+  replaced by `vision-annotated.md`, the README's "wait for PR #84" removed).
+
+**Verified**
+- Routes, templates, permission keys and actions read from `app/web/*.py` by a script (222 routes)
+  and each template's headings, columns, forms, buttons, permission checks and conditions by
+  another; role presets from `app/access/permissions.py`. Each audit finding placed on the sheet
+  of the template its evidence cites.
+- `python scripts/check_docs.py`: clean. `tests/test_docs_contract.py`: passed.
+
+**Files changed**
+- `docs/roadmap/DESIGN_SCREEN_SPECS.md` (new), `docs/roadmap/DESIGN_HANDOFF.md`,
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md`,
+  `docs/roadmap/REDESIGN_BRIEF.md`, `docs/roadmap/README.md`, `docs/product/PRODUCT_DECISIONS.md`
+  (C-95), this log.
+
+**Open issues**
+- B-4 does not place Scan in a navigation group; the step 1 design proposes where (sheet 1.1).
+- The sign-in pages (log in, two-step code, passwords, invitations) are not named in B-8; the
+  sheets put them in step 2 for the owner to confirm (sheet 2.4).
+- Approved design rounds live under `var/`, outside Git: the owner keeps them in their own
+  backups (handoff §7.4).
+
+**Decisions for the owner**
+- PD-88 (open): the colour direction, chosen with the §6.6 scoring sheet.
+
+**Next task**
+- RD-6a: upload `var/design/handoff/upload/` to Claude Design and paste handoff §7.2.
+
+---
+
+## 2026-12-15 — Redesign Phases 4 and 5: the workflow UX audit and the design handoff
+
+**Implemented** (documents only; no template, stylesheet, route or test changed)
+- `docs/audit/WORKFLOW_UX_AUDIT.md`: ten workflows (onboarding, floor, receiving, inventory,
+  waste and adjustments, expiration, reordering, reconciliation, the dashboard, marketing and
+  settings). Each has its objective, the path today, findings with evidence and severity,
+  recommendations and what to keep. 132 findings, 32 High, in ten recurring patterns (§1.2).
+  Six defects (§1.3) and eleven product-scope ideas (§1.4) are listed apart; none was acted on.
+- `docs/roadmap/DESIGN_HANDOFF.md`: three rules, product identity, design foundations (the
+  locked system, the tokens as built, measured contrast, refinements F1–F6, PD-87), workflows,
+  findings, technical constraints, scope and order (B-8), deliverables, acceptance, and the
+  instructions and stop points for Claude Design.
+- The owner's colour decision (2026-12-15): PD-87 decided as C-94. B-1's colour is reopened:
+  no warm orange or red, and vermilion is not the primary action. Amber is kept for warnings and
+  crimson for critical errors; the typefaces and the mark's form are kept. Three cool directions
+  are compared on Vontry screens first. The choice is the new open PD-88.
+- `REDESIGN_BRIEF.md` amended: the header, §3, §7 row 12 (amber for differing rows) and §9 B-1.
+  The handoff's Phase 6 is split: 6a, three directions; 6b, the design system.
+- Index rows in `docs/roadmap/README.md` (19) and `docs/audit/README.md` §8.
+
+**Verified**
+- Every page captured at `c155e96` (PR #84's head) with the parity harness, real fonts, for
+  anonymous, Owner, Employee and founder at 1280 and 375 px: 127 pages
+  (`var/design/handoff/parity/`, not in Git). The capture used a scratch copy whose font
+  blocking was turned off; the repository's harness is unchanged.
+- High findings re-checked against the code or a capture: REC-02, REC-03, RCV-01, INV-01,
+  FLR-01, WST-06, EXP-04, MKT-01, SET-01, SET-04, SET-05, SET-06, ONB-03, DSH-01. RCV-02's blank
+  table on the Employee phone is unconfirmed (D-6).
+- Contrast ratios in the handoff §2.3 computed from `tokens/brand.css` (WCAG 2.x formula).
+- `python scripts/check_docs.py`: clean.
+
+**Files changed**
+- `docs/audit/WORKFLOW_UX_AUDIT.md`, `docs/roadmap/DESIGN_HANDOFF.md` (new).
+- `docs/product/PRODUCT_DECISIONS.md` (C-94, PD-87 closed, PD-88), `docs/roadmap/REDESIGN_BRIEF.md`,
+  `docs/roadmap/README.md`, `docs/audit/README.md`, this log.
+
+**Open issues**
+- Defects found by the audit (§1.3), each a small fix of its own:
+  - D-1: Expiring's "today" is UTC (`app/web/dashboard.py:271`).
+  - D-2: exception fix links.
+  - D-3: three destructive actions without confirmation.
+  - D-4: the landing page's write-back claims.
+  - D-5: a typed "30 days".
+  - D-6: to verify on a phone.
+- Design waits for PR #84 to merge (C-92). Screens wait for PD-88.
+
+**Decisions for the owner**
+- PD-88 (open): which of the three colour directions becomes Vontry's, chosen once Claude Design
+  has rendered them.
+
+**Next task**
+- PR #84's review and merge. Then Phase 6a (three colour directions) with Claude Design, per
+  the handoff §7.
+
+---
+
 ## 2026-12-15 — FE-6 and FE-7 Completed (Track F)
 
 **Implemented**

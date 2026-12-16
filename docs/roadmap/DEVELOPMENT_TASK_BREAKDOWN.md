@@ -137,6 +137,15 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Completed (2026-12-15: waves A and B merged with PRs #81 and #82, waves C to F with FE-7 and the scanner fix in PR #84 at the owner's request; 0 `style=""` outside the emails; each wave's visible differences approved under D-5) |
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Completed (2026-12-15, merged with PR #84: `base.html`, `landing.css`, `_health_block.html`, the token aliases, the snack-box pill rules and `.is-disabled` are gone, each confirmed unused (D-9); the style rules are at zero) |
+| RD-6a | Deep-blue palette (redesign Phase 6a) | P2 | S | Track R | FE-7, C-96 | Ready (2026-12-15: design only, by Claude Design, from DESIGN_HANDOFF §2.5, §6.4 and §6.6; deep blue chosen (C-96); stops at the owner's approval of one refinement, PD-89) |
+| RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-89 | Not started |
+| RD-1 | Redesign step 1: foundation | P2 | M | Track R | RD-6b | Not started |
+| RD-2 | Redesign step 2: first run | P2 | M | Track R | RD-1 | Not started |
+| RD-3 | Redesign step 3: floor | P2 | L | Track R | RD-1 | Not started |
+| RD-4 | Redesign step 4: receiving | P2 | M | Track R | RD-1 | Not started |
+| RD-5 | Redesign step 5: Owner pages | P2 | L | Track R | RD-1 | Not started |
+| RD-6 | Redesign step 6: marketing | P2 | M | Track R | RD-1 | Not started |
+| RD-7 | Redesign step 7: settings and founder console | P2 | M | Track R | RD-1 | Not started |
 ---
 
 ## Stage 0 — Stabilize and foundation
@@ -1528,3 +1537,38 @@ Plan, acceptance criteria per stage and the decisions behind them:
 | FE-5 | Component library | Five macro modules producing today's markup, each render-tested | FE-1 | Every macro tested and equal to the markup it replaces; no page changes | M |
 | FE-6 | Page migration, waves A–F | Pages onto components; inline styles out, wave by wave | FE-3, FE-4, FE-5 | Per wave: no `style=""` left; every visual difference documented and reviewed (D-5); copy-reading tests unmodified | L |
 | FE-7 | Retire and tighten | Legacy files removed once unreferenced and without planned use (D-9); ratchets at zero; TARGET_ARCHITECTURE and CLAUDE.md | FE-6 | Final parity report lists only approved differences | S |
+
+---
+
+## Track R — Visual redesign (P2, before the first customer)
+
+The brief, the handoff and one sheet per screen: [REDESIGN_BRIEF](REDESIGN_BRIEF.md) (C-89, C-90,
+C-94, C-96), [DESIGN_HANDOFF](DESIGN_HANDOFF.md), [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md). The
+owner named the tasks (C-95).
+
+- **Before the first customer, outside G-R1.** Steps 1 to 6 are merged before the first
+  customer is onboarded; step 7 may follow (C-89, B-8). T4.17 does not depend on this track;
+  T4.09 comes after it (C-89).
+- **Two kinds of task.** RD-6a and RD-6b are design only: Claude Design delivers, the owner
+  approves. RD-1 to RD-7 are each designed from their screen sheets, reviewed for feasibility
+  (handoff §7.4), approved, then built as one pull request.
+- **RD-6a and RD-6b are Phase 6; RD-6 is step 6** (the marketing pages).
+- **Rules for every build** (brief §8):
+  - one step per pull request, and each one revertible;
+  - every visual difference listed with parity screenshots and reviewed;
+  - the copy changes listed for the owner's approval;
+  - axe green, Employee pages checked at 375 px, the brief's §1.3 rules held;
+  - copy-reading tests updated with the copy, keeping what they assert;
+  - `python scripts/check_docs.py` clean and an execution-log entry.
+
+| ID | Task | Objective | Depends on | Acceptance | Size |
+|---|---|---|---|---|---|
+| RD-6a | Deep-blue palette | Two or three palette refinements within the chosen deep blue on Vontry screens, each with its contrast table and evaluation sheet, and a recommendation (handoff §2.5, §6.4, §6.6) | FE-7, C-96 | The owner approves one, with the scores and reasons recorded (PD-89) | S |
+| RD-6b | Design system | Principles, colour roles, type scale, spacing and density, and the components of handoff §6.3 in every state, in the approved deep-blue palette | RD-6a, PD-89 | The owner approves it; the feasibility review leaves nothing unbuildable without a decision | M |
+| RD-1 | Foundation | Tokens, macros, the four layouts, navigation by role (B-4), the page header and the banners (sheets §1) | RD-6b | The build gate above; every page takes the new tokens | M |
+| RD-2 | First run | Sign-up to the opening count (sheets §2) | RD-1 | The build gate; timed in the onboarding sessions (AC-SAAS-09, AC-SAAS-10) | M |
+| RD-3 | Floor | Today, counts, waste, adjustments, production, expiry, usage, daily sales, scan (sheets §3) | RD-1 | The build gate; waste in three taps or fewer (PERF-05) | L |
+| RD-4 | Receiving | The receiving area (B-5), the invoice review, a delivery, suppliers (sheets §4) | RD-1 | The build gate | M |
+| RD-5 | Owner pages | Dashboard, exceptions, reorder, reports, items, products and recipes (sheets §5) | RD-1 | The build gate; money hidden on every sheet for roles without costs | L |
+| RD-6 | Marketing | The v3 landing (B-3), pricing, the legal and support pages' layout (sheets §6) | RD-1 | The build gate; no claim the product cannot back (C-34) | M |
+| RD-7 | Settings and founder console | The Settings hub and its pages, the POS connection, the founder console (sheets §7) | RD-1 | The build gate; may follow the first customer (B-8) | M |

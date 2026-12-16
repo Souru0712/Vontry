@@ -32,7 +32,7 @@ Phase 2 (C-34 wording) with no requirement change.
 | 1 | This README | Overview, governance, handoff |
 | 2 | [IMPLEMENTATION_DECISIONS](IMPLEMENTATION_DECISIONS.md) | ID-01..ID-23, approved 2026-11-05 (C-43); open questions |
 | 3 | [MASTER_DEVELOPMENT_ROADMAP](MASTER_DEVELOPMENT_ROADMAP.md) | Stages, milestones, priorities, exit criteria |
-| 4 | [DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md) | 87 detailed tasks (Stages 0–4) + outline tasks (4B–8) + Track F (FE-0–FE-7); **status index** |
+| 4 | [DEVELOPMENT_TASK_BREAKDOWN](DEVELOPMENT_TASK_BREAKDOWN.md) | 87 detailed tasks (Stages 0–4) + outline tasks (4B–8) + Track F (FE-0–FE-7) + Track R (RD-6a, RD-6b, RD-1–RD-7); **status index** |
 | 5 | [GAP_ANALYSIS](GAP_ANALYSIS.md) | Requirement groups → class, impact, action, stage |
 | 6 | [TARGET_ARCHITECTURE](TARGET_ARCHITECTURE.md) | Components, data flows, integration architecture, deployment |
 | 7 | [TARGET_DOMAIN_AND_DATA_ARCHITECTURE](TARGET_DOMAIN_AND_DATA_ARCHITECTURE.md) | Tables, ledger strategy, transaction boundaries, retention |
@@ -47,6 +47,8 @@ Phase 2 (C-34 wording) with no requirement change.
 | 16 | [GATE_REVIEWS](GATE_REVIEWS.md) | Evidence for each stage gate, and the owner's sign-off |
 | 17 | [FRONTEND_ARCHITECTURE_PLAN](FRONTEND_ARCHITECTURE_PLAN.md) | Layouts, components, tokens and stylesheets; Track F stages with their acceptance criteria (C-80, C-81, ADR-0106) |
 | 18 | [REDESIGN_BRIEF](REDESIGN_BRIEF.md) | The visual redesign after FE-6 and FE-7 (C-92), before the first customer: brand, navigation by role, receiving, copy, steps; the owner's notes mapped to R1 (C-89; approved as C-90) |
+| 19 | [DESIGN_HANDOFF](DESIGN_HANDOFF.md) | Phase 5 of the redesign: what the design work needs (product identity, the locked system and its measured contrast, workflows, the UX audit's patterns, technical constraints, the order of screens), the instructions for Claude Design and its stop points; the deep-blue direction chosen (C-96) and its palette refined first (PD-89), scored on one sheet; what comes back and where; the owner's notes annotated |
+| 20 | [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md) | One sheet per screen the redesign designs (Phase 7), by step: route and template, who, job, primary action, data, states, money, audit findings, what to keep and what must not change |
 
 ## 4. Governance
 
