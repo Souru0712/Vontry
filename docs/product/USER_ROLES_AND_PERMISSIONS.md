@@ -126,8 +126,10 @@ Approvals record approver, time and note on the source record and in AuditEvent.
 ## 6. Shared devices
 
 Counter tablets are often signed in as one account. R1: attribution is the signed-in user plus an
-optional "logged by" picker on waste, count and production forms (PD-14). R1.1: per-person PIN
-switch on a device session (STF-FR-09).
+optional "logged by" picker on waste, count and production forms (PD-14). C-98 reshapes R1.1's
+PIN switch (STF-FR-09): the pick lapses after a quiet spell, and logging waste or posting a count
+takes the person's own PIN, so a name left on the device cannot sign someone else's record
+(the lapse ships with the redesign, the PIN in R1.1: C-99).
 
 ## 7. Authentication strength by role
 

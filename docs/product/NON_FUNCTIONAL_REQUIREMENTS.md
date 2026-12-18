@@ -58,7 +58,7 @@ organization ≤ 1,000 items, ≤ 1,500 POS order lines/day, ≤ 15 users.
 | PERF-02 | Dashboard ≤ 1.5 s |
 | PERF-03 | Reports over 90 days ≤ 5 s, or run as background export |
 | PERF-04 | POS order completion → consumption posted ≤ 5 minutes (webhook path); ≤ 60 minutes worst case (reconciliation) |
-| PERF-05 | Waste log from item selection to saved ≤ 3 taps, ≤ 2 s round-trip on 4G |
+| PERF-05 | Waste log from item selection to saved ≤ 3 taps, ≤ 2 s round-trip on 4G (on a shared device the PIN step is counted apart, C-99) |
 | PERF-06 | Invoice extraction result ≤ 60 s, off the request path, with progress state |
 | PERF-07 | Webhook acknowledgement ≤ 2 s |
 

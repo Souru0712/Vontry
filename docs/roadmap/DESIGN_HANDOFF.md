@@ -104,7 +104,9 @@ Principles a design must show, not just state:
 | Founder (internal) | Laptop | The founder console; never seen by a customer | — |
 
 On a shared device the Employee picks who is working (`/app/floor`). Records then carry that
-person (ADR-0073).
+person (ADR-0073). Under C-98 the pick lapses after a quiet spell, and logging waste or posting a
+count takes the person's own PIN: the "Working as" line shows who is working, and the save step
+confirms it (C-99: the lapse after 2 minutes ships in RD-3, the PIN in R1.1).
 
 ### 1.3 Customers [DOC: PRODUCT_VISION §5]
 
@@ -419,7 +421,7 @@ Each component specification describes the required capability and use cases, no
 | Tabs (the receiving area) and disclosures (filters, "adjust assumptions") | B-5, P5 |
 | Empty, reading (an invoice being read) and error states | PERF-06, UX-05 |
 | Checklist with a "Next" step (onboarding) | ONB-05..07 |
-| "Working as" line for shared devices | ONB-11, FLR-04 |
+| "Working as" line for shared devices, its lapsed state, and the PIN step of a risky save | ONB-11, FLR-04, C-98 |
 | Period and location control (segmented presets, custom dates) | DSH-03 |
 
 ### 6.4 What Claude Design delivers

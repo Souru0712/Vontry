@@ -5,6 +5,48 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-18 — Shared floor devices: the pick lapses, and waste and a posted count take a PIN (C-98, C-99)
+
+**Implemented**
+- Documentation only; no code changes. The owner asked how the "Working as" line works and whether
+  a rushed colleague could record under someone else's name. They can today: any active member can
+  be picked with no check (`pick_person`, `app/web/floor.py`), the pick lasts until it is changed,
+  nobody records the pick, and the records do not name the shared account (ADR-0073). R1.1's PIN
+  switch only proves who switched in. The owner chose "Expiry + risky-save PIN".
+- `PRODUCT_DECISIONS.md`: C-98 records the decision; PD-14 notes it. PD-90 covered the idle
+  time, timing, record trail, who may be picked and PERF-05. The owner approved it the same day,
+  recorded as C-99: the pick lapses after 2 minutes idle and ships in RD-3; the PIN, with each
+  pick and PIN written to the business's history and the Privacy line, ships in T4B.04 (R1.1);
+  no new column; anyone may be picked; PERF-05 does not count the PIN step.
+- STF-FR-09, PERF-05, `USER_ROLES_AND_PERMISSIONS.md` §6, WF-23 step 1, RD-3, T4B.04, and the
+  Tasks line of ADR-0073 now describe C-98 and C-99. The design sheets for Today, a count
+  session and Waste (`DESIGN_SCREEN_SPECS.md` §3.1, §3.3, §3.4) and the handoff's §1.2 and
+  component list add the lapsed state and the PIN step.
+
+**Verified**
+- `python scripts/check_docs.py`: clean.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/product/PRODUCT_SPECIFICATION.md`,
+  `docs/product/NON_FUNCTIONAL_REQUIREMENTS.md`,
+  `docs/product/USER_ROLES_AND_PERMISSIONS.md`, `docs/product/BUSINESS_WORKFLOWS.md`,
+  `docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md`, `docs/roadmap/DESIGN_SCREEN_SPECS.md`,
+  `docs/roadmap/DESIGN_HANDOFF.md`, `docs/adr/0073-employee-home-and-logged-by.md`, this log.
+
+**Open issues**
+- Terms §4.2 ("each person picks their own name before recording") is still true, so no notice
+  is owed. When the PIN ships in T4B.04, the Privacy Policy's list of what is kept about a member
+  gains it, with RUNBOOKS §7's 30-day notice if that change is material and the pages are
+  published by then (C-99).
+
+**Decisions for the owner**
+- None open: C-98 recorded "Expiry + risky-save PIN", C-99 "Approve PD-90".
+
+**Next task**
+- RD-6a (Claude Design), unchanged.
+
+---
+
 ## 2026-12-15 — CI waits less: no "up to date" rule, docs-only changes skip the code checks, suites on every core (C-97)
 
 **Implemented**
