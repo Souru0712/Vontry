@@ -48,8 +48,10 @@ from app.throttle import (
     LINK_IP,
     LOGIN_ACCOUNT,
     LOGIN_IP,
+    attempt,
     clear,
     client_ip,
+    forgive,
     hit,
     locked_for,
     retry_after,
@@ -287,8 +289,7 @@ def accept_invitation(
         return _accept_page(request, db, invitation, None, token, status_code=403)
     if account is not None:
         # Signing in, so it counts like the sign-in form (SAAS-A-03).
-        waits = [locked_for(db, LOGIN_ACCOUNT, account.email), locked_for(db, LOGIN_IP, ip)]
-        login_wait = max((w for w in waits if w is not None), default=None)
+        login_wait = attempt(db, (LOGIN_ACCOUNT, account.email), (LOGIN_IP, ip))
         if login_wait is not None:
             return _accept_page(
                 request,
@@ -296,14 +297,11 @@ def accept_invitation(
                 invitation,
                 None,
                 token,
-                error="Too many attempts. Wait a few minutes and try again.",
+                error="Too many attempts. Wait up to an hour and try again.",
                 status_code=429,
                 headers=retry_after(login_wait),
             )
         if not account.is_active or not verify_password(password, account.password_hash):
-            hit(db, LOGIN_ACCOUNT, account.email)
-            hit(db, LOGIN_IP, ip)
-            db.commit()
             return _accept_page(
                 request,
                 db,
@@ -314,6 +312,7 @@ def accept_invitation(
                 status_code=401,
             )
         clear(db, LOGIN_ACCOUNT, account.email)
+        forgive(db, LOGIN_IP, ip)
     else:
         if len(password) < MIN_PASSWORD_LENGTH:
             return _accept_page(

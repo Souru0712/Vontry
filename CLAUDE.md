@@ -129,7 +129,8 @@ implementation sessions; the detail lives in `docs/`.
 - An action that costs AI or connects outside (POS, invoice and photo reading, invitations)
   also takes `Depends(require_verified)` (ADR-0031). Emailed links open a page whose button posts.
 - A form that guesses at a secret or sends email on request is throttled through
-  `app/throttle.py` (`locked_for`, `hit`, `clear`; ADR-0032); a refusal reveals nothing more
+  `app/throttle.py`: `attempt()` counts the try before the secret is checked, then `clear()` or
+  `forgive()` when it was right, subjects in one order (ADR-0032); a refusal reveals nothing more
   than a success would.
 - Provider-specific (Square) code only in `app/providers/`; core works with no POS (DR-29).
   Only the POS seams import it (`app/orchestration/sync.py`, `app/web/webhooks.py`);

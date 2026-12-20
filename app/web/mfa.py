@@ -33,7 +33,7 @@ from app.security import (
     revoke_sessions,
     verify_password,
 )
-from app.throttle import LOGIN_ACCOUNT, MFA_ACCOUNT, clear, hit, locked_for, retry_after
+from app.throttle import LOGIN_ACCOUNT, MFA_ACCOUNT, attempt, clear, forgive, retry_after
 from app.transform.mfa import grouped
 from app.web.templating import templates
 
@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 PAGE = "/app/settings/mfa"
-TOO_MANY = "Too many codes tried. Wait a few minutes and try again."
+TOO_MANY = "Too many codes tried. Wait up to an hour and try again."
 WRONG = "That code didn't work. Check the time on your phone, or use a recovery code."
 
 
@@ -79,14 +79,10 @@ def _page(
     )
 
 
-def _locked(db: Session, user: User) -> dict[str, str] | None:
-    wait = locked_for(db, MFA_ACCOUNT, str(user.id))
+def _count_try(db: Session, user: User) -> dict[str, str] | None:
+    """Counts this try before its code is looked at; the headers of a refusal when locked."""
+    wait = attempt(db, (MFA_ACCOUNT, str(user.id)))
     return retry_after(wait) if wait else None
-
-
-def _wrong(db: Session, user: User) -> None:
-    hit(db, MFA_ACCOUNT, str(user.id))
-    db.commit()
 
 
 @router.get(PAGE, response_class=HTMLResponse)
@@ -108,14 +104,15 @@ def turn_on(
     user: User = Depends(require_user),
 ):
     """Confirm the authenticator with one code; show the recovery codes once."""
-    if headers := _locked(db, user):
+    if headers := _count_try(db, user):
         return _page(request, db, tenant, user, error=TOO_MANY, status_code=429, headers=headers)
     try:
         codes = enable(db, user, code)
     except CryptoUnavailable:
+        forgive(db, MFA_ACCOUNT, str(user.id))
+        db.commit()
         return _page(request, db, tenant, user, status_code=503)
     if codes is None:
-        _wrong(db, user)
         return _page(request, db, tenant, user, error=WRONG, status_code=400)
     clear(db, MFA_ACCOUNT, str(user.id))
     # Any session that signed in without the code ends; this browser carries on in a new one.
@@ -133,11 +130,11 @@ def new_codes(
     tenant: Tenant = Depends(require_tenant),
     user: User = Depends(require_user),
 ):
-    if headers := _locked(db, user):
+    if headers := _count_try(db, user):
         return _page(request, db, tenant, user, error=TOO_MANY, status_code=429, headers=headers)
     if check_code(db, user, code) is None:
-        _wrong(db, user)
         return _page(request, db, tenant, user, error=WRONG, status_code=400)
+    forgive(db, MFA_ACCOUNT, str(user.id))
     codes = regenerate_recovery_codes(db, user)
     db.commit()
     return _page(request, db, tenant, user, codes=codes)
@@ -153,10 +150,9 @@ def turn_off(
     user: User = Depends(require_user),
 ):
     """Needs the password and a code: a borrowed session alone cannot remove the second step."""
-    if headers := _locked(db, user):
+    if headers := _count_try(db, user):
         return _page(request, db, tenant, user, error=TOO_MANY, status_code=429, headers=headers)
     if not verify_password(password, user.password_hash) or check_code(db, user, code) is None:
-        _wrong(db, user)
         return _page(
             request,
             db,
@@ -165,6 +161,7 @@ def turn_off(
             error="The password or the code was not right.",
             status_code=400,
         )
+    forgive(db, MFA_ACCOUNT, str(user.id))
     disable(db, user)
     db.commit()
     return RedirectResponse(f"{PAGE}?off=1", status_code=303)
@@ -195,15 +192,16 @@ def finish_sign_in(request: Request, code: str = Form(""), db: Session = Depends
     user = challenged_user(request, db)
     if user is None:
         return RedirectResponse("/login", status_code=303)
-    if headers := _locked(db, user):
+    if headers := _count_try(db, user):
         return _challenge(request, TOO_MANY, 429, headers)
     try:
         kind = check_code(db, user, code)
     except CryptoUnavailable:
         log.error("user %s could not be checked: no usable ENCRYPTION_KEY", user.id)
+        forgive(db, MFA_ACCOUNT, str(user.id))
+        db.commit()
         return _challenge(request, "Signing in is unavailable right now. Try again later.", 503)
     if kind is None:
-        _wrong(db, user)
         return _challenge(request, WRONG, 401)
     clear(db, MFA_ACCOUNT, str(user.id))
     clear(db, LOGIN_ACCOUNT, user.email)

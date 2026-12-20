@@ -24,10 +24,10 @@ the owner approved `segno` for the enrolment QR code on 2026-11-11 ("Approve seg
    exists until `/login/code` accepts an authenticator code or a recovery code. A code is good for
    its 30-second step and one step either side, and never for a step at or before the last one
    used (no replay).
-4. **Limits** (security configuration; merging approves them): **5 wrong codes in 15 minutes** per
-   person lock the code step for 1 minute, doubling to 1 hour (the sign-in rule's shape,
-   ADR-0032). The same count covers the settings forms. A good code clears it and the account's
-   sign-in count.
+4. **Limits** (security configuration; merging approves them): **5 wrong codes in 24 hours**
+   (15 minutes until C-106) per person lock the code step for 1 minute, doubling to 1 hour (the
+   sign-in rule's shape, ADR-0032). The same count covers the settings forms. A good code clears
+   it and the account's sign-in count.
 5. **Turning it off** needs the password and a code; a borrowed session alone cannot remove it.
    Support can turn it off for someone who lost both phone and codes
    (`python -m app.cli reset-mfa --email`), which also ends their sessions.

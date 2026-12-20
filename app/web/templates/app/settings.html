@@ -65,6 +65,7 @@
 <h2>Password</h2>
 {% if request.query_params.get("password") == "changed" %}{% call feedback.notice("ok") %}Password changed. Every other device is signed out.{% endcall %}{% endif %}
 {% if request.query_params.get("password") == "wrong" %}{% call feedback.notice("error") %}Your current password was not right.{% endcall %}{% endif %}
+{% if request.query_params.get("password") == "wait" %}{% call feedback.notice("error") %}Too many attempts. Wait up to an hour and try again. Your password was not changed.{% endcall %}{% endif %}
 {% if request.query_params.get("password") == "short" %}{% call feedback.notice("error") %}Use at least 10 characters for the new password.{% endcall %}{% endif %}
 {% call actions.post_form(request, "/app/settings/password", "card l-measure-sm") %}
   <div class="field">

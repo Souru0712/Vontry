@@ -28,7 +28,7 @@ from app.support import (
     retry_job,
     start_support,
 )
-from app.throttle import MFA_ACCOUNT, clear, client_ip, hit, locked_for
+from app.throttle import MFA_ACCOUNT, attempt, clear, client_ip
 from app.transform.integrity import SCHEDULER, breaches, heartbeat_breach
 from app.web.templating import templates
 
@@ -67,16 +67,14 @@ def verify(
     founder: User = Depends(require_founder),
 ):
     subject = f"founder:{founder.id}"
-    if locked_for(db, MFA_ACCOUNT, subject):
-        error = "Too many attempts. Wait a few minutes and try again."
+    if attempt(db, (MFA_ACCOUNT, subject)):
+        error = "Too many attempts. Wait up to an hour and try again."
     elif open_console(db, _auth(request), founder, code):
         clear(db, MFA_ACCOUNT, subject)
         db.commit()
         return RedirectResponse(PAGE, status_code=303)
     else:
-        hit(db, MFA_ACCOUNT, subject)
         error = "That code is not right."
-    db.commit()
     return templates.TemplateResponse(
         request,
         "founder/verify.html",

@@ -5,6 +5,48 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-20 — Throttling tightened: tries counted before the check, and remembered for a day (C-106)
+
+**Implemented**
+- `app/throttle.py`: `attempt()` counts a try under its counters' locks, in a transaction of its own,
+  before a password or code is checked; `forgive()` takes a right one back. `hit()` counts under
+  the same lock. Guesses sent at once now get no more tries than guesses sent one by one.
+- Callers moved to it: sign-in, two-step codes (sign-in, turning on and off, recovery codes), the
+  founder console's code, an invitation accepted by password, the password that deletes a
+  business, reset and confirmation emails, uploads.
+- `POST /app/settings/password` counts wrong current passwords with the sign-in form's, and says
+  "Too many attempts" when locked.
+- The owner decided PD-97 (C-106): wrong tries at an account's password, two-step code or
+  business-deletion password count for 24 hours instead of 15 minutes, so locks reach the documented
+  1 hour. Finishing a password reset ends the sign-in lock. The messages say "up to an hour".
+
+**Verified**
+- The whole suite: 1,752 passed and 37 skipped on SQLite (the PostgreSQL-only ones); 1,789 passed
+  and none skipped on PostgreSQL 16, with no deadlock in its log. ruff, mypy and
+  `python scripts/check_docs.py` clean.
+- New tests that fail on the code before this change: wrong passwords at once (first ever, already
+  counting), many accounts at once from one address, reset emails at once and guesses at the
+  current password in Settings (on both databases); 33 tries a day under each of the three rules
+  and a reset ending the lock (on SQLite).
+- Counter order, ten threads on PostgreSQL 16: 501 deadlocks releasing the address first, none
+  releasing the account first. A test holds sign-in to that order.
+
+**Files changed**
+- `app/throttle.py`, `app/deletion.py`, `app/web/` (accounts, auth, deletion, founder, mfa, team),
+  `app/web/templates/app/settings.html`, `tests/test_throttling.py`, `CLAUDE.md`,
+  `docs/adr/0032-*.md`, `docs/adr/0034-*.md`, `docs/product/PRODUCT_DECISIONS.md`, this log.
+
+**Open issues**
+- None. C-100 to C-105 and PD-91 to PD-96 are the shared-device PIN's, on another branch.
+
+**Decisions for the owner**
+- None: PD-97 is decided (C-106).
+
+**Next task**
+- RD-6a (Claude Design), unchanged.
+
+---
+
 ## 2026-12-18 — Shared floor devices: the pick lapses, and waste and a posted count take a PIN (C-98, C-99)
 
 **Implemented**
