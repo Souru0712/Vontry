@@ -31,6 +31,10 @@ from app.models import (
 from app.providers import registry
 from app.providers.simulated import SimulatedSquare
 
+# The module fixture takes minutes: under `-n --dist loadgroup` one worker runs every test here,
+# so the demo is built once rather than once per worker.
+pytestmark = pytest.mark.xdist_group("demo_business")
+
 
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory):

@@ -258,6 +258,11 @@ for the owner to confirm with step 2].
 - **Primary action:** none fixed: the tiles are the work. [OBS: the design may promote the most
   urgent attention row.]
 - **States:** shared device, no one picked; picked; nothing needs attention; more than five.
+  C-98 adds: the pick lapsed after a quiet spell (Today asks again who is working).
+- **Approved change (C-98; C-99: the lapse after 2 minutes built in RD-3, the PIN in R1.1):**
+  the picker becomes "Working as Name · Change" (FLR-04). It shows who is working and does not
+  prove it: waste and a posted count confirm the person with their PIN at the save (§3.3,
+  §3.4). Design "Change" as a sheet that can hold a PIN pad later.
 - **Audit:** **FLR-03**, FLR-04, ONB-11, FLR-02 (the Receive tile opens Deliveries).
 - **Keep:** tiles with a title and a one-line hint at 88 px; 48 px picker controls; no costs.
 - **Must not:** let anyone but the shared account pick, or offer someone without an active
@@ -283,6 +288,7 @@ for the owner to confirm with step 2].
 - **Primary action:** "Post count" (permanent).
 - **States:** open; an item counted (pill); nothing counted; posted (Item, Counted, Expected,
   Variance, At cost, Reason, Counted by; lines needing review).
+  C-98 adds, on a shared device: "Post count" asks for the person's PIN (asked, wrong PIN).
 - **Money:** At cost and the variance's value for cost viewers.
 - **Audit:** **FLR-05** (component half; a blind count is scope), FLR-06, FLR-08, FLR-15,
   REC-04, REC-05, **REC-06** (copy half; the variance before posting is scope).
@@ -298,6 +304,8 @@ for the owner to confirm with step 2].
 - **Primary action:** "Log waste" (≤ 3 taps, PERF-05).
 - **Also:** Void (for 30 minutes); a link to the waste log (`reports.operational`).
 - **States:** nothing picked; picked with batches; refused below zero (DR-08); logged; voided.
+  C-98 adds, on a shared device: "Log waste" asks for the person's PIN (asked, wrong PIN); PERF-05's
+  3 taps count without it (C-99).
 - **Audit:** **WST-01**, WST-02, WST-03, WST-04, WST-05, **WST-06** (copy half; an Employee
   override is scope), WST-08.
 - **Keep:** reasons required and kept by name; recent waste on the page; "Voided. The stock is

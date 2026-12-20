@@ -17,8 +17,8 @@ implementation sessions; the detail lives in `docs/`.
 
 ## How to work
 - One task at a time, only if its dependencies are Completed. Small, reviewable commits.
-- `main` is protected (ruleset "Protect main": required CI checks, branch up to date, no force
-  push, no deletion, no bypass). Never push to `main` directly: push a branch, open a pull request,
+- `main` is protected (ruleset "Protect main": required CI checks, no force push, no deletion,
+  no bypass; a branch need not be up to date, C-97). Never push to `main` directly: push a branch, open a pull request,
   and merge only when every check is green and the owner approves. The repository is public.
 - Read the requirement before coding; no unrelated refactoring; preserve working behaviour.
 - Add or update tests with every change; run the full suite; CI must be green on SQLite and Postgres.
@@ -358,7 +358,13 @@ implementation sessions; the detail lives in `docs/`.
   package = false`).
 - Tests: `uv run pytest -q` from the repository root (or `.venv/Scripts/python.exe -m pytest -q`). The suite is hermetic: under
   `APP_ENV=test` settings ignore `.env`, and `tests/conftest.py` clears inherited settings variables.
-- Postgres run: set `TEST_DATABASE_URL` to an empty Postgres 16 database.
+- Faster: `uv run pytest -q -n auto --dist loadgroup` runs the suite on every core (pytest-xdist,
+  ADR-0108). Tests are handed out one by one, so none may rely on another's order or state; a
+  module whose fixture is expensive takes `pytest.mark.xdist_group`, and anything tests share (a
+  port, a file outside their temporary folder) must be made per worker.
+- Postgres run: set `TEST_DATABASE_URL` to an empty Postgres 16 database. Under `-n`, each worker
+  creates and uses its own database beside it (`<name>_gw0`, …); use at most `-n 4` on a default
+  server, as 16 workers exhaust its lock table.
 - Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
   `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
   The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
@@ -374,7 +380,9 @@ implementation sessions; the detail lives in `docs/`.
   PostgreSQL 16 (no skips allowed), plus lint and types (ruff, mypy), a dependency audit
   (pip-audit on the lock), axe in Chromium on every page (`-m browser`) and a Docker build whose
   installed versions must match `uv.lock`, on
-  every push to `main` and every PR.
+  every push to `main` and every PR. A change made only of documentation (under `docs/` or
+  Markdown at the root, no Python) runs the docs checker and the criteria trace and skips the
+  other checks, which count as passed (C-97, ADR-0108); the suites run in parallel, SQLite on every core and Postgres on four.
   Dependabot proposes dependency, action and image updates weekly.
 - Audit probes in `docs/audit/probes/` assert known defects; never add them to CI.
 - Launch gate (T4.17): `python scripts/trace_criteria.py` traces every R1 acceptance criterion to

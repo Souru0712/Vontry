@@ -675,7 +675,8 @@ touch targets.
 
 Steps:
 1. The employee opens the employee home on a phone or the shared tablet and, on a shared device,
-   picks who they are (PD-14).
+   picks who they are (PD-14). Under C-98 the pick lapses after a quiet spell and is asked again,
+   and logging waste or posting a count takes their own PIN (C-99).
 2. The home shows only the tasks their role and location allow, with today's alerts on top.
 3. They perform each task through its own workflow (table above); each task saves independently,
    so an interrupted shift loses nothing already saved.
