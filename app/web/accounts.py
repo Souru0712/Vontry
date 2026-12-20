@@ -29,9 +29,12 @@ from app.security import (
 )
 from app.throttle import (
     LINK_IP,
+    LOGIN_ACCOUNT,
     RESEND_ACCOUNT,
     RESET_ACCOUNT,
     RESET_IP,
+    attempt,
+    clear,
     client_ip,
     hit,
     locked_for,
@@ -102,9 +105,8 @@ def verify_email(request: Request, token: str = Form(""), db: Session = Depends(
 def resend_verification(db: Session = Depends(get_db), user: User = Depends(require_user)):
     if user.email_verified_at is not None:
         return RedirectResponse("/app/settings", status_code=303)
-    if locked_for(db, RESEND_ACCOUNT, user.email):
+    if attempt(db, (RESEND_ACCOUNT, user.email)):
         return RedirectResponse("/app/settings?verification=wait", status_code=303)
-    hit(db, RESEND_ACCOUNT, user.email)
     send_link(db, user, "verify_email")
     db.commit()
     return RedirectResponse("/app/settings?verification=sent", status_code=303)
@@ -125,13 +127,14 @@ def forgot_password(request: Request, email: str = Form(""), db: Session = Depen
     ip = client_ip(request)
     # A few emails an hour per address asking and per account asked about; past that, nothing
     # is sent, and the page still reads the same.
-    if email.strip() and not locked_for(db, RESET_IP, ip):
-        hit(db, RESET_IP, ip)
-        if not locked_for(db, RESET_ACCOUNT, email):
-            hit(db, RESET_ACCOUNT, email)
-            user = user_by_email(db, email)
-            if user is not None and user.is_active:
-                send_link(db, user, "reset_password")
+    if (
+        email.strip()
+        and not attempt(db, (RESET_IP, ip))
+        and not attempt(db, (RESET_ACCOUNT, email))
+    ):
+        user = user_by_email(db, email)
+        if user is not None and user.is_active:
+            send_link(db, user, "reset_password")
         db.commit()
     # The same answer either way: the page must not tell anyone which emails have accounts.
     return templates.TemplateResponse(
@@ -189,6 +192,10 @@ def reset_password(
         user.email_verified_at = datetime.now(UTC)
     request.session.clear()
     db.commit()
+    # Someone else's wrong guesses must not keep out the person who just proved the address is
+    # theirs (C-106). On its own, after the commit: a sign-in takes the counter before the sessions.
+    clear(db, LOGIN_ACCOUNT, user.email)
+    db.commit()
     log.info("user %s reset their password; every session ended", user.id)
     return RedirectResponse("/login?reset=1", status_code=303)
 
@@ -204,9 +211,14 @@ def change_password(
     db: Session = Depends(get_db),
     user: User = Depends(require_user),
 ):
-    """End every other session, keep this browser signed in on a fresh one (AC-SAAS-04)."""
+    """End every other session, keep this browser signed in on a fresh one (AC-SAAS-04). The
+    current password is guessed at here as at the sign-in form, so both share one count."""
+    if attempt(db, (LOGIN_ACCOUNT, user.email)):
+        return RedirectResponse("/app/settings?password=wait", status_code=303)
     if not verify_password(current_password, user.password_hash):
         return RedirectResponse("/app/settings?password=wrong", status_code=303)
+    clear(db, LOGIN_ACCOUNT, user.email)
+    db.commit()
     try:
         set_password(db, user, new_password)
     except ValueError:

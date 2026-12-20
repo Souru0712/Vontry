@@ -60,7 +60,6 @@ def ask_for_deletion(
     try:
         request_deletion(db, org, user, password, ip=client_ip(request))
     except DeletionRefused as exc:
-        db.commit()  # the failed attempt is counted
         return _page(request, tenant, str(exc), status_code=400)
     db.commit()
     flash(request, "The business will be deleted after the waiting period. Every Owner was told.")

@@ -1,15 +1,28 @@
 """T1.09: sign-in and emailed-link forms are throttled by account and by address (SAAS-A-03)."""
 
+import threading
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
+from app import throttle
 from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import Throttle
-from app.throttle import LOGIN_ACCOUNT, LOGIN_IP, hit, prune
+from app.throttle import (
+    DELETE_ACCOUNT,
+    KEEP_FOR,
+    LOGIN_ACCOUNT,
+    LOGIN_IP,
+    MFA_ACCOUNT,
+    Rule,
+    attempt,
+    forgive,
+    hit,
+    prune,
+)
 from app.web import accounts
 
 OWNER = {"email": "owner@corner.test", "password": "a-good-password"}
@@ -200,6 +213,52 @@ def test_a_real_link_still_works_from_another_address(owner, mailbox):
     assert done.status_code == 303
 
 
+# --- how long wrong tries are remembered (C-106) ------------------------------------------------
+
+
+@pytest.mark.parametrize("rule", [LOGIN_ACCOUNT, MFA_ACCOUNT, DELETE_ACCOUNT], ids=lambda r: r.name)
+def test_a_patient_guesser_gets_33_tries_a_day_and_the_lock_reaches_an_hour(
+    owner, monkeypatch, rule
+):
+    """Trying again the moment each lock ends. Over 15 minutes the count started afresh before a
+    lock passed 8 minutes, which left 760 tries a day."""
+    start = datetime(2027, 1, 4, 9, tzinfo=UTC)
+    clock = [start]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0]
+
+    monkeypatch.setattr("app.throttle.datetime", Clock)
+    tries, longest = 0, timedelta(0)
+    with SessionLocal() as db:
+        while clock[0] - start < timedelta(hours=24):
+            wait = attempt(db, (rule, "someone"))
+            if wait is None:
+                tries += 1
+            else:
+                longest = max(longest, wait)
+            clock[0] += wait or timedelta(seconds=3)
+    assert tries == 33
+    assert timedelta(minutes=59) < longest <= timedelta(hours=1)
+
+
+def test_a_finished_reset_ends_the_sign_in_lock(owner, mailbox):
+    with visitor() as browser:
+        for _ in range(5):
+            browser.post("/login", data=WRONG)
+        browser.post("/password/forgot", data={"email": owner["email"]})
+        link = next(mail["text"] for mail in mailbox if mail["kind"] == "reset_password")
+        token = link.split("token=")[1].split()[0]
+        # A password that is refused changes nothing, the lock included.
+        browser.post("/password/reset", data={"token": token, "password": "short"})
+        assert browser.post("/login", data=owner, follow_redirects=False).status_code == 429
+        new = {"email": owner["email"], "password": "a-new-password-2"}
+        browser.post("/password/reset", data={"token": token, "password": new["password"]})
+        assert browser.post("/login", data=new, follow_redirects=False).status_code == 303
+
+
 # --- housekeeping -------------------------------------------------------------------------------
 
 
@@ -214,3 +273,139 @@ def test_old_counters_are_pruned_and_live_ones_kept(owner):
         assert prune(db) == 1
         db.commit()
     assert len(_rows()) == 2  # the account and address counters from the live attempt
+
+
+def test_no_counter_is_pruned_while_it_still_counts():
+    """A count kept for a day would be lost early if the nightly job kept rows for less."""
+    rules = [value for value in vars(throttle).values() if isinstance(value, Rule)]
+    assert rules and all(rule.window <= KEEP_FOR and rule.max_lock <= KEEP_FOR for rule in rules)
+
+
+# --- attempts sent at once (ADR-0032's addendum) --------------------------------------------------
+
+
+def _at_once(count: int, post) -> list[int]:
+    """The status of each of count requests sent together, one browser and thread each."""
+    gate, statuses = threading.Barrier(count), []
+
+    def send(n: int) -> None:
+        # A crash answers 500, as it would a real browser, rather than ending this thread.
+        browser = TestClient(app, client=("198.51.100.7", 50000), raise_server_exceptions=False)
+        gate.wait()
+        statuses.append(post(browser, n).status_code)
+
+    threads = [threading.Thread(target=send, args=(n,)) for n in range(count)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return sorted(statuses)
+
+
+@pytest.mark.parametrize("before", [0, 1], ids=["first ever", "already counting"])
+def test_wrong_passwords_sent_at_once_get_no_more_tries_than_one_by_one(owner, before):
+    for _ in range(before):
+        visitor().post("/login", data=WRONG)
+    statuses = _at_once(10, lambda browser, _n: browser.post("/login", data=WRONG))
+    tried = 5 - before
+    assert statuses == [401] * tried + [429] * (10 - tried)
+
+
+def test_many_accounts_tried_at_once_from_one_address_count_together(owner):
+    with SessionLocal() as db:
+        for _ in range(15):
+            hit(db, LOGIN_IP, "198.51.100.7")
+        db.commit()
+    statuses = _at_once(
+        10,
+        lambda browser, n: browser.post(
+            "/login", data={"email": f"user{n}@corner.test", "password": "x" * 12}
+        ),
+    )
+    assert statuses == [401] * 5 + [429] * 5
+
+
+def test_reset_emails_asked_for_at_once_stop_after_three(owner, mailbox):
+    statuses = _at_once(
+        8, lambda browser, _n: browser.post("/password/forgot", data={"email": OWNER["email"]})
+    )
+    assert statuses == [200] * 8
+    assert len([mail for mail in mailbox if mail["kind"] == "reset_password"]) == 3
+
+
+def test_the_right_password_on_the_last_try_signs_in_and_leaves_no_lock(owner):
+    with visitor() as browser:
+        for _ in range(4):
+            browser.post("/login", data=WRONG)
+        signed_in = browser.post("/login", data=owner, follow_redirects=False)
+    assert signed_in.status_code == 303
+    (address,) = _rows()  # the account's count is gone; the address keeps its wrong ones only
+    assert address.key.startswith(LOGIN_IP.name + ":")
+    assert (address.attempts, address.locked_until) == (4, None)
+
+
+def test_a_right_sign_in_takes_its_counters_in_the_order_it_counted_them(owner):
+    """The account, then the address, both times. In another order, two sign-ins at once hold one
+    counter each and wait for the other's: Postgres ends one of them with an error."""
+    taken: list[str] = []
+
+    def note(_conn, _cursor, statement, parameters, _context, _many) -> None:
+        if statement.startswith(("INSERT INTO throttles", "DELETE FROM throttles")):
+            values = parameters.values() if isinstance(parameters, dict) else parameters
+            taken.extend(str(v).split(":")[0] for v in values if str(v).startswith("login-"))
+
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        with visitor() as browser:
+            assert browser.post("/login", data=owner, follow_redirects=False).status_code == 303
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    assert taken == [LOGIN_ACCOUNT.name, LOGIN_IP.name] * 2
+
+
+def test_a_forgiven_try_is_taken_back_and_the_others_stay(owner):
+    with SessionLocal() as db:
+        for _ in range(4):
+            assert attempt(db, (MFA_ACCOUNT, "1")) is None
+        assert attempt(db, (MFA_ACCOUNT, "1")) is None  # the last try, and a right one
+        assert attempt(db, (MFA_ACCOUNT, "1")) is not None  # meanwhile nobody else may try
+        forgive(db, MFA_ACCOUNT, "1")
+        db.commit()
+        row = db.scalars(select(Throttle)).one()
+        assert (row.attempts, row.locked_until) == (4, None)
+
+
+# --- changing a password in Settings --------------------------------------------------------------
+
+
+def _change(browser, current: str, new: str = "another-good-password") -> str:
+    reply = browser.post(
+        "/app/settings/password",
+        data={"current_password": current, "new_password": new},
+        follow_redirects=False,
+    )
+    return reply.headers["location"].split("password=")[1]
+
+
+def test_guessing_the_current_password_in_settings_is_stopped(owner):
+    with visitor() as browser:
+        browser.post("/login", data=owner)
+        guesses = [_change(browser, "not-the-password") for _ in range(5)]
+        locked = _change(browser, owner["password"])
+        page = browser.get("/app/settings?password=wait").text
+    assert guesses == ["wrong"] * 5
+    assert locked == "wait"
+    assert "Too many attempts" in page
+    # The same account's count as the sign-in form's: neither is a way round the other.
+    with visitor("198.51.100.8") as elsewhere:
+        assert elsewhere.post("/login", data=owner, follow_redirects=False).status_code == 429
+
+
+def test_the_right_current_password_starts_the_count_again(owner):
+    with visitor() as browser:
+        browser.post("/login", data=owner)
+        for _ in range(4):
+            _change(browser, "not-the-password")
+        assert _change(browser, owner["password"], new="short") == "short"
+        assert not [row for row in _rows() if row.key.startswith(LOGIN_ACCOUNT.name)]
+        assert _change(browser, owner["password"]) == "changed"

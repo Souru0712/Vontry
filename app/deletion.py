@@ -30,7 +30,7 @@ from app.notify.email import render_pair, send_email
 from app.observability import log_context
 from app.security import verify_password
 from app.storage import get_storage
-from app.throttle import DELETE_ACCOUNT, clear, hit, locked_for
+from app.throttle import DELETE_ACCOUNT, attempt, clear
 from app.transform.retention import OWNER, RETENTION, read_only_since, retention_over
 from app.zones import business_zone
 
@@ -92,10 +92,9 @@ def request_deletion(
     if tenant.deletion_due_at is not None:
         return tenant
     subject = f"user:{user.id}"
-    if locked_for(db, DELETE_ACCOUNT, subject):
-        raise DeletionRefused("Too many attempts. Wait a few minutes and try again.")
+    if attempt(db, (DELETE_ACCOUNT, subject)):
+        raise DeletionRefused("Too many attempts. Wait up to an hour and try again.")
     if not verify_password(password, user.password_hash):
-        hit(db, DELETE_ACCOUNT, subject)
         raise DeletionRefused("That password is not right.")
     clear(db, DELETE_ACCOUNT, subject)
     _schedule(db, org, tenant, OWNER, user.id)
