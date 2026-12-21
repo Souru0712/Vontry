@@ -141,3 +141,4 @@ Task status and the record of work follow the roadmap's
 | [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) | What was copied from a POS is deleted 30 days after a disconnect; a mapping keeps its ids | none | Accepted |
 | [ADR-0108](0108-ci-docs-only-changes-and-parallel-suites.md) | CI skips the code checks for documentation-only changes and runs the suites on every core | none | Accepted |
 | [ADR-0109](0109-shared-device-pin.md) | A member's PIN on a shared device: asked when a name is picked and at risky saves, enforced by the server | none | Accepted |
+| [ADR-0110](0110-clearing-a-pin.md) | Clearing a member's PIN: a Settings page for `pin.reset`, the role rule enforced by the service | none | Accepted |

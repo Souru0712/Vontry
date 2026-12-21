@@ -132,7 +132,10 @@ takes the person's own PIN, so a name left on the device cannot sign someone els
 (the lapse ships with the redesign, the PIN in R1.1: C-99). C-105 widens it: picking a name takes
 that person's PIN too, and a device where nobody was picked (an employee's own phone) is never
 asked. Each member sets their own PIN; `pin.reset`, from Manager up, clears the PIN of anyone not
-above that role, and never sets one (C-101).
+above that role, and never sets one (C-101). The reset is made on Settings → "PINs for shared
+devices", which shows names, roles and whether a PIN is set, and nothing more; an Owner's PIN only an
+Owner clears, and the server enforces both (C-111, ADR-0110). With nobody picked, a device works as
+its own account; "That's me" is a pick like any other (C-100, clarified 2026-12-21).
 
 ## 7. Authentication strength by role
 

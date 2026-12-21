@@ -54,6 +54,14 @@ device's account keeps its own.
 7. **Every write route an Employee account reaches is listed** in a test, with what it asks for. A
    new route fails the test until it is classified, as for read-only businesses (ADR-0091).
 8. A wrong, missing or locked PIN saves nothing and returns the form as it was typed.
+   *Amended 2026-12-21 (C-112):* the check and the save are one transaction under one lock: the
+   picked member's row is locked first, then the pick (its `sessions` columns and its lapse), the
+   PIN and its count are read, then the save runs. A Manager's clear takes the same lock
+   ([ADR-0110](0110-clearing-a-pin.md)), so neither it, a lapse nor a second tap can change the pick
+   in between. A wrong PIN commits its count and refuses the save (12). Each of the six saves is
+   idempotent: a repeat finds it done and shows its result. On the four with a confirm page (C-107)
+   the PIN is a field of that page's form, entered after the consequences and before the named
+   button; the fourth digit submits nothing.
 
 ### How it is kept and throttled (C-102)
 
@@ -75,7 +83,8 @@ device's account keeps its own.
     then got 5 checked and 5 counted.
 13. **Set or changed** in the member's own Settings after their password, for the signed-in account
     and never the person picked. Wrong passwords there count under sign-in's per-account rule. A
-    reset needs `pin.reset` and only clears (C-101).
+    reset needs `pin.reset` and only clears (C-101), on its own page in Settings
+    ([ADR-0110](0110-clearing-a-pin.md), C-111).
 
 ### In the history
 
@@ -118,7 +127,8 @@ under Consequences, and any other change to counts, waste or receiving.
 **Tests to add:** each route of the table, posted directly, with no PIN, a wrong one, another
 member's and the right one; a route without the dependency refused by the ledger; an old cookie; a
 second device and a new session while locked; 20 guesses at once on PostgreSQL; an own phone never
-asked; a reset, a changed PIN and a removed member ending a pick; the form kept after a refusal.
+asked; a reset, a changed PIN and a removed member ending a pick; the form kept after a refusal;
+each of the six saves sent twice, and a Manager's clear sent during a save (C-112).
 **To run before merging:** the whole suite on SQLite and PostgreSQL, with `test_floor`,
 `test_waste`, `test_count_sessions`, `test_count_screens`, `test_permissions`, `test_isolation`,
 `test_throttling`, `test_sessions`, `test_crypto` and `test_lifecycle` read in particular.

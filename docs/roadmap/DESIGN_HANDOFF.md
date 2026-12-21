@@ -107,7 +107,8 @@ On a shared device the Employee picks who is working (`/app/floor`). Records the
 person (ADR-0073). Under C-98 the pick lapses after a quiet spell, and logging waste or posting a
 count takes the person's own PIN: the "Working as" line shows who is working, and the save step
 confirms it (C-99: the lapse after 2 minutes ships in RD-3, the PIN in R1.1). With the PIN, picking
-a name takes that person's PIN too; a device where nobody was picked is never asked (C-105).
+a name takes that person's PIN too; a device where nobody was picked is never asked (C-105): it works
+as its own account, "Signed in as <name> · Pick who's working" (C-100, clarified 2026-12-21).
 
 ### 1.3 Customers [DOC: PRODUCT_VISION §5]
 
@@ -143,7 +144,7 @@ a name takes that person's PIN too; a device where nobody was picked is never as
 | Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. **Hairline rules** are the preferred convention, tied to Vontry's precise, restrained identity, but not mandatory: borders, surface separation, whitespace and other treatments may be explored where they improve usability. **One clearly identifiable primary action** on every screen (§6.5). Specific border, surface, density and action treatments remain open unless explicitly required elsewhere (C-96) |
 | Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
 | Primary action | **Not vermilion** (C-94). Use a suitable role from the approved deep-blue palette; exact value and treatment remain open until RD-6a approval |
-| Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed, and every form error, a wrong PIN included: nothing was saved, C-103), distinct from the brand hue. Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
+| Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed, and every form error, a wrong PIN included: nothing was saved, C-103), distinct from the brand hue. Crimson also marks an action that removes or voids, on a destructive confirm's top edge and button only, never as the error box; blue is the intended action, ready (`.confirm-step.commit`) (C-112). Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
 | Motion | **Application:** no motion. **Marketing:** motion may be considered under `prefers-reduced-motion: no-preference`; exact use remains a design proposal |
 
 ### 2.2 The tokens as built (FE-3, ADR-0106) [CODE]
@@ -336,7 +337,7 @@ with its evidence. The design system should solve its ten recurring patterns onc
 | Constraint | What it means for a design | Source |
 |---|---|---|
 | Server-rendered Jinja, plain CSS, no framework, no build step, no new dependency | Anything a design shows is HTML and CSS. JavaScript is small, local and optional. No component library, icon font or CSS framework | C-80, ADR-0106 |
-| Works without JavaScript where it does today | Every form posts. Search, tabs, disclosures and the − / + control need a no-script form (`<details>`, links with a query, plain inputs). Only four templates carry scripts: the scanner, the invoice review's refresh, the checkout hand-off and the confirm prompt | [CODE] `app/web/templates/` |
+| Works without JavaScript where it does today | Every form posts. Search, tabs, disclosures and the − / + control need a no-script form (`<details>`, links with a query, plain inputs). Only four templates carry scripts: the scanner, the invoice review's refresh, the checkout hand-off and the confirm prompt. C-107 replaces the confirm prompt with a page; C-108's − / + is a small script over a typed number, and C-113's filter of the invoice review's item list another | [CODE] `app/web/templates/` |
 | Security headers | No inline event handlers or `javascript:` URLs; scripts carry a nonce. Inline SVG is fine. Fonts load from Google Fonts (self-hosting is R-18) | CLAUDE.md, `app/web/headers.py` |
 | No inline styles | `style=""` is at zero (FE-6) and a ratchet keeps it there. Every look is a token, a component class or a utility | FE-7, ADR-0106 |
 | Cascade layers | `reset, tokens, base, layout, components, surface, page, utilities`. A design maps to tokens first, then components, then the two surfaces (`app`, `marketing`) | ADR-0106 |
@@ -409,20 +410,20 @@ Each component specification describes the required capability and use cases, no
 | Component | Why (audit) |
 |---|---|
 | Page-header system (title, contextual location, primary action and back navigation where relevant) | P5, P8 |
-| Desktop grouped navigation; phone bottom bar and More sheet | P1, B-4 |
-| Notices and banners (info, success, warning, error; the five persistent banners) | P10, brief §1.3 |
-| Buttons: primary, secondary, destructive, small; the confirm-with-consequence step | P4 |
+| Desktop grouped navigation; phone bottom bar and More sheet (Scan in Stock) | P1, B-4, C-110 |
+| Notices and banners (info, success, warning, error; the five persistent banners, most serious first) | P10, brief §1.3, C-109 |
+| Buttons: primary, secondary, destructive, small; the confirm-with-consequence step, as a page of its own (consequences, the PIN on a shared device, then the named button; the fourth digit submits nothing) | P4, C-107, C-112 |
 | Status pill set (healthy, attention, problem, neutral) in colour and words | UX-06, F1 |
 | Data table and mobile treatment that preserves row context and access to actions | P2 |
-| Row states for receiving lines: matches, short, over, refused, unmatched | B-5, RCV-03 |
-| Quantity field with − / + and its unit (works without JavaScript) | B-7, P6 |
-| Item picker with search (works without JavaScript) | P6, UX-07 |
+| Row states for receiving lines: matches (healthy); short, over, refused, unmatched (attention) | B-5, RCV-03, C-109 |
+| Quantity field with − / + and its unit (works without JavaScript) | B-7, P6, C-108 |
+| Item picker with search (works without JavaScript; on the invoice review it filters in the page, C-113) | P6, UX-07 |
 | Figure card and its lead or secondary sizes; the received-value arc | DSH-04, B-5 |
 | Needs-attention row (severity, subject, money at stake when allowed, fix link) | P3 |
 | Tabs (the receiving area) and disclosures (filters, "adjust assumptions") | B-5, P5 |
 | Empty, reading (an invoice being read) and error states | PERF-06, UX-05 |
 | Checklist with a "Next" step (onboarding) | ONB-05..07 |
-| "Working as" line for shared devices, its lapsed state, the PIN when a name is picked and at a risky save (wrong PIN and lockout in crimson) | ONB-11, FLR-04, C-98, C-103, C-105 |
+| "Signed in as" and "Working as" lines for shared devices, the lapsed state, the PIN when a name is picked and at a risky save (wrong PIN and lockout in crimson) | ONB-11, FLR-04, C-98, C-103, C-105 |
 | Period and location control (segmented presets, custom dates) | DSH-03 |
 
 ### 6.4 What Claude Design delivers
