@@ -2,7 +2,9 @@
 
 - **Status:** Accepted, 2026-12-21 (owner: "Approve ADR-0110"). It implements C-111 and part of
   C-112, which the owner approved the same day (option A, on condition that the permission and the
-  role rule hold on the server)
+  role rule hold on the server). Completed the same day from the rest of the RD-6b handoff's
+  section 3, changing no decision: a refused clear writes no history; no Clear for a member without
+  a PIN; the list never reads a hash; a test that a cleared member cannot be picked
 - **Decision ID:** none (implements C-101 (3), C-107 and C-111)
 - **Tasks:** T4B.04, release 1, with the PIN in Settings ([ADR-0109](0109-shared-device-pin.md))
 
@@ -31,7 +33,8 @@ the member's picks on every device and clears their wrong tries.
    an Owner's PIN needs `owner.manage`. A role the rule does not rank is refused, so a new role
    (T4B.04's presets) must be placed in it before anyone can clear its PIN or it can clear one.
 3. **The service checks both.** `clear_pin(db, org, actor, membership)` in `app/pins.py` checks
-   the permission and the rule itself, under the membership row's lock, before it changes anything.
+   the permission and the rule itself, for the member the request names, under the membership
+   row's lock, before it changes anything.
    It is the same lock a save takes (C-112, ADR-0109 (8)), so a clear never lands between a save's
    check and its write.
    The routes check them too, and the page shows Clear only where the rule allows, but neither is
@@ -41,7 +44,7 @@ the member's picks on every device and clears their wrong tries.
 
 | Route | What it does |
 |---|---|
-| `GET /app/settings/pins` | The list: each active member's name (`member_names()`), role, and whether a PIN is set (yes or no, from `app/pins.py`). Nothing else: no PIN, digits, wrong tries or lock. Clear appears only where the rule allows |
+| `GET /app/settings/pins` | The list: each active member's name (`member_names()`), role, and whether a PIN is set (yes or no, from `app/pins.py`). Nothing else: never a hash, PIN, digits, wrong-try count or lock. Clear appears only where the rule allows and a PIN is set: none on a protected row or for a member with no PIN |
 | `GET /app/settings/pins/{membership_id}/clear` | The confirm page (C-107): whose PIN, and what clearing does (they cannot be picked on a shared device until they set a new one; their picks on every device end). Writes nothing |
 | `POST /app/settings/pins/{membership_id}/clear` | Clears it through `clear_pin()`, then returns to the list with "PIN cleared. <name> sets a new one in their own Settings before they can be picked." |
 
@@ -53,7 +56,8 @@ the member's picks on every device and clears their wrong tries.
 5. **Clearing**, in one transaction: `pin_hash_enc` set to null; the `pin` throttle subject cleared
    (`clear()`, C-102 (3)); the member's picks ended on every device (the `sessions` columns,
    ADR-0109 (5)); `record_audit()` under `team`, naming the member and who cleared it, never a PIN
-   (ADR-0109 (14)). Clearing a PIN that is not set changes nothing and records nothing.
+   (ADR-0109 (14)). Clearing a PIN that is not set changes nothing and records nothing, and a
+   refused clear changes nothing and writes no history event.
 6. **A shared device cannot clear.** Its Employee account does not hold `pin.reset`, and the person
    picked never lends their permissions (ADR-0073). So these routes are not among the routes an
    Employee account reaches (ADR-0109 (7)).
@@ -73,7 +77,8 @@ the member's picks on every device and clears their wrong tries.
 - **Tests to add:** a Manager clears an Employee's and a Manager's PIN; an Administrator's and an
   Owner's are refused to a Manager; an Owner's is refused to an Administrator and allowed to an
   Owner; an Employee account gets 403 on all three routes; another business's membership is 404;
-  a direct POST the rule refuses changes nothing; clearing resets the wrong tries and lock and ends
-  the member's picks; the history row; the list shows no PIN, tries or lock; a read-only business
+  a Manager posting directly to clear an Owner's PIN is refused, with nothing changed and no
+  history event; after a clear the member cannot be picked, their wrong-try count is zero, their
+  lock is gone and their picks have ended; the history row; the list shows no PIN, tries or lock; a read-only business
   is refused; an unranked role is refused.
 - Not built. It ships with T4B.04's first release, beside setting a PIN in Settings.

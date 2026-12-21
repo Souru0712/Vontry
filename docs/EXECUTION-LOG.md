@@ -5,7 +5,7 @@ issues · decisions · next task.
 
 ---
 
-## 2026-12-21 — RD-6b round 1's decisions recorded (C-107..C-114, ADR-0110; docs only)
+## 2026-12-21 — RD-6b round 1's decisions recorded (C-107..C-114, ADR-0110, PD-97; docs only)
 
 **Implemented**
 - Documentation only; no code changes. Claude Design's handoff from RD-6b round 1 brought five
@@ -38,6 +38,19 @@ issues · decisions · next task.
   clearing a PIN. C-101 and ADR-0109 point to it.
 - The screen sheets follow: 1.1 (Scan's open point closed), 1.3, 3.1, 3.3, 3.4, 3.7, 3.8, 3.12, 4.4,
   7.1, 7.6, 7.12; so do the handoff's §1.2, §5 and §6.3, RD-1, RD-6b, T4B.04 and roles §6.
+- Claude Design's answers, the same day:
+  - P-14 (the "Working as" line on every page) was withdrawn, not decided: superseded by C-98 and
+    C-100..C-105, which keep the line on Today only;
+  - the rest of the handoff's section 3 completed ADR-0110 with what it lacked: a refused clear
+    writes no history event; no Clear for a member without a PIN; the list never reads a hash; a
+    test that a cleared member cannot be picked. The rest was already there;
+  - section 4: RD-3 takes C-100's clarification (the lapse and names, no PIN); T4B.04 takes Your
+    PIN (`/app/settings/pin`), the Today prompt, the PINs page with `pin.reset`, C-112, and the
+    release order (C-104's email; 30 days; setting a PIN; 14 days; asking). Section 4 also named
+    C-113 for T4B.04; it is the invoice review's search, so it stays with RD-4;
+  - section 5: PD-97 opened, who sees the prompt on Today.
+- The round is saved: `var/design/redesign/RD-6b/round-1/` (31 files) and RD-6a's rounds 1 to 4
+  and `approved/` (34 files), copied from the owner's download.
 
 **Verified**
 - `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
@@ -49,10 +62,7 @@ issues · decisions · next task.
   log.
 
 **Open issues**
-- The handoff stops partway through its section 3, at the routes' dependencies: ADR-0110 takes the
-  rest from the architecture rules. The round's bundle is not in `var/design/redesign/RD-6b/round-1/`,
-  so C-107..C-110's alternatives are cited from design-system.md §7 unread. P-14 is not in the
-  handoff.
+- C-107..C-110's alternatives still point to design-system.md §7, now saved with the round.
 - The handoff suggests `pin.clear`; ADR-0110 keeps C-101's `pin.reset`.
 - Today "That's me" clears the pick (`pick_person()`, `app/web/floor.py`), and `floor_person()`
   returns nothing when the account's own person is picked. Under C-100's clarification it is a pick
@@ -69,13 +79,14 @@ issues · decisions · next task.
 - No contract notice is owed: no Terms or Privacy text changes. C-104's stands for the PIN.
 
 **Decisions for the owner**
-- None open. ADR-0110 accepted the same day (owner: "Approve ADR-0110"), with what it sets beyond
+- PD-97 (OPEN): who sees the prompt on Today to set a PIN. Recommended: (C), only in a business
+  with an active Employee account; no new data.
+- ADR-0110 accepted the same day (owner: "Approve ADR-0110"), with what it sets beyond
   C-111: the role order (an unranked role is refused), 403 for a member the rule refuses,
   `require_writable` on the POST, and ending the member's picks.
 
 **Next task**
-- RD-6b's feasibility review (`REVIEW.md`, handoff §7.4), once the round is saved under
-  `var/design/redesign/RD-6b/round-1/`.
+- RD-6b's feasibility review (`REVIEW.md` in `var/design/redesign/RD-6b/round-1/`, handoff §7.4).
 
 ---
 
