@@ -5,6 +5,55 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-19 — The PIN on shared devices decided (PD-91..96 → C-100..C-105, ADR-0109; docs only)
+
+**Implemented**
+- Documentation only; no code changes. Claude Design's §8.5 raised five decisions before the PIN
+  ships. C-99 had settled part of them, so PD-91 to PD-95 covered only what was left, and PD-96
+  added the other ways to post waste or a count. The owner approved all six and ADR-0109 the same
+  day, with three clarifications:
+  - the encryption key is kept apart from the database, and the lockout holds across devices and
+    sessions (C-102);
+  - a personal device, where nobody was picked, is never asked; picking a member takes that member's
+    PIN (C-105, which amends C-98 (2) and C-99 (5));
+  - every write endpoint audited, and the rule enforced on the server (C-105, ADR-0109).
+- The audit read the 131 write routes from the running application. An Employee account reaches 41.
+  It found two saves PD-96 had missed: the opening count and voiding a production run.
+- ADR-0109 now holds who is asked and when, the enforcement, the endpoint table, the scope by
+  release and the tests. C-99 stands otherwise: the lapse in RD-3, the PIN in T4B.04.
+- STF-FR-09, roles §6, WF-23, RD-3, RD-6b, T4B.04, S-04, the Today sheet and the design handoff
+  follow the decisions.
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- Probes run against today's code and removed afterwards:
+  - the throttle's tries per day, with `hit()` and `locked_for()` on a moved clock;
+  - 20 guesses at once on a throwaway PostgreSQL 16: all checked and about a quarter counted; with
+    the member's row locked first, 5 checked and 5 counted;
+  - the cookie from before a pick, put back: the next record named the device's account;
+  - 30 wrong current passwords at `/app/settings/password`: none refused.
+
+**Files changed**
+- `docs/product/` (PRODUCT_DECISIONS, PRODUCT_SPECIFICATION, USER_ROLES_AND_PERMISSIONS,
+  BUSINESS_WORKFLOWS), `docs/adr/` (0109, 0073, README), `docs/roadmap/`
+  (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF, DESIGN_SCREEN_SPECS,
+  SECURITY_AND_RELEASE_CHECKLIST), this log.
+
+**Open issues**
+- In existing code, outside this approval and unchanged: sign-in's lock never passes 8 minutes,
+  though ADR-0032 says 1 hour; guesses sent at once slip past it, and past two-step sign-in's; the
+  password form in Settings counts no wrong passwords.
+- No contract notice is owed now. C-104 sets the one the PIN will owe.
+
+**Decisions for the owner**
+- None open: PD-91 to PD-96 decided as C-100 to C-105.
+
+**Next task**
+- RD-6b (Claude Design), with the wrong-PIN state redrawn in crimson (C-103).
+
+---
+
 ## 2026-12-18 — Shared floor devices: the pick lapses, and waste and a posted count take a PIN (C-98, C-99)
 
 **Implemented**

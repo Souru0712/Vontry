@@ -140,3 +140,4 @@ Task status and the record of work follow the roadmap's
 | [ADR-0106](0106-frontend-layouts-components-and-tokens.md) | Frontend structure: four layouts, a macro library and one token system, still server-rendered | C-80 | Accepted |
 | [ADR-0107](0107-pos-copies-deleted-after-a-disconnect.md) | What was copied from a POS is deleted 30 days after a disconnect; a mapping keeps its ids | none | Accepted |
 | [ADR-0108](0108-ci-docs-only-changes-and-parallel-suites.md) | CI skips the code checks for documentation-only changes and runs the suites on every core | none | Accepted |
+| [ADR-0109](0109-shared-device-pin.md) | A member's PIN on a shared device: asked when a name is picked and at risky saves, enforced by the server | none | Accepted |

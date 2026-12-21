@@ -106,7 +106,8 @@ Principles a design must show, not just state:
 On a shared device the Employee picks who is working (`/app/floor`). Records then carry that
 person (ADR-0073). Under C-98 the pick lapses after a quiet spell, and logging waste or posting a
 count takes the person's own PIN: the "Working as" line shows who is working, and the save step
-confirms it (C-99: the lapse after 2 minutes ships in RD-3, the PIN in R1.1).
+confirms it (C-99: the lapse after 2 minutes ships in RD-3, the PIN in R1.1). With the PIN, picking
+a name takes that person's PIN too; a device where nobody was picked is never asked (C-105).
 
 ### 1.3 Customers [DOC: PRODUCT_VISION §5]
 
@@ -142,7 +143,7 @@ confirms it (C-99: the lapse after 2 minutes ships in RD-3, the PIN in R1.1).
 | Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. **Hairline rules** are the preferred convention, tied to Vontry's precise, restrained identity, but not mandatory: borders, surface separation, whitespace and other treatments may be explored where they improve usability. **One clearly identifiable primary action** on every screen (§6.5). Specific border, surface, density and action treatments remain open unless explicitly required elsewhere (C-96) |
 | Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
 | Primary action | **Not vermilion** (C-94). Use a suitable role from the approved deep-blue palette; exact value and treatment remain open until RD-6a approval |
-| Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed), distinct from the brand hue. Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
+| Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed, and every form error, a wrong PIN included: nothing was saved, C-103), distinct from the brand hue. Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
 | Motion | **Application:** no motion. **Marketing:** motion may be considered under `prefers-reduced-motion: no-preference`; exact use remains a design proposal |
 
 ### 2.2 The tokens as built (FE-3, ADR-0106) [CODE]
@@ -421,7 +422,7 @@ Each component specification describes the required capability and use cases, no
 | Tabs (the receiving area) and disclosures (filters, "adjust assumptions") | B-5, P5 |
 | Empty, reading (an invoice being read) and error states | PERF-06, UX-05 |
 | Checklist with a "Next" step (onboarding) | ONB-05..07 |
-| "Working as" line for shared devices, its lapsed state, and the PIN step of a risky save | ONB-11, FLR-04, C-98 |
+| "Working as" line for shared devices, its lapsed state, the PIN when a name is picked and at a risky save (wrong PIN and lockout in crimson) | ONB-11, FLR-04, C-98, C-103, C-105 |
 | Period and location control (segmented presets, custom dates) | DSH-03 |
 
 ### 6.4 What Claude Design delivers

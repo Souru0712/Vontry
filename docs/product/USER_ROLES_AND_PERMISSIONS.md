@@ -129,7 +129,10 @@ Counter tablets are often signed in as one account. R1: attribution is the signe
 optional "logged by" picker on waste, count and production forms (PD-14). C-98 reshapes R1.1's
 PIN switch (STF-FR-09): the pick lapses after a quiet spell, and logging waste or posting a count
 takes the person's own PIN, so a name left on the device cannot sign someone else's record
-(the lapse ships with the redesign, the PIN in R1.1: C-99).
+(the lapse ships with the redesign, the PIN in R1.1: C-99). C-105 widens it: picking a name takes
+that person's PIN too, and a device where nobody was picked (an employee's own phone) is never
+asked. Each member sets their own PIN; `pin.reset`, from Manager up, clears the PIN of anyone not
+above that role, and never sets one (C-101).
 
 ## 7. Authentication strength by role
 

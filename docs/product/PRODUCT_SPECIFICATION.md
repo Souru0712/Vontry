@@ -543,7 +543,7 @@ Full matrix: [USER_ROLES_AND_PERMISSIONS](USER_ROLES_AND_PERMISSIONS.md).
 | STF-FR-06 | Access revocation takes effect on the next request (sessions invalidated) | R1 | B J |
 | STF-FR-07 | Always at least one active Owner (cannot remove/demote the last) | R1 | J |
 | STF-FR-08 | Approval workflows: count variance above threshold (R1 post-review), adjustment above threshold, voids after window | R1 / R1.1 | B |
-| STF-FR-09 | Shared-device mode: the person picked lapses after a quiet spell, and logging waste or posting a count takes the person's own PIN (C-98; the lapse in RD-3, the PIN in R1.1: C-99) | R1.1 | J (gap noted in JuJu) |
+| STF-FR-09 | Shared-device mode: the person picked lapses after a quiet spell, picking a name takes that person's own PIN, and logging or voiding waste, posting a count and the like ask for it again; a personal device is never asked (C-98, C-105; the lapse in RD-3, the PIN in R1.1: C-99) | R1.1 | J (gap noted in JuJu) |
 | STF-FR-10 | Location-scoped memberships (all locations or a list); every location-level permission checked against scope | R1 (model) / Expansion (UI) | B |
 
 **Acceptance.** AC-STF-01..08.

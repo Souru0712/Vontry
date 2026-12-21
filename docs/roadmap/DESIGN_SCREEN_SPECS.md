@@ -262,7 +262,9 @@ for the owner to confirm with step 2].
 - **Approved change (C-98; C-99: the lapse after 2 minutes built in RD-3, the PIN in R1.1):**
   the picker becomes "Working as Name · Change" (FLR-04). It shows who is working and does not
   prove it: waste and a posted count confirm the person with their PIN at the save (§3.3,
-  §3.4). Design "Change" as a sheet that can hold a PIN pad later.
+  §3.4). Design "Change" as a sheet that can hold a PIN pad later. With the PIN (T4B.04), picking a
+  name takes that person's PIN, and so do voiding waste, throwing away a lot, the opening count and
+  voiding a production run (C-105); an own phone, where nobody was picked, shows none of it.
 - **Audit:** **FLR-03**, FLR-04, ONB-11, FLR-02 (the Receive tile opens Deliveries).
 - **Keep:** tiles with a title and a one-line hint at 88 px; 48 px picker controls; no costs.
 - **Must not:** let anyone but the shared account pick, or offer someone without an active
