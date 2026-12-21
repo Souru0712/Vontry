@@ -5,6 +5,140 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-21 — RD-6b round 1's decisions recorded (C-107..C-114, ADR-0110, PD-97; docs only)
+
+**Implemented**
+- Documentation only; no code changes. Claude Design's handoff from RD-6b round 1 brought five
+  decisions the owner approved in the design round, and a clarification of C-100:
+  - C-107 (P-10, 2026-12-17): an irreversible action asks on a page of its own (GET), whose button
+    posts; it replaces `post_form(confirm=…)` and the confirm script;
+  - C-108 (P-11, 2026-12-17): the quantity field is typed, with − and + shown by a script;
+  - C-109 (P-12, 2026-12-17): banners most serious first, none closes; the email banner is info
+    with ONB-10's words; receiving's row states;
+  - C-110 (P-13, 2026-12-19): Scan is the last page of Stock, and a header action in receiving
+    and counts;
+  - C-111 (P-15, 2026-12-21, option A): a PIN is cleared on Settings → "PINs for shared devices",
+    with the permission and the role rule enforced on the server.
+- C-112, the handoff's addendum (owner-approved the same day): on a shared device "Post count",
+  voiding waste, throwing away a lot and voiding a run take the PIN on their confirm page
+  (consequences, PIN, named button; the fourth digit submits nothing); blue is the action ready,
+  crimson failed or destructive (top edge and button only), amber attention; the pick, the PIN and
+  the save in one transaction under one lock; every one of the six saves idempotent. It extends
+  C-103 and details C-105 and C-107; ADR-0109 (8) is amended with the lock (the picked member's
+  row, which a Manager's clear in ADR-0110 also takes).
+- Two more, owner-approved the same day:
+  - C-113 (P-16): the invoice review's item picker filters its A–Z list in the page, with no
+    reload and nothing typed lost; without JavaScript the full list; no search on the server;
+  - C-114 (P-17): "Count your stock" comes right after "Add your items" in Getting set up; only
+    the order in `checklist()` changes.
+- C-100 is clarified in place (2026-12-21), its text unchanged: a freshly signed-in device works as
+  its own account until someone is picked; "That's me" is a pick; the two lines' wording.
+- C-106 is skipped: the unmerged `fix/throttle-hardening` holds it.
+- ADR-0110 holds the permission, the role order, the three routes and the tests for
+  clearing a PIN. C-101 and ADR-0109 point to it.
+- The screen sheets follow: 1.1 (Scan's open point closed), 1.3, 3.1, 3.3, 3.4, 3.7, 3.8, 3.12, 4.4,
+  7.1, 7.6, 7.12; so do the handoff's §1.2, §5 and §6.3, RD-1, RD-6b, T4B.04 and roles §6.
+- Claude Design's answers, the same day:
+  - P-14 (the "Working as" line on every page) was withdrawn, not decided: superseded by C-98 and
+    C-100..C-105, which keep the line on Today only;
+  - the rest of the handoff's section 3 completed ADR-0110 with what it lacked: a refused clear
+    writes no history event; no Clear for a member without a PIN; the list never reads a hash; a
+    test that a cleared member cannot be picked. The rest was already there;
+  - section 4: RD-3 takes C-100's clarification (the lapse and names, no PIN); T4B.04 takes Your
+    PIN (`/app/settings/pin`), the Today prompt, the PINs page with `pin.reset`, C-112, and the
+    release order (C-104's email; 30 days; setting a PIN; 14 days; asking). Section 4 also named
+    C-113 for T4B.04; it is the invoice review's search, so it stays with RD-4;
+  - section 5: PD-97 opened, who sees the prompt on Today.
+- The round is saved: `var/design/redesign/RD-6b/round-1/` (31 files) and RD-6a's rounds 1 to 4
+  and `approved/` (34 files), copied from the owner's download.
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+
+**Files changed**
+- `docs/product/` (PRODUCT_DECISIONS, USER_ROLES_AND_PERMISSIONS), `docs/adr/` (0110, 0109,
+  README), `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF, DESIGN_SCREEN_SPECS), this
+  log.
+
+**Open issues**
+- C-107..C-110's alternatives still point to design-system.md §7, now saved with the round.
+- The handoff suggests `pin.clear`; ADR-0110 keeps C-101's `pin.reset`.
+- Today "That's me" clears the pick (`pick_person()`, `app/web/floor.py`), and `floor_person()`
+  returns nothing when the account's own person is picked. Under C-100's clarification it is a pick
+  that lapses: RD-3 stores it as one.
+- PD-89 is still open in §3, though RD-6a's approval (2 · Prussian, W1 amber) is in
+  `var/design/redesign/RD-6a/approved/APPROVAL.md`, and RD-6b has started from it.
+- C-112 (4) asks more than today's code does. A repeat is refused, not shown as done: "Post count"
+  ("already been posted", by a conditional status change), voiding waste or a run ("already
+  voided", checked with no lock), throwing away a lot ("holds nothing"). A waste form sent twice
+  logs two entries. The opening count is keyed by its form and repeats safely. T4B.04 makes all six
+  idempotent.
+- Today each invoice line picks its item from a select of the whole catalogue, with no search
+  (UX-07), and `checklist()` puts the count after alerts. No test pins the order.
+- No contract notice is owed: no Terms or Privacy text changes. C-104's stands for the PIN.
+
+**Decisions for the owner**
+- PD-97 (OPEN): who sees the prompt on Today to set a PIN. Recommended: (C), only in a business
+  with an active Employee account; no new data.
+- ADR-0110 accepted the same day (owner: "Approve ADR-0110"), with what it sets beyond
+  C-111: the role order (an unranked role is refused), 403 for a member the rule refuses,
+  `require_writable` on the POST, and ending the member's picks.
+
+**Next task**
+- RD-6b's feasibility review (`REVIEW.md` in `var/design/redesign/RD-6b/round-1/`, handoff §7.4).
+
+---
+
+## 2026-12-19 — The PIN on shared devices decided (PD-91..96 → C-100..C-105, ADR-0109; docs only)
+
+**Implemented**
+- Documentation only; no code changes. Claude Design's §8.5 raised five decisions before the PIN
+  ships. C-99 had settled part of them, so PD-91 to PD-95 covered only what was left, and PD-96
+  added the other ways to post waste or a count. The owner approved all six and ADR-0109 the same
+  day, with three clarifications:
+  - the encryption key is kept apart from the database, and the lockout holds across devices and
+    sessions (C-102);
+  - a personal device, where nobody was picked, is never asked; picking a member takes that member's
+    PIN (C-105, which amends C-98 (2) and C-99 (5));
+  - every write endpoint audited, and the rule enforced on the server (C-105, ADR-0109).
+- The audit read the 131 write routes from the running application. An Employee account reaches 41.
+  It found two saves PD-96 had missed: the opening count and voiding a production run.
+- ADR-0109 now holds who is asked and when, the enforcement, the endpoint table, the scope by
+  release and the tests. C-99 stands otherwise: the lapse in RD-3, the PIN in T4B.04.
+- STF-FR-09, roles §6, WF-23, RD-3, RD-6b, T4B.04, S-04, the Today sheet and the design handoff
+  follow the decisions.
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- Probes run against today's code and removed afterwards:
+  - the throttle's tries per day, with `hit()` and `locked_for()` on a moved clock;
+  - 20 guesses at once on a throwaway PostgreSQL 16: all checked and about a quarter counted; with
+    the member's row locked first, 5 checked and 5 counted;
+  - the cookie from before a pick, put back: the next record named the device's account;
+  - 30 wrong current passwords at `/app/settings/password`: none refused.
+
+**Files changed**
+- `docs/product/` (PRODUCT_DECISIONS, PRODUCT_SPECIFICATION, USER_ROLES_AND_PERMISSIONS,
+  BUSINESS_WORKFLOWS), `docs/adr/` (0109, 0073, README), `docs/roadmap/`
+  (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF, DESIGN_SCREEN_SPECS,
+  SECURITY_AND_RELEASE_CHECKLIST), this log.
+
+**Open issues**
+- In existing code, outside this approval and unchanged: sign-in's lock never passes 8 minutes,
+  though ADR-0032 says 1 hour; guesses sent at once slip past it, and past two-step sign-in's; the
+  password form in Settings counts no wrong passwords.
+- No contract notice is owed now. C-104 sets the one the PIN will owe.
+
+**Decisions for the owner**
+- None open: PD-91 to PD-96 decided as C-100 to C-105.
+
+**Next task**
+- RD-6b (Claude Design), with the wrong-PIN state redrawn in crimson (C-103).
+
+---
+
 ## 2026-12-18 — Shared floor devices: the pick lapses, and waste and a posted count take a PIN (C-98, C-99)
 
 **Implemented**

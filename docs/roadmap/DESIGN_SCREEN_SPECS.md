@@ -85,8 +85,9 @@ Designed once in step 1 and present on every sheet that follows:
     (Exceptions, Reorder, Promotions, Reports); Settings;
   - phone bar: Today, Receive, Count, Waste, More. More holds everything else the person may
     open.
-- **Open point:** B-4's table does not place **Scan**. The design proposes where it sits; the
-  owner approves it with step 1. The audit asks that the by-hand receiving card link it (RCV-11).
+- **Scan (C-110):** the last page of Stock on desktop (Inventory, Counts, Expiring, Items, Scan),
+  under Stock in More on the phone, and a secondary "Scan" action in the page header of the
+  receiving area (all three tabs), of Counts and of a count in progress. It is not a tab. The audit asks that the by-hand receiving card link it (RCV-11).
 - **States:** current page (`aria-current`); one business or several; a group or bar item the
   person cannot open is absent, never disabled.
 - **Audit:** **FLR-01**, FLR-02, ONB-12, **INV-01** (navigation half), **RCV-01** (navigation
@@ -109,6 +110,9 @@ Designed once in step 1 and present on every sheet that follows:
 - **Templates:** `partials/shared/session_notices.html`, `partials/app/business_notices.html`,
   the `notice` and `flash` macros (`components/feedback.html`).
 - **Kinds:** info, success, warning, error (no information hue: F5); the five banners of §0.3.
+- **Order (C-109):** most serious first: deletion; trial, grace or read-only; support access;
+  email not confirmed (info, "Confirm your email to invite your team and read invoices."); the
+  two-step reminder. None has a close button or times out; each leaves when its cause is fixed.
 - **States:** one banner; several stacked; a banner with its action (send again, Subscribe,
   Turn it on).
 - **Audit:** ONB-10 (the verification banner's wording for a Standalone owner), SET-13 (visual
@@ -206,6 +210,8 @@ for the owner to confirm with step 2].
 - **Primary action:** the next open step.
 - **Also:** Skip per step; take a skipped step back up; Show (hidden steps).
 - **States:** step 0 unanswered; in progress; a skipped step; all done (the checklist goes away).
+- **Approved change (C-114):** "Count your stock" comes right after "Add your items"; every other
+  step keeps its order, and when a step is done does not change.
 - **Audit:** **ONB-05**, ONB-06, ONB-07, ONB-08, ONB-09 (Skip's size).
 - **Keep:** every step skippable and computed from records.
 - **Must not:** store progress beyond what is stored today (step 0, skipped steps, the opening
@@ -258,11 +264,16 @@ for the owner to confirm with step 2].
 - **Primary action:** none fixed: the tiles are the work. [OBS: the design may promote the most
   urgent attention row.]
 - **States:** shared device, no one picked; picked; nothing needs attention; more than five.
+  C-100, clarified 2026-12-21: with no one picked the line reads "Signed in as <name> · Pick
+  who's working" and records name the account (no prompt at sign-in); after any pick, "That's me"
+  included, it reads "Working as <name> · Change".
   C-98 adds: the pick lapsed after a quiet spell (Today asks again who is working).
 - **Approved change (C-98; C-99: the lapse after 2 minutes built in RD-3, the PIN in R1.1):**
   the picker becomes "Working as Name · Change" (FLR-04). It shows who is working and does not
   prove it: waste and a posted count confirm the person with their PIN at the save (§3.3,
-  §3.4). Design "Change" as a sheet that can hold a PIN pad later.
+  §3.4). Design "Change" as a sheet that can hold a PIN pad later. With the PIN (T4B.04), picking a
+  name takes that person's PIN, and so do voiding waste, throwing away a lot, the opening count and
+  voiding a production run (C-105); an own phone, where nobody was picked, shows none of it.
 - **Audit:** **FLR-03**, FLR-04, ONB-11, FLR-02 (the Receive tile opens Deliveries).
 - **Keep:** tiles with a title and a one-line hint at 88 px; 48 px picker controls; no costs.
 - **Must not:** let anyone but the shared account pick, or offer someone without an active
@@ -289,6 +300,9 @@ for the owner to confirm with step 2].
 - **States:** open; an item counted (pill); nothing counted; posted (Item, Counted, Expected,
   Variance, At cost, Reason, Counted by; lines needing review).
   C-98 adds, on a shared device: "Post count" asks for the person's PIN (asked, wrong PIN).
+  C-107: "Post count" opens a page that lists what posting does; only its button posts. On a
+  shared device the PIN is on that page: the consequences, then the PIN, then "Post count" (blue);
+  the fourth digit submits nothing (C-112).
 - **Money:** At cost and the variance's value for cost viewers.
 - **Audit:** **FLR-05** (component half; a blind count is scope), FLR-06, FLR-08, FLR-15,
   REC-04, REC-05, **REC-06** (copy half; the variance before posting is scope).
@@ -302,7 +316,9 @@ for the owner to confirm with step 2].
   Note; "Log waste". Back on the list: "Waste logged. You can void it for 30 minutes." and Your
   recent waste.
 - **Primary action:** "Log waste" (≤ 3 taps, PERF-05).
-- **Also:** Void (for 30 minutes); a link to the waste log (`reports.operational`).
+- **Also:** Void (for 30 minutes), through a confirm page (C-107) that takes the PIN on a shared
+  device (C-112); a link to the waste log
+  (`reports.operational`).
 - **States:** nothing picked; picked with batches; refused below zero (DR-08); logged; voided.
   C-98 adds, on a shared device: "Log waste" asks for the person's PIN (asked, wrong PIN); PERF-05's
   3 taps count without it (C-99).
@@ -342,7 +358,8 @@ for the owner to confirm with step 2].
   "Record it"; the printable label (code, made, use by).
 - **Primary action:** "Record it".
 - **States:** nothing makeable; a proposal with short inputs (it goes below zero, PD-15); a
-  problem; recorded with its label; recent runs; voided.
+  problem; recorded with its label; recent runs; voided (through a confirm page, C-107, that
+  takes the PIN on a shared device, C-112).
 - **Audit:** FLR-09, FLR-10.
 - **Keep:** the printable label.
 
@@ -362,6 +379,8 @@ for the owner to confirm with step 2].
   R2), EXP-08, EXP-09, EXP-11, EXP-12. EXP-04 is defect D-1.
 - **Keep:** urgency then date; pills in colour and words; "The stock level does not change"
   when dating; "Never expires"; lot-named labels on Dispose and Remove.
+- **Approved change (C-107):** throwing away a lot opens a page that lists what it does; only its
+  button posts. On a shared device the PIN is on that page, before the button (C-112).
 - **Must not:** offer a markdown action (R2).
 
 ### 3.9 A batch
@@ -404,6 +423,7 @@ for the owner to confirm with step 2].
   code, "Look up"); reading a date.
 - **Audit:** FLR-14, RCV-11.
 - **Keep:** "Nothing changes until you confirm it".
+- **Placement (C-110):** in Stock, and from the receiving area, Counts and a count in progress.
 - **Must not:** need more script than today's page.
 
 ---
@@ -453,12 +473,16 @@ for the owner to confirm with step 2].
      Invoiced, Arrived, Kept, a reason when less is kept, best-before, and (for cost viewers)
      the line total. Unmatched lines come first under "No match found", each with "New item" as
      a visible button (C-72); then lines that differ; then lines that match.
-  3. **Row state** in colour and words: "Matches"; "Short 2" or "Over 1" (amber); refused; no
+  3. **Row state** in colour and words (C-109: `matches` healthy; `short`, `over`, `refused` and
+     `unmatched` attention): "Matches"; "Short 2" or "Over 1" (amber); refused; no
      match. Invoiced and Arrived always as numbers (no "same" placeholder).
   4. **Problems** listed at the top, each tied to its line.
   5. **Before posting:** "N lines add to stock, M new items, K left out. Posting is permanent."
   6. **Post.** Each kept line becomes a receipt; differences open a receiving discrepancy; new
      batches for dated lines; then "What this delivery changed in costs" for cost viewers.
+- **Approved change (C-113):** typing in a line's item picker filters its A–Z list in the page,
+  with no reload, and keeps every unsaved tick and quantity; without JavaScript the full A–Z list
+  shows. No search on the server.
 - **Primary action:** "Post delivery" (today "Receive ticked lines").
 - **Also:** tick or untick a line; Add and read again (more pages); Read it again; back.
 - **States:** reading; read failed or refused (receive by hand instead); no lines; problems;
@@ -736,6 +760,10 @@ for the owner to confirm with step 2].
 - **Who:** Everyone; each section by its key.
 - **Shows today:** email preferences; the business form (`settings.manage`); password; two-step
   sign-in; sessions (log out all devices); business history; your data; deletion; billing.
+- **Approved change (C-111, T4B.04):** "PINs for shared devices" in the business half, for
+  `pin.reset` (Manager and above): each member's name, role and whether a PIN is set, nothing more;
+  Clear only where the role rule allows, through a confirm page (C-107). The person's half gains
+  setting and changing their own PIN after their password (C-101). Not before T4B.04.
 - **Designed:** a hub that separates the person's settings from the business's, with
   Connections (POS) under it (P1).
 - **States:** saved; errors (name, email; password changed, wrong, short); trial days left;
@@ -777,7 +805,7 @@ for the owner to confirm with step 2].
 - **Who:** Admins (`team.manage`); an Owner touched only with `owner.manage`.
 - **Shows:** Invite someone (email, role, locations); Members (Person, Role, Locations);
   Invitations (Email, Role, Locations, Status).
-- **Also:** Save a role; Remove from team; Send again; Withdraw.
+- **Also:** Save a role; Remove from team (through a confirm page, C-107); Send again; Withdraw.
 - **Audit:** **SET-04** (remove needs its consequence; defect D-3), ONB-10.
 - **Designed:** members by name, not email (P9).
 - **Keep:** the last Owner guarded (DR-27).
@@ -823,6 +851,7 @@ for the owner to confirm with step 2].
   products); catalog; sales (lines from, refunds); locations and which of the business's tracks
   each; the run history.
 - **States:** no connection; active; revoked; copies due for deletion or deleted (C-82).
+- **Approved change (C-107):** Disconnect opens a page that lists what disconnecting does.
 - **Audit:** **SET-05** (disconnect needs its consequence; defect D-3), SET-08, REC-09, REC-13.
 
 ### 7.13 Product mapping and reprocessing

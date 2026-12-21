@@ -3,7 +3,8 @@
 - **Status:** Accepted, 2026-11-19 (owner: "Update, then merge"; PR #60, merge commit f9184b7)
 - **Decision ID:** none (implements T2.21: WF-23, UX-02, UX-03, PD-14 → C-44, WST-FR-03, AC-WST-01)
 - **Tasks:** T2.21; R1.1 PIN switch (PD-14), reshaped by C-98 (2026-12-18): the picker stays, the
-  pick lapses after a quiet spell, and waste and a posted count take a PIN (the lapse in RD-3, the PIN in T4B.04: C-99)
+  pick lapses after a quiet spell, and waste and a posted count take a PIN (the lapse in RD-3, the PIN in T4B.04: C-99,
+  [ADR-0109](0109-shared-device-pin.md))
 
 ## Context
 
