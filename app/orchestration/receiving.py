@@ -26,6 +26,7 @@ from app.extract.invoice import (
     Extractor,
     get_extractor,
 )
+from app.extract.metadata import DamagedPhoto, without_metadata
 from app.items import NewItem, create_item
 from app.ledger.posting import post_transaction
 from app.models import (
@@ -165,7 +166,7 @@ def save_upload(
     `content_type` is what the browser claimed. It is only logged: what is stored, and later
     served, is decided by the bytes themselves (S3, S12).
     """
-    media_type, digest = _checked(org, filename, content, content_type)
+    media_type, digest, content = _checked(org, filename, content, content_type)
     existing = db.scalars(
         select_scoped(org, Document).where(Document.sha256 == digest).order_by(Document.id.desc())
     ).first()
@@ -209,7 +210,7 @@ def add_page(
         raise UploadRejected("this delivery is received already; its pages cannot change")
     if document.photo_deleted_at is not None:
         raise UploadRejected("this invoice's photos are no longer kept; upload it again whole")
-    media_type, digest = _checked(org, filename, content, content_type)
+    media_type, digest, content = _checked(org, filename, content, content_type)
     if digest in {document.sha256, *(page.sha256 for page in document.more_pages)}:
         return None
     if len(document.more_pages) + 1 >= MAX_PAGES:
@@ -232,9 +233,12 @@ def page_keys(document: Document) -> list[str]:
     return [document.storage_key, *(page.storage_key for page in document.more_pages)]
 
 
-def _checked(org: OrgContext, filename: str, content: bytes, content_type: str) -> tuple[str, str]:
-    """The upload's real type, from its bytes, and its hash; refused when it is not a photo or
-    PDF this reads, or is too large."""
+def _checked(
+    org: OrgContext, filename: str, content: bytes, content_type: str
+) -> tuple[str, str, bytes]:
+    """The upload's real type, from its bytes, its hash as it was sent (so the same file is known
+    again) and what is kept of it: the photo without the camera's metadata. Refused when it is
+    not a photo or PDF this reads, or is too large."""
     settings = get_settings()
     limit = settings.max_upload_mb * 1024 * 1024
     if not content:
@@ -260,7 +264,11 @@ def _checked(org: OrgContext, filename: str, content: bytes, content_type: str) 
             content_type,
             media_type,
         )
-    return media_type, hashlib.sha256(content).hexdigest()
+    try:
+        kept = without_metadata(content, media_type)
+    except DamagedPhoto:
+        raise UploadRejected("that photo is damaged; take it again") from None
+    return media_type, hashlib.sha256(content).hexdigest(), kept
 
 
 def _store(org: OrgContext, digest: str, media_type: str, content: bytes) -> str:

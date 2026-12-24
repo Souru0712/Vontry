@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Protocol, cast
 from app.config import get_settings
 from app.extract import ANTHROPIC_TIMEOUT_SECONDS
 from app.extract.images import prepare_for_model
+from app.extract.metadata import DamagedPhoto
 from app.transform.receiving import ParsedLine
 
 if TYPE_CHECKING:
@@ -361,8 +362,11 @@ class ClaudeInvoiceExtractor:
 
 def _block(content: bytes, filename: str) -> DocumentBlockParam | ImageBlockParam:
     media_type = _media_type(filename)
-    # The stored original is never touched; this is only what goes over the wire.
-    payload_bytes, media_type = prepare_for_model(content, media_type)
+    # The stored photo is never touched; this is only what goes over the wire.
+    try:
+        payload_bytes, media_type = prepare_for_model(content, media_type)
+    except DamagedPhoto as exc:
+        raise ExtractionError(str(exc)) from exc
     data = base64.standard_b64encode(payload_bytes).decode()
     block_type = "document" if media_type == "application/pdf" else "image"
     # Type and media type come from SUPPORTED_MEDIA; the type checker only sees str.

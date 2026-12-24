@@ -19,8 +19,10 @@ from app.extract.invoice import (
     ClaudeInvoiceExtractor,
     ExtractionError,
     StubExtractor,
+    _block,
     validate_payload,
 )
+from app.extract.metadata import DamagedPhoto
 from app.models import ExtractionCorrection, ItemLocation, TrackMode
 from app.orchestration.extraction_quality import correction_stats, usage_cost_cents
 from app.orchestration.receiving import (
@@ -31,7 +33,7 @@ from app.orchestration.receiving import (
     save_upload,
 )
 from app.units import Dimension, to_base
-from tests.sample_files import jpeg
+from tests.sample_files import jpeg, png
 
 INVOICE = {
     "supplier": "Northside Supply",
@@ -106,9 +108,17 @@ def test_a_pdf_is_never_touched():
     assert prepare_for_model(pdf, "application/pdf") == (pdf, "application/pdf")
 
 
-def test_something_that_is_not_an_image_passes_through_rather_than_failing():
-    junk = b"this is not an image at all"
-    assert prepare_for_model(junk, "image/jpeg") == (junk, "image/jpeg")
+def test_something_that_is_not_an_image_is_never_sent():
+    """What it carries cannot be told, so it does not leave (ADR-0111); the page asks by hand."""
+    with pytest.raises(DamagedPhoto):
+        prepare_for_model(b"this is not an image at all", "image/jpeg")
+    with pytest.raises(ExtractionError):
+        _block(b"this is not an image at all", "1/abc.jpg")
+
+
+def test_a_photo_named_as_another_type_goes_as_what_it_is():
+    sent, media_type = prepare_for_model(png(), "image/jpeg")
+    assert (sent, media_type) == (png(), "image/png")
 
 
 # --- what comes back -----------------------------------------------------------------------
