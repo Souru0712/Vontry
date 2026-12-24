@@ -43,10 +43,10 @@ specified comes back as a proposal, never as a silent change.
 
 ## 0. Three rules before anything else
 
-1. **The identity keeps its type and mark; the selected brand direction is deep blue.**
+1. **The identity keeps its type; the mark is the counted o; the selected brand direction is deep blue.**
    - The owner has selected a deep-blue visual direction (C-96): deep slate / blue-grey in character, communicating trust, precision and sophistication.
    - The warm orange/red direction is rejected. Vermilion is neither a brand colour nor a primary-action colour (C-94).
-   - Kept from B-1: the three typefaces, the mark's form (a square and a dot beside "Vontry"), and the non-colour precision-instrument conventions (§2.1).
+   - Kept from B-1: the three typefaces and the non-colour precision-instrument conventions (§2.1). The mark changed on 2026-12-24 (C-117): the o of "Vontry" is a solid dot, and the square is gone.
    - The direction is decided; its exact palette and the complete design system are not. RD-6a develops and validates the deep-blue palette. RD-6b establishes the system. Neither phase may reopen the brand direction without an explicit owner-approved decision.
 2. **The application stays operationally simple.**
    - Vontry is an inventory operations tool used on a phone at the back door and on a laptop at the end of the week.
@@ -140,7 +140,7 @@ prompt on Today to set a PIN shows only in a business with an active Employee ac
 | Element | Status |
 |---|---|
 | Type | **Kept.** **Inter Tight** for headings and display; **Inter** for body; **IBM Plex Mono** with tabular figures for anything machine-printed or counted (quantities, dates, codes, invoice numbers) |
-| Mark | **Form kept:** a square with a dot beside "Vontry" (`partials/shared/brand_mark.html`). Its colours follow the selected deep-blue direction |
+| Mark | **The counted o** (C-117): the o of "Vontry" is a solid dot; the small form is a V with a smaller dot. Until RD-1 the application shows the square with a dot (`partials/shared/brand_mark.html`). No filing or printed use until an attorney's search of the word is done |
 | Brand direction | **Decided:** deep blue, with a deep-slate / blue-grey character. Do not reopen warm orange/red, vermilion, olive or an unrelated brand direction as competing options |
 | Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. **Hairline rules** are the preferred convention, tied to Vontry's precise, restrained identity, but not mandatory: borders, surface separation, whitespace and other treatments may be explored where they improve usability. **One clearly identifiable primary action** on every screen (§6.5). Specific border, surface, density and action treatments remain open unless explicitly required elsewhere (C-96) |
 | Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
@@ -413,11 +413,11 @@ Each component specification describes the required capability and use cases, no
 | Page-header system (title, contextual location, primary action and back navigation where relevant) | P5, P8 |
 | Desktop grouped navigation; phone bottom bar and More sheet (Scan in Stock) | P1, B-4, C-110 |
 | Notices and banners (info, success, warning, error; the five persistent banners, most serious first) | P10, brief §1.3, C-109 |
-| Buttons: primary, secondary, destructive, small; the confirm-with-consequence step, as a page of its own (consequences, the PIN on a shared device, then the named button; the fourth digit submits nothing) | P4, C-107, C-112 |
+| Buttons: primary, secondary, destructive, small; the confirm-with-consequence step, as a page of its own (consequences, the PIN on a shared device, then the named button; the fourth digit submits nothing); posting a delivery has one | P4, C-107, C-112, C-118 |
 | Status pill set (healthy, attention, problem, neutral) in colour and words | UX-06, F1 |
 | Data table and mobile treatment that preserves row context and access to actions | P2 |
 | Row states for receiving lines: matches (healthy); short, over, refused, unmatched (attention) | B-5, RCV-03, C-109 |
-| Quantity field with − / + and its unit (works without JavaScript) | B-7, P6, C-108 |
+| Quantity field with − / + and its unit, a choice of unit where today offers one (works without JavaScript) | B-7, P6, C-108, C-119 (4) |
 | Item picker with search (works without JavaScript; on the invoice review it filters in the page, C-113) | P6, UX-07 |
 | Figure card and its lead or secondary sizes; the received-value arc | DSH-04, B-5 |
 | Needs-attention row (severity, subject, money at stake when allowed, fix link) | P3 |
@@ -550,8 +550,8 @@ You are designing the visual redesign of Vontry, an inventory and operations web
 independent cafés, juice bars and small kitchens. Read DESIGN_HANDOFF.md first, then
 DESIGN_SCREEN_SPECS.md, the audit and the brief. Three rules govern everything:
 
-1. The identity keeps its typefaces (Inter Tight, Inter, IBM Plex Mono) and the mark's form (a
-   square and a dot beside "Vontry"). The owner has selected a deep-blue brand direction, with a
+1. The identity keeps its typefaces (Inter Tight, Inter, IBM Plex Mono). The mark is the counted
+   o (C-117). The owner has selected a deep-blue brand direction, with a
    deep-slate / blue-grey character. Develop that direction; do not reopen unrelated brand
    directions. Warm orange/red is rejected, and vermilion is neither the brand nor the primary
    action (C-94). The exact palette and design system remain open for RD-6a and RD-6b.
@@ -591,8 +591,10 @@ proposal instead of designing around it.
    *Met 2026-12-15.*
 2. **After Phase 6a (RD-6a):** the owner approves the deep-blue palette refinement (PD-89), with the
    evaluation and rationale recorded (§6.6). The selected brand direction is not up for re-selection.
+   *Met 2026-12-15: 2 · Prussian (C-116).*
 3. **After Phase 6b (RD-6b):** the owner approves the design system. Claude Code reviews it
-   against §5 (§7.4) and says what cannot be built as specified.
+   against §5 (§7.4) and says what cannot be built as specified. *Met 2026-12-24: round 1
+   approved and reviewed, its questions answered (C-117 to C-119).*
 4. **After each step's screens (RD-1 to RD-7):** the owner approves the screens and the copy.
    Claude Code reviews them against their sheets and §5 (§7.4), then plans and builds that step
    as one pull request.

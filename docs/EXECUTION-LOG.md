@@ -5,6 +5,85 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-24 — RD-6b round 1 approved, reviewed and its questions answered (C-116..C-119; docs only)
+
+**Implemented**
+- Documentation only; no code, template, stylesheet or test changes.
+- **Approval.** The owner approved round RD-6b/round-1 as the design system on 2026-12-24 ("I approve
+  RD-6b round 1 as the design system"; stop point 3, handoff §7.3). The round is copied to
+  `var/design/redesign/RD-6b/approved/` (35 files, identical to the round as delivered).
+- **P-1 to P-9**, approved the same day, are recorded here:
+  - P-1: dimension chips are square-cornered and outlined, in plum, umber and teal;
+  - P-2: every status pill carries a mark shape as well as its colour and words;
+  - P-3: 57 new role and token names;
+  - P-4: on dark marketing frames the primary action is light;
+  - P-5: the scanner's beam is pale blue;
+  - P-6: `--font-display-plain` merges into `--font-display`;
+  - P-7: three breakpoint ranges (below 720, 720 to 1079, 1080 px and up) replace five breakpoints;
+  - P-8: corners tighten to 8 and 12 px, from 10 and 14;
+  - P-9: on long posting forms the posting bar stays above the phone bar.
+- **None of the nine needs a C-entry.** None changes a recorded decision. ADR-0106 fixes where colours
+  and roles live, not which roles exist (P-3), and names no breakpoint (P-7).
+  FRONTEND_ARCHITECTURE_PLAN §6.2 lists today's five breakpoints, so RD-1 updates it with
+  `semantic.css`.
+- **Feasibility review** (handoff §7.4), `REVIEW.md` in the round's folder. Of 26 components and floor
+  boards: 5 buildable as designed, 19 with a named change, 2 need a decision (PD-98, PD-99). Of the
+  brief's ten points: 4 as designed, 6 with a named change.
+- **The owner's answers to the review**, the same day:
+  - PD-98 → C-117: the counted o replaces the square and the dot; C-90 B-1 and C-94 (3) amended. No
+    filing or printed use until the attorney's search of VONTRY, VENTORY included, is done;
+  - PD-99 → C-118: posting a delivery gets a confirm page of its own, with the review's summary. The
+    recommendation was to post from the review;
+  - the six named changes → C-119, approved as written.
+- The handoff, the brief, sheets 1.1, 1.3, 3.1, 4.4 and 4.5, and tasks RD-1, RD-3 and RD-4 follow.
+  RD-6b is Completed.
+- **PD-89 closed as C-116.** RD-6a's approval (2 · Prussian, W1 amber) dates from 2026-12-15 and had
+  not been recorded, so RD-6b depended on an open decision. RD-6a is Completed.
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- For the review, on a copy of the repository outside it:
+  - `tests/test_style_rules.py` with the round's tokens and `components.css`: 11 pass, 1 fails (nine
+    class names shared with the marketing sheet);
+  - the 82 contrast pairs recomputed from the tokens: all as stated, all pass;
+  - the round's sheets rendered in Chromium at eight widths and on a 375 px touch screen: the header is
+    756 px wide on a 720 px screen, 868 px with several businesses.
+- For PR #96 against the round's tokens, on `main` at `9d6b14c`: the style tests give the same single
+  failure (12 pass). The round sets Inter at weight 600; `fonts.css` declares it up to 500, so a
+  browser would fake the bold. The font file holds 600 (measured in Chromium).
+- Not checked: real pages in the new design, Safari, a screen reader.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF,
+  DESIGN_SCREEN_SPECS, REDESIGN_BRIEF), this log. In `var/` (not in Git): `REVIEW.md` and `approved/`.
+
+**Open issues**
+- The review's other corrections (CSS clashes, accessible names, wording, slips in the drawings) go to
+  Claude Design with each step's screens. RD-1's are the clashes that landing `components.css` whole
+  would cause.
+- C-118 on the invoice review: C-107 describes a link (GET) to the confirm page, but the review's ticks
+  and quantities are not saved, and sheet 4.4 rules out autosave. The likely way is for the review to
+  post to the confirm page, which writes nothing and carries the values on. RD-4's review settles it.
+- PR #96 (`brand.css`, `fonts.css`) is reconciled with the round's tokens in RD-1's pull request: keep
+  `fonts.css` and its link, load no font from another host (the reference pages do), and widen Inter to
+  400–600.
+- The round still draws the PIN prompt on Today for every member without a PIN. C-115 (PD-97, decided
+  2026-12-21) shows it only in a business with an active Employee account, and wins.
+- `var/` is not in Git: the approved folder belongs in the owner's own backups.
+- No contract notice is owed (C-84): no price, Terms, Privacy, `SUBPROCESSORS` or plan feature changes.
+  C-104's 30-day email still stands for T4B.04.
+
+**Decisions for the owner**
+- None open: PD-98 and PD-99 decided as C-117 and C-118.
+- For the owner to arrange: the attorney's search of VONTRY, VENTORY included (C-117).
+
+**Next task**
+- RD-1's screens, by Claude Design, then the owner's approval and their feasibility review.
+  The tokens and `components.css` land in RD-1's pull request, not before its screens are approved.
+
+---
+
 ## 2026-12-24 — The audit accepts one Pillow finding until 13.1.0 (ADR-0112)
 
 **Implemented** (owner: "Accept for now")

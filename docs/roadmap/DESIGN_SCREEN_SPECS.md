@@ -88,6 +88,9 @@ Designed once in step 1 and present on every sheet that follows:
 - **Scan (C-110):** the last page of Stock on desktop (Inventory, Counts, Expiring, Items, Scan),
   under Stock in More on the phone, and a secondary "Scan" action in the page header of the
   receiving area (all three tabs), of Counts and of a count in progress. It is not a tab. The audit asks that the by-hand receiving card link it (RCV-11).
+- **Approved change (C-117, C-119 (1)):** the header shows the counted o. From 720 px to about
+  870 px it needs a layout of its own: as drawn in RD-6b it is 756 px wide, and 868 px with several
+  businesses.
 - **States:** current page (`aria-current`); one business or several; a group or bar item the
   person cannot open is absent, never disabled.
 - **Audit:** **FLR-01**, FLR-02, ONB-12, **INV-01** (navigation half), **RCV-01** (navigation
@@ -113,6 +116,8 @@ Designed once in step 1 and present on every sheet that follows:
 - **Order (C-109):** most serious first: deletion; trial, grace or read-only; support access;
   email not confirmed (info, "Confirm your email to invite your team and read invoices."); the
   two-step reminder. None has a close button or times out; each leaves when its cause is fixed.
+- **Approved change (C-119 (6)):** the support banner is seen by Vontry's support, not the business,
+  and keeps its "Leave" button.
 - **States:** one banner; several stacked; a banner with its action (send again, Subscribe,
   Turn it on).
 - **Audit:** ONB-10 (the verification banner's wording for a Standalone owner), SET-13 (visual
@@ -271,6 +276,8 @@ for the owner to confirm with step 2].
   business with at least one active Employee account. It goes when the last one is deactivated and
   can show again when one is added or reactivated. Nothing is stored to decide it.
   C-98 adds: the pick lapsed after a quiet spell (Today asks again who is working).
+- **Approved change (C-119 (5)):** a save after the lapse keeps everything typed; a photo or file
+  must be chosen again, and the page says so.
 - **Approved change (C-98; C-99: the lapse after 2 minutes built in RD-3, the PIN in R1.1):**
   the picker becomes "Working as Name · Change" (FLR-04). It shows who is working and does not
   prove it: waste and a posted count confirm the person with their PIN at the save (§3.3,
@@ -480,9 +487,13 @@ for the owner to confirm with step 2].
      `unmatched` attention): "Matches"; "Short 2" or "Over 1" (amber); refused; no
      match. Invoiced and Arrived always as numbers (no "same" placeholder).
   4. **Problems** listed at the top, each tied to its line.
-  5. **Before posting:** "N lines add to stock, M new items, K left out. Posting is permanent."
+  5. **Before posting (C-118):** "Post delivery" opens a page of its own: "N lines add to stock, M
+     new items, K left out. Posting is permanent." Only that page's button posts. The ticks and
+     quantities reach it without being saved; how is settled in RD-4's feasibility review.
   6. **Post.** Each kept line becomes a receipt; differences open a receiving discrepancy; new
      batches for dated lines; then "What this delivery changed in costs" for cost viewers.
+- **Approved change (C-119 (3)):** Invoiced, the supplier and the invoice number stay editable until
+  posting, as today; the line total does with `receiving.edit_costs`.
 - **Approved change (C-113):** typing in a line's item picker filters its A–Z list in the page,
   with no reload, and keeps every unsaved tick and quantity; without JavaScript the full A–Z list
   shows. No search on the server.
@@ -507,6 +518,8 @@ for the owner to confirm with step 2].
   reversal and a new line, never an edit).
 - **Flow:** "Add what arrived": item, Invoiced, Arrived, Accepted (Kept), price, notes, expiry;
   "Add the line" per item; "Post the delivery".
+- **Approved change (C-118):** "Post delivery" opens a page that says what posting adds to stock;
+  only its button posts.
 - **Primary action:** "Post delivery" (one verb with §4.4; today "Post the delivery").
 - **States:** draft with no lines; lines open; a price flag; a refused line with its reason; a
   corrected line and its correction; posted.
