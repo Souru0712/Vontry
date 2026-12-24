@@ -108,7 +108,8 @@ person (ADR-0073). Under C-98 the pick lapses after a quiet spell, and logging w
 count takes the person's own PIN: the "Working as" line shows who is working, and the save step
 confirms it (C-99: the lapse after 2 minutes ships in RD-3, the PIN in R1.1). With the PIN, picking
 a name takes that person's PIN too; a device where nobody was picked is never asked (C-105): it works
-as its own account, "Signed in as <name> · Pick who's working" (C-100, clarified 2026-12-21).
+as its own account, "Signed in as <name> · Pick who's working" (C-100, clarified 2026-12-21). The
+prompt on Today to set a PIN shows only in a business with an active Employee account (C-115).
 
 ### 1.3 Customers [DOC: PRODUCT_VISION §5]
 
@@ -423,7 +424,7 @@ Each component specification describes the required capability and use cases, no
 | Tabs (the receiving area) and disclosures (filters, "adjust assumptions") | B-5, P5 |
 | Empty, reading (an invoice being read) and error states | PERF-06, UX-05 |
 | Checklist with a "Next" step (onboarding) | ONB-05..07 |
-| "Signed in as" and "Working as" lines for shared devices, the lapsed state, the PIN when a name is picked and at a risky save (wrong PIN and lockout in crimson) | ONB-11, FLR-04, C-98, C-103, C-105 |
+| "Signed in as" and "Working as" lines for shared devices, the prompt on Today to set a PIN (only in a business with an active Employee account, C-115), the lapsed state, the PIN when a name is picked and at a risky save (wrong PIN and lockout in crimson) | ONB-11, FLR-04, C-98, C-103, C-105 |
 | Period and location control (segmented presets, custom dates) | DSH-03 |
 
 ### 6.4 What Claude Design delivers

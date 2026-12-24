@@ -118,7 +118,7 @@ Approved by C-100..C-105, and nothing else. Nothing is built yet.
 | When | What |
 |---|---|
 | RD-3 | C-100 only: the 2-minute lapse, a save that keeps the form and asks the name. No PIN, no migration |
-| T4B.04, release 1 | The migration (`memberships.pin_hash_enc`, the three `sessions` columns), `app/pins.py`, the PIN in Settings, `pin.reset`, the history, key rotation, the prompt on Today, the Privacy and Terms text after its notice (C-104) |
+| T4B.04, release 1 | The migration (`memberships.pin_hash_enc`, the three `sessions` columns), `app/pins.py`, the PIN in Settings, `pin.reset`, the history, key rotation, the prompt on Today (C-115: only where the business has an active Employee membership with an active account, read from `memberships` on each request; no setting, no column), the Privacy and Terms text after its notice (C-104) |
 | T4B.04, release 2, at least 14 days later | The pick and the saves ask; the ledger's refusal; the route list test |
 
 **Not approved by this:** T4B.04's specialist presets, the changes to sign-in's throttling listed
