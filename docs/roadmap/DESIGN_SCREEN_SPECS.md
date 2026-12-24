@@ -267,6 +267,9 @@ for the owner to confirm with step 2].
   C-100, clarified 2026-12-21: with no one picked the line reads "Signed in as <name> · Pick
   who's working" and records name the account (no prompt at sign-in); after any pick, "That's me"
   included, it reads "Working as <name> · Change".
+  C-115 (T4B.04): the prompt to set a PIN shows to every active member without one, and only in a
+  business with at least one active Employee account. It goes when the last one is deactivated and
+  can show again when one is added or reactivated. Nothing is stored to decide it.
   C-98 adds: the pick lapsed after a quiet spell (Today asks again who is working).
 - **Approved change (C-98; C-99: the lapse after 2 minutes built in RD-3, the PIN in R1.1):**
   the picker becomes "Working as Name · Change" (FLR-04). It shows who is working and does not
