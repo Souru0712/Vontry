@@ -5,6 +5,56 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-24 — Personal data that need not leave Vontry does not (ADR-0111, R-18)
+
+**Implemented** (owner: "Fix the four gaps", from a privacy review the same day)
+- Error reports: no local variables are sent; every string of an event passes the logs' own mask;
+  `Referer` and the headers naming the visitor's address are filtered; database errors carry no
+  statement values, and Postgres' `DETAIL:` row is hidden, in Vontry's logs too.
+- Photos: `without_metadata()` takes out where, when and on what device a photo was taken before it
+  is stored or sent to Anthropic, without touching a pixel. A damaged photo is refused with what to
+  do. The type sent is the one the bytes show.
+- Fonts: the 26 files Google served, with their licences, are in `app/web/static/fonts/`; the CSP
+  names no other host.
+- POS orders: a line without a catalog item is "Custom amount"; a modifier takes its name from the
+  catalog copy, never from what was typed.
+
+**Verified**
+- The new tests fail on the code before the change (13) and pass on it.
+- Full suite on SQLite: 1771 passed, 37 skipped. The JPEG cleaner was tightened after that run; the
+  125 tests of photos, receiving and storage were run again and pass.
+- `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py`: clean.
+- Chromium: axe on every page and the scanner flow pass (5); the landing, pricing, sign-in and
+  sign-up pages are pixel-identical before and after, and the browser contacts only Vontry.
+- 253,809 deliberately damaged photos: each is cleaned or refused, except 27 of the 84,603 JPEGs,
+  where the damage made the camera's notes pass for a part of the picture.
+- Not run here: PostgreSQL (CI runs it).
+
+**Files changed**
+- `app/`: `monitoring.py`, `observability.py`, `db.py`, `extract/` (`metadata.py` new, `images.py`,
+  `expiry.py`, `invoice.py`), `orchestration/receiving.py`, `order_ingestion.py`, `main.py`,
+  `web/headers.py`, `web/static/fonts/` and `css/tokens/fonts.css` (new), `css/tokens/brand.css`,
+  the document layout and the landing page.
+- `tests/`: `test_photo_metadata.py` (new), deployment, observability, order ingestion, invoice AI,
+  style rules, security headers, UI parity, `sample_files.py`.
+- `docs/`: ADR-0111 and its index row, DESIGN_HANDOFF, FRONTEND_ARCHITECTURE_PLAN, this log;
+  `CLAUDE.md`.
+
+**Open issues**
+- A name written into an error message cannot be told from other words. PDFs are stored and sent as
+  they are; a GIF is stored as it is.
+- Orders and photos stored before this change keep what they had (development and sandbox only).
+- The privacy page is unchanged: it says error reports can include the IP address and browser
+  details, which is now more than they do. Its review is the owner's (still a draft).
+
+**Decisions for the owner**
+- None new. No customer notice is owed: the legal pages are not published, and Google was on no list.
+
+**Next task**
+- As before: RD-6b's feasibility review.
+
+---
+
 ## 2026-12-21 — RD-6b round 1's decisions recorded (C-107..C-114, ADR-0110, PD-97; docs only)
 
 **Implemented**
