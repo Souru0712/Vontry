@@ -88,6 +88,16 @@ def test_no_photo_goes_out_with_the_cameras_notes_whatever_its_size(size, qualit
     assert not [mark for mark in PRIVATE if mark in sent]
 
 
+@pytest.mark.parametrize("marker", [0xE0, 0xE2, 0xEE, 0xEF, 0xF3, 0xFE])
+def test_a_jpegs_notes_go_whatever_part_they_are_in(marker):
+    """What is kept is what draws the picture, not whatever is not known to be a note."""
+    original = camera_photo(way=1)
+    note = b"SERIAL-0042 somewhere"
+    part = bytes((0xFF, marker)) + (len(note) + 2).to_bytes(2, "big") + note
+    kept = without_metadata(original[:2] + part + original[2:], "image/jpeg")
+    assert note not in kept and pixels(kept) == pixels(original)
+
+
 def test_a_photo_cut_short_keeps_what_there_is_of_it():
     original = camera_photo()
     kept = without_metadata(original[: len(original) // 2], "image/jpeg")

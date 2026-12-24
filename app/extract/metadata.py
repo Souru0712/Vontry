@@ -17,8 +17,11 @@ from PIL import Image
 ORIENTATION = 0x0112
 # The next marker in a JPEG. Inside the picture's own data FF is followed by 00 or a restart mark.
 _JPEG_MARKER = re.compile(rb"\xff+([^\x00\xff\xd0-\xd7])")
-_END, _SCAN, _COMMENT, _EXIF, _COLOUR, _ADOBE = 0xD9, 0xDA, 0xFE, 0xE1, 0xE2, 0xEE
-_APPLICATION = range(0xE1, 0xF0)  # E0 is the JFIF header, which says how to draw it
+_END, _SCAN, _EXIF = 0xD9, 0xDA, 0xE1
+# The frame, its tables and its scans; and the application parts that say how to draw them, each
+# known by how it starts. Anything else, known or not, is left behind.
+_JPEG_PICTURE = frozenset(range(0xC0, 0xD0)) | frozenset(range(0xDA, 0xE0))
+_JPEG_DRAWING = {0xE0: b"JFIF\x00", 0xE2: b"ICC_PROFILE\x00", 0xEE: b"Adobe"}
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _PNG_KEPT = frozenset(
     (b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS")
@@ -80,11 +83,9 @@ def _jpeg(content: bytes, turned: bytes) -> bytes:
 
 
 def _kept_in_jpeg(marker: int, body: bytes) -> bool:
-    if marker == _COLOUR:
-        return body.startswith(b"ICC_PROFILE\x00")
-    if marker == _ADOBE:
-        return body.startswith(b"Adobe")  # says how the colours are stored
-    return marker != _COMMENT and marker not in _APPLICATION
+    if marker in _JPEG_DRAWING:
+        return body.startswith(_JPEG_DRAWING[marker])
+    return marker in _JPEG_PICTURE
 
 
 def _png(content: bytes, turned: bytes) -> bytes:
