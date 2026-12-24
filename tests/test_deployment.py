@@ -1,13 +1,17 @@
 """Deployed settings, readiness, error reporting and scheduler uniqueness."""
 
+import json
 from datetime import UTC, datetime
 
 import pytest
+import sentry_sdk
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
+from sentry_sdk.transport import Transport
+from sentry_sdk.utils import event_from_exception
 
 from app.access import OrgContext
-from app.config import Settings, require_deployable
+from app.config import Settings, get_settings, require_deployable
 from app.db import SCHEDULER_LOCK, Base, LeaderLock, engine, is_postgres
 from app.jobs import drain, enqueue
 from app.main import app
@@ -141,6 +145,76 @@ def test_error_reports_never_carry_cookies_auth_tokens_or_form_bodies():
     assert request["headers"]["Cookie"] == FILTERED
     assert request["headers"]["Stripe-Signature"] == FILTERED
     assert request["headers"]["User-Agent"] == "Safari"
+
+
+# Away from the code that raises: a report shows the source lines around the error, never values.
+SHOPPER = {"name": "Jane Doe", "phone": "+1 555 0100", "email": "jane@shopper.example"}
+
+
+def _reported(monkeypatch, error: Exception) -> dict:
+    """The event Sentry would be sent for an error, set up as `init_monitoring` sets it up. No
+    integrations and no network: the client is this test's own, never the process's."""
+    sent: list = []
+
+    class Capture(Transport):
+        def capture_envelope(self, envelope):
+            sent.extend(item.payload.json for item in envelope.items if item.type == "event")
+
+    made: list = []
+
+    def client(**options):
+        made.append(
+            sentry_sdk.Client(
+                transport=Capture,
+                default_integrations=False,
+                auto_enabling_integrations=False,
+                **options,
+            )
+        )
+
+    monkeypatch.setattr(sentry_sdk, "init", client)
+    monkeypatch.setattr(sentry_sdk, "set_tag", lambda *_: None)
+    monkeypatch.setattr("app.monitoring._initialised", False)
+    monkeypatch.setattr(get_settings(), "sentry_dsn", "https://key@sentry.invalid/1", raising=False)
+    assert init_monitoring("web") is True
+    event, hint = event_from_exception(error, client_options=made[0].options)
+    made[0].capture_event(event, hint=hint)
+    [report] = sent
+    return report
+
+
+def test_error_reports_never_carry_the_values_a_function_was_working_on(monkeypatch):
+    """Local variables hold whole orders; nothing can tell a shopper's name in one (ADR-0111)."""
+
+    def record(order: dict) -> None:
+        raise RuntimeError(f"could not tell {order['email']}")
+
+    try:
+        record(SHOPPER)
+    except RuntimeError as exc:
+        report = _reported(monkeypatch, exc)
+    said = json.dumps(report)
+    assert "could not tell [email]" in said, "the error itself is still reported"
+    for private in SHOPPER.values():
+        assert private not in said
+
+
+def test_error_reports_mask_addresses_in_log_lines_and_where_the_person_is():
+    event = {
+        "logentry": {"message": "could not email %s", "params": ["bob@staff.example"]},
+        "breadcrumbs": {"values": [{"message": "sent to bob@staff.example"}]},
+        "request": {
+            "headers": {
+                "Referer": "https://vontry.test/reset?token=secret",
+                "CF-Connecting-IP": "203.0.113.9",
+                "X-Forwarded-For": "203.0.113.9",
+            }
+        },
+    }
+    said = json.dumps(scrub(event))
+    for private in ("bob@staff.example", "token=secret", "203.0.113.9"):
+        assert private not in said
+    assert said.count("[email]") == 2
 
 
 def test_error_reporting_stays_off_without_a_dsn():

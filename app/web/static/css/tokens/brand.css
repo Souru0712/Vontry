@@ -89,7 +89,7 @@
   --black-a55: rgba(0,0,0,.55);
   --pure-white-a90: rgba(255,255,255,.9);
 
-  /* Font stacks. The families load from Google Fonts (R-18 decides self-hosting). */
+  /* Font stacks. The families are loaded in fonts.css. */
   --font-inter: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-inter-tight: 'Inter Tight', 'Inter', sans-serif;
   --font-inter-tight-plain: 'Inter Tight', sans-serif;

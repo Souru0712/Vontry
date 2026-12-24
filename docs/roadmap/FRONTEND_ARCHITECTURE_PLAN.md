@@ -155,7 +155,8 @@ app/web/static/
 ```
 
 Fonts stay on Google Fonts. Only their family names move into `brand.css`. Self-hosting is the
-separate R-18 decision.
+separate R-18 decision (since made: [ADR-0111](../adr/0111-personal-data-that-need-not-leave.md),
+2026-12-24).
 
 ### 3.3 Dependency rules (Proposed; enforced by tests from FE-4)
 
@@ -639,7 +640,7 @@ Acceptance, per wave:
 - Optional, each approved separately:
   - drop `'unsafe-inline'` from `style-src`;
   - BE-2;
-  - self-hosted fonts (R-18).
+  - self-hosted fonts (R-18; done 2026-12-24, ADR-0111).
 
 Acceptance:
 - [ ] The final parity report against the FE-1 baseline lists only approved differences.

@@ -6,10 +6,12 @@ import logging
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from app.db import Base, engine
 from app.main import app
-from app.observability import JsonFormatter, configure_logging, log_context
+from app.observability import JsonFormatter, configure_logging, log_context, redact
 from app.orchestration import scheduler
 
 PASSWORD = "correct-horse-battery-7"
@@ -120,6 +122,25 @@ def test_an_email_address_in_a_message_is_masked(logs):
         logging.getLogger("app.test").warning("could not reach %s", "someone@example.com")
 
     assert logs()[-1]["message"] == "could not reach [email]"
+
+
+def test_the_row_a_database_error_quotes_is_hidden():
+    """Postgres repeats the whole row it refused, names and phone numbers with it (ADR-0111)."""
+    said = redact(
+        'null value in column "name" violates not-null constraint\n'
+        "DETAIL:  Failing row contains (7, Jane Doe, +1 555 0100, rings\n\ntwice).\n"
+        "[SQL: INSERT INTO suppliers ...]\n\n"
+        "The above exception was the direct cause of the following exception:"
+    )
+    assert "Jane Doe" not in said and "555 0100" not in said and "twice" not in said
+    assert "violates not-null constraint" in said and "[SQL: INSERT" in said
+    assert redact("DETAIL:  Key (email)=(jane) already exists.") == "DETAIL: [hidden]"
+
+
+def test_a_failed_statement_does_not_repeat_its_values():
+    with engine.connect() as connection, pytest.raises(DBAPIError) as failed:
+        connection.execute(text("SELECT :name FROM no_such_table"), {"name": "Jane Doe"})
+    assert "no_such_table" in str(failed.value) and "Jane Doe" not in str(failed.value)
 
 
 def test_each_job_run_has_its_own_id_and_names_the_tenant(logs):

@@ -250,13 +250,19 @@ implementation sessions; the detail lives in `docs/`.
   - Spacing, widths and type sizes come from the token scales, through `l-` primitives and `u-`
     utilities. Every such class needs a rule (a test checks).
   - A script writes its own markup and never calls a macro.
+- Personal data that need not leave does not (ADR-0111). A page loads nothing from another host:
+  a typeface is a file in `app/web/static/fonts/` with its licence, declared in `tokens/fonts.css`.
+  Error reports carry no local variables, and every string passes `redact()`. A photo is stored or
+  sent only through `without_metadata()` (`app/extract/metadata.py`). A name in a POS order comes
+  from the catalog copy, never from what was typed at the till.
 - Every response carries CSP and the other security headers (`app/web/headers.py`). Inline
   `<script>` tags need `nonce="{{ request.state.csp_nonce }}"`; no inline event handlers or
   `javascript:` URLs (a test enforces both). Templates see only `PublicSettings`, never secrets.
 - Stylesheets are files in `app/web/static/css/` (FE-2, ADR-0106), linked through
   `asset_url()`, whose URL changes with the file's content (BE-1); templates hold no `<style>`
   block (`tests/test_style_rules.py`). A page's own sheet goes in `pages/`, via `{% block head %}`.
-  Literal colours and font families only in `tokens/brand.css`; every other sheet uses the roles
+  Literal colours and font families only in `tokens/brand.css` (`tokens/fonts.css` says where a
+  family's files are); every other sheet uses the roles
   in `tokens/semantic.css` (FE-3), and every token it uses must be defined (a test enforces both).
   A page extends the layout of its area in `templates/layouts/` (app, auth, marketing, founder),
   whose chrome lives in `templates/partials/`; every rule sits in its cascade layer (FE-4; tests

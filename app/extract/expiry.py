@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Protocol, cast
 from app.config import get_settings
 from app.extract import ANTHROPIC_TIMEOUT_SECONDS
 from app.extract.images import prepare_for_model
+from app.extract.metadata import DamagedPhoto
 
 if TYPE_CHECKING:
     from anthropic.types import ImageBlockParam
@@ -114,7 +115,10 @@ class ClaudeExpiryReader:
             raise ExpiryReadError("the photo was empty")
 
         # A date is photographed close up on a 12-megapixel phone; send what the model reads.
-        image, media_type = prepare_for_model(image, media_type)
+        try:
+            image, media_type = prepare_for_model(image, media_type)
+        except DamagedPhoto as exc:
+            raise ExpiryReadError(str(exc)) from exc
         # media_type is one of SUPPORTED_MEDIA (checked above); the type checker only sees str.
         photo = cast(
             "ImageBlockParam",

@@ -15,8 +15,8 @@ fails if anything differs. To capture a commit that predates this harness, copy 
 tests/parity.py into a worktree of it and point UI_PARITY_DIR here.
 
 The clock is not frozen (that would need a new dependency): instants, dates and relative times
-are masked in the HTML and in the page before each screenshot (tests/parity.py). Google Fonts
-are blocked, so both captures use the same fallback font whether or not the network is up.
+are masked in the HTML and in the page before each screenshot (tests/parity.py). The web fonts are
+blocked, so a capture from before Vontry served its own (ADR-0111) compares with one from after.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ FOUNDER = {
     "email": "founder@vontry.test",
     "password": "a-founder-password",
 }
-FONTS = re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*")
+FONTS = re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*|https?://[^/]+/static/fonts/.*")
 # Software rasterising on one thread, without GPU or LCD text: the same page gives the same pixels
 # run after run (without these, antialiased edges vary by a few levels between runs).
 DETERMINISTIC = [

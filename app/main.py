@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -113,6 +114,7 @@ app.add_middleware(RequestContext)
 
 static_dir = Path(__file__).resolve().parent / "web" / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
+mimetypes.add_type("font/woff2", ".woff2")  # Python 3.12 does not know it
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 app.include_router(ops.router)

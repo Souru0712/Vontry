@@ -50,7 +50,8 @@ def test_no_condition_is_left_empty():
     assert {name for name, text in pages().items() if empty.search(text)} == set()
 
 
-CSS = TEMPLATES.parent / "static" / "css"
+STATIC = TEMPLATES.parent / "static"
+CSS = STATIC / "css"
 
 
 def test_scripts_write_their_own_markup():
@@ -90,6 +91,7 @@ def test_the_colour_pattern_tells_colours_from_entities_and_anchors():
 LINKED = {
     "application": (
         "tokens/brand.css",
+        "tokens/fonts.css",
         "tokens/semantic.css",
         "base.css",
         "layout.css",
@@ -98,11 +100,17 @@ LINKED = {
         "utilities.css",
         "pages/scan.css",
     ),
-    "landing": ("tokens/brand.css", "tokens/semantic.css", "surfaces/marketing.css"),
+    "landing": (
+        "tokens/brand.css",
+        "tokens/fonts.css",
+        "tokens/semantic.css",
+        "surfaces/marketing.css",
+    ),
 }
 # Every layout links these from FE-4, so a surface's classes must not collide with them (R-04).
 SHARED = ("base.css", "layout.css", "components.css", "utilities.css")
 GENERIC_FAMILY = re.compile(r"\b(?:sans-serif|serif|monospace|system-ui|ui-monospace|cursive)\b")
+FACE = re.compile(r"@font-face\s*\{([^}]*)\}")
 FONT_VALUE = re.compile(r"(?<![\w-])font(?:-family)?\s*:\s*([^;}]*)")
 
 
@@ -127,11 +135,31 @@ def test_colours_and_font_families_are_written_only_in_the_brand_file():
     for name, text in sheets().items():
         if name == "tokens/brand.css":
             continue
+        if name == "tokens/fonts.css":
+            text = FACE.sub("", text)  # it says where a family's file is, not where it is used
         literals = COLOUR.findall(text) + GENERIC_FAMILY.findall(text)
         literals += [v for v in FONT_VALUE.findall(text) if "var(" not in v and v != "inherit"]
         if literals:
             found[name] = literals
     assert found == {}
+
+
+def test_every_typeface_is_served_from_here():
+    """R-18 (ADR-0111): no page has a browser ask another company for a font. Each family the
+    brand names has its files in static/fonts/, each file is used, and its licence is kept."""
+    texts, fonts = sheets(), STATIC / "fonts"
+    faces = FACE.findall(texts["tokens/fonts.css"])
+    urls = re.findall(r"url\(\s*['\"]?([^'\")]+)", " ".join(texts.values()))
+    assert not [url for url in urls if "//" in url and not url.startswith("data:")]
+    files = {re.search(r"url\('([^']+)'\)", face)[1] for face in faces}
+    assert {(CSS / "tokens" / name).resolve() for name in files} == set(fonts.glob("*.woff2"))
+    assert all(path.read_bytes()[:4] == b"wOF2" for path in fonts.glob("*.woff2"))
+    families = {re.search(r"font-family:\s*('[^']+')", face)[1] for face in faces}
+    stacks = " ".join(re.findall(r"--font-[\w-]+:\s*([^;]+);", texts["tokens/brand.css"]))
+    assert families == set(re.findall(r"'[^']+'", stacks)) - {"'Segoe UI'"}  # Windows' own
+    assert {path.name.split("-")[0] for path in fonts.glob("*.woff2")} == {
+        path.name.split("-")[0] for path in fonts.glob("*-OFL.txt")
+    }
 
 
 def test_the_token_files_only_define_tokens():
@@ -171,6 +199,7 @@ def test_the_marketing_surface_shares_no_class_with_the_shared_sheets():
 ORDER = "reset, tokens, base, layout, components, surface, page, utilities"
 LAYERS = {
     "tokens/brand.css": ["tokens"],
+    "tokens/fonts.css": ["tokens"],
     "tokens/semantic.css": ["tokens"],
     "base.css": ["reset", "base"],
     "layout.css": ["layout"],

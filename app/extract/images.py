@@ -2,14 +2,16 @@
 
 A modern phone takes a 12 MB, 4000-pixel-wide photo. The model downsamples anything larger than
 1568 pixels on its long edge before it looks at it, so sending the full file costs upload time and
-sometimes fails outright, and buys nothing. The original stays in storage exactly as uploaded;
-this is only what goes over the wire.
+sometimes fails outright, and buys nothing. The stored photo keeps its size; this is only what
+goes over the wire, and never with the camera's metadata (ADR-0111).
 """
 
 from __future__ import annotations
 
 import io
 import logging
+
+from app.extract.metadata import DamagedPhoto, without_metadata
 
 log = logging.getLogger(__name__)
 
@@ -53,15 +55,17 @@ def detect_media_type(content: bytes) -> str | None:
 
 
 def prepare_for_model(content: bytes, media_type: str) -> tuple[bytes, str]:
-    """Return the bytes to send and their media type. PDFs and anything unreadable pass through."""
+    """Return the bytes to send and their media type. PDFs pass through; a file that is no photo
+    raises `DamagedPhoto`, since what it carries cannot be told."""
     if media_type == "application/pdf":
         return content, media_type
+    # What the bytes are, not what the browser said: the wrong type is refused by the API.
+    real = detect_media_type(content)
+    if real is None or real == "application/pdf":
+        raise DamagedPhoto("that file is not a readable photo")
+    media_type = real
 
-    try:
-        from PIL import Image, ImageOps
-    except ImportError:  # pragma: no cover - Pillow is a dependency
-        log.warning("Pillow is not installed; sending the original image")
-        return content, media_type
+    from PIL import Image, ImageOps
 
     try:
         with Image.open(io.BytesIO(content)) as opened:
@@ -71,18 +75,20 @@ def prepare_for_model(content: bytes, media_type: str) -> tuple[bytes, str]:
             if image.mode not in ("RGB", "L"):
                 image = image.convert("RGB")
             image.thumbnail((MAX_EDGE, MAX_EDGE))
+            # Pillow writes a photo's comment and XMP, which can hold its place, back by itself.
+            image.info = {}
             shrunk = _encode(image, JPEG_QUALITY)
             for quality in (70, 55):
                 if len(shrunk) <= MAX_BYTES:
                     break
                 shrunk = _encode(image, quality)
     except Exception:
-        log.exception("could not resize an upload; sending it as it came")
-        return content, media_type
+        log.exception("could not resize an upload; sending it at its own size")
+        return without_metadata(content, media_type), media_type
 
     if len(shrunk) >= len(content) and media_type != "image/gif":
         # Already small: re-encoding a tidy scan can make it bigger.
-        return content, media_type
+        return without_metadata(content, media_type), media_type
     log.info("resized upload for extraction: %s -> %s bytes", len(content), len(shrunk))
     return shrunk, "image/jpeg"
 

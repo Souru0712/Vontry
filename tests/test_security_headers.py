@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.db import Base, engine
 from app.main import app
-from app.web.templating import PublicSettings, templates
+from app.web.templating import STATIC_DIR, PublicSettings, templates
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "app" / "web" / "templates"
 
@@ -80,6 +80,25 @@ def test_every_inline_script_carries_this_responses_nonce(client):
     inline = re.findall(r"<script(?![^>]*\bsrc=)([^>]*)>", page.text)
     assert inline, "the item form has inline scripts"
     assert all(f'nonce="{nonce}"' in attributes for attributes in inline)
+
+
+def test_no_page_loads_anything_from_another_host(client):
+    """Another host would learn each visitor's address and what they read (ADR-0111)."""
+    signed_in(client)
+    for path in ("/", "/pricing", "/privacy", "/app", "/app/scan"):
+        page = client.get(path)
+        assert "//" not in page.headers["content-security-policy"], path
+        loaded = re.findall(
+            r"<(?:link|script|img|iframe)\b[^>]*\b(?:href|src)=\"([^\"]+)", page.text
+        )
+        assert loaded and all(url.startswith(("/", "data:")) for url in loaded), (path, loaded)
+        assert not [url for url in loaded if url.startswith("//")], path
+
+
+def test_the_typefaces_are_served_as_fonts(client):
+    font = next((STATIC_DIR / "fonts").glob("inter-*-latin.woff2"))
+    response = client.get(f"/static/fonts/{font.name}")
+    assert response.status_code == 200 and response.headers["content-type"] == "font/woff2"
 
 
 def test_each_response_gets_a_fresh_nonce(client):

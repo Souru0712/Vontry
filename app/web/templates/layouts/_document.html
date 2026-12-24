@@ -14,11 +14,9 @@
 {# The product wears the same face as the marketing site: one brand, one palette, one type scale. #}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315140F'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23C24326'/%3E%3C/svg%3E">
 {% block social %}{% endblock %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 {% block stylesheets %}
 <link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/tokens/fonts.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/tokens/semantic.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/base.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/layout.css') }}">
