@@ -3,7 +3,8 @@
 OBS-01, T0.10. Every line is one JSON object with `request_id` (a web request, one run of a
 scheduled job, or the process itself for start-up lines), plus `tenant_id` and `user_id` once they
 are known. Bodies, cookies, query strings
-and tokens are never logged; anything shaped like an email address is masked as a last resort.
+and tokens are never logged; anything shaped like an email address, and the row a database error
+quotes, is masked as a last resort.
 """
 
 from __future__ import annotations
@@ -31,6 +32,11 @@ CONTEXT_FIELDS = ("request_id", "job", "tenant_id", "user_id")
 EXTRA_FIELDS = ("method", "path", "status", "duration_ms")
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Postgres quotes the row an error is about ("Failing row contains (…)"), over several lines when a
+# value has them: hidden up to what follows it in the message or the traceback.
+_ROW_DETAIL = re.compile(
+    r"DETAIL:.*?(?=\n(?:HINT:|CONTEXT:|\[SQL|\n(?:The above|During handling))|\Z)", re.DOTALL
+)
 # An incoming X-Request-ID is reused only if it is short and plain, so it cannot inject anything.
 _VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{8,64}")
 
@@ -72,7 +78,7 @@ def current_request_id() -> str | None:
 
 
 def redact(text: str) -> str:
-    return _EMAIL.sub("[email]", text)
+    return _EMAIL.sub("[email]", _ROW_DETAIL.sub("DETAIL: [hidden]", text))
 
 
 class JsonFormatter(logging.Formatter):

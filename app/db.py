@@ -63,7 +63,11 @@ def _engine_options(url: str) -> dict:
 
 
 engine = create_engine(
-    settings.database_url, pool_pre_ping=True, **_engine_options(settings.database_url)
+    settings.database_url,
+    pool_pre_ping=True,
+    # A failed statement's values are people's addresses and names; its error goes to the log.
+    hide_parameters=True,
+    **_engine_options(settings.database_url),
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
