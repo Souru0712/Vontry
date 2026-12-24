@@ -9,7 +9,8 @@ A completed order at a tracked location becomes one sale through `record_pos_ord
 order line keyed by its uid (SQ-10), so a resend or a new version is a revision, never a second
 sale. Its consumption follows as a job (WF-12, PD-16: Square consumes on completion). Open and
 cancelled orders are staged only (SQ-13). Custom amounts are no sale line (SQ-18). An unmapped
-modifier is an exception.
+modifier is an exception. What someone typed at the till ("Cake for Jane") is never kept: a custom
+amount is called that, and a modifier takes its name from the catalog (ADR-0111).
 
 On a connection's first read the cursor is set seven days back. From that business date on,
 order lines own the location's POS sales, and the legacy daily totals there are voided: the same
@@ -21,7 +22,7 @@ from __future__ import annotations
 import json
 import logging
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 
@@ -34,6 +35,7 @@ from app.access.scoped import scope_filter
 from app.connections import ACTIVE, credentials, mark_revoked, name_of
 from app.exceptions import apply_findings, clear, record_exception
 from app.models import (
+    ExternalModifier,
     ExternalOrder,
     ExternalOrderLine,
     Location,
@@ -69,6 +71,7 @@ RECONCILE_DAYS = 3  # closed business days checked each time, so a fixed day is 
 DAILY_RETIRED = "Replaced by the POS's order lines (T3.05)"
 COMPLETED, CANCELED = "completed", "canceled"
 VOIDED = "Voided at the POS after it was completed"
+CUSTOM_LINE = "Custom amount"
 
 
 @dataclass(frozen=True)
@@ -134,6 +137,33 @@ def _cursor(
         retired,
     )
     return cursor
+
+
+def _modifier_names(db: Session, org: OrgContext, connection: ProviderConnection) -> dict[str, str]:
+    """Each modifier's name in the connection's catalog, by its id at the POS."""
+    rows = db.scalars(
+        select_scoped(org, ExternalModifier).where(ExternalModifier.connection_id == connection.id)
+    )
+    return {row.external_modifier_id: row.name for row in rows}
+
+
+def _without_typed_text(order: NormalizedOrder, names: dict[str, str]) -> NormalizedOrder:
+    """The order named from the catalog alone. A line with no catalog item, and a modifier that
+    takes text, carry what a cashier or a shopper typed: often the shopper's name."""
+    return replace(
+        order,
+        lines=tuple(
+            replace(
+                line,
+                name=line.name if line.external_variation_id else CUSTOM_LINE,
+                modifiers=tuple(
+                    replace(picked, name=names.get(picked.external_modifier_id or "", ""))
+                    for picked in line.modifiers
+                ),
+            )
+            for line in order.lines
+        ),
+    )
 
 
 def _stage(
@@ -276,10 +306,12 @@ def _take(
     tracked: dict[str, Location],
     lines_from: date,
     mapped: tuple[dict[str, int], dict[str, int]],
+    names: dict[str, str],
     now: datetime,
 ) -> Counter[str]:
     """One order, staged and, if it is a completed sale at a tracked location, recorded."""
     stats: Counter[str] = Counter({"fetched": 1})
+    order = _without_typed_text(order, names)
     place = tracked.get(order.external_location_id)
     row, changed = _stage(db, org, connection, order, place)
     if not changed:
@@ -371,8 +403,11 @@ def _ingest_connection(
         mapped_variations(db, org, connection.provider),
         mapped_modifiers(db, org, connection.provider),
     )
+    names = _modifier_names(db, org, connection)
     for order in page.orders:
-        stats.update(_take(db, org, connection, order, tracked, cursor.lines_from, mapped, now))
+        stats.update(
+            _take(db, org, connection, order, tracked, cursor.lines_from, mapped, names, now)
+        )
     cursor.through, cursor.updated_at = now, now
     if wide:
         cursor.reread_at = now
@@ -513,6 +548,7 @@ def _reconcile_connection(
         mapped_variations(db, org, connection.provider),
         mapped_modifiers(db, org, connection.provider),
     )
+    names = _modifier_names(db, org, connection)
     days = []
     for external_id, place in sorted(tracked.items()):
         today = business_date(now, place.timezone, place.business_day_cutoff_hour)
@@ -552,7 +588,9 @@ def _reconcile_connection(
             # Recovery: what the POS has and we lack goes through the same path as any read.
             for order in missing:
                 stats.update(
-                    _take(db, org, connection, order, tracked, cursor.lines_from, mapped, now)
+                    _take(
+                        db, org, connection, order, tracked, cursor.lines_from, mapped, names, now
+                    )
                 )
     run.status, run.finished_at = SyncStatus.SUCCESS, now
     run.stats_json = json.dumps({**dict(stats), "checked": days})

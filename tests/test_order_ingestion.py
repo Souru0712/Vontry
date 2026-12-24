@@ -3,6 +3,8 @@
 The POS is a fake adapter returning normalized orders; nothing reaches the network.
 """
 
+import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -12,7 +14,7 @@ from sqlalchemy import select
 from app import order_ingestion, pos_catalog
 from app.access import OrgContext
 from app.access.permissions import role_permissions
-from app.db import SessionLocal
+from app.db import Base, SessionLocal
 from app.items import NewItem, create_item
 from app.jobs import _handlers, drain
 from app.ledger.posting import balance
@@ -21,6 +23,7 @@ from app.models import (
     ExceptionRecord,
     ExternalModifier,
     ExternalOrder,
+    ExternalOrderLine,
     ExternalProduct,
     Job,
     OrderCursor,
@@ -193,6 +196,31 @@ def test_a_completed_order_is_one_sale_a_line_per_order_line_used_once(db, locat
     pos.orders = [order("o-1", latte("A", 2, "MOD-ICE"), latte("C", 1))]  # the old version again
     assert _read(db, org, NOW + timedelta(minutes=15))["unchanged"] == 1
     assert balance(db, org, location.id, milk.id) == D(-230)
+
+
+def test_what_someone_typed_at_the_till_is_never_kept(db, shop):
+    """ "Cake for Jane" is a custom amount; "For Jane" on a modifier that takes text (ADR-0111)."""
+    org, pos, _connection, _milk, _shot = shop
+    cake = NormalizedOrderLine("B", None, "Cake for Jane", D(1), gross_cents=500)
+    typed = tuple(LineModifier(ref, "For Jane", D(1)) for ref in ("MOD-SHOT", "MOD-TEXT", None))
+    coffee = replace(latte("A", 1), modifiers=typed)
+    pos.orders = [order("o-1", coffee, cake)]
+    assert _read(db, org)["sales"] == 1
+
+    staged = {line.line_uid: line for line in db.scalars(select(ExternalOrderLine))}
+    assert (staged["A"].name, staged["B"].name) == ("Latte - 12 oz", "Custom amount")
+    assert staged["B"].gross_cents == 500, "the money is still counted"
+    assert json.loads(staged["A"].modifiers) == [
+        ["MOD-SHOT", "Extra shot", "1"],
+        ["MOD-TEXT", "", "1"],
+        [None, "", "1"],
+    ]
+    raised = [row.title for row in db.scalars(select(ExceptionRecord))]
+    assert any(title.startswith("Extra shot was chosen") for title in raised)
+    assert any(title.startswith("A modifier was chosen") for title in raised)
+    for table in Base.metadata.sorted_tables:
+        for row in db.execute(select(table)):
+            assert "Jane" not in repr(tuple(row)), table.name
 
 
 def test_open_cancelled_untracked_and_daily_total_days_are_staged_never_sold(db, shop):
