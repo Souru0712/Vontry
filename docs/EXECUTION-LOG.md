@@ -5,7 +5,7 @@ issues · decisions · next task.
 
 ---
 
-## 2026-12-21 — RD-6b round 1's decisions recorded (C-107..C-114, ADR-0110, PD-97; docs only)
+## 2026-12-21 — RD-6b round 1's decisions recorded (C-107..C-115, ADR-0110; docs only)
 
 **Implemented**
 - Documentation only; no code changes. Claude Design's handoff from RD-6b round 1 brought five
@@ -48,7 +48,12 @@ issues · decisions · next task.
     PIN (`/app/settings/pin`), the Today prompt, the PINs page with `pin.reset`, C-112, and the
     release order (C-104's email; 30 days; setting a PIN; 14 days; asking). Section 4 also named
     C-113 for T4B.04; it is the invoice review's search, so it stays with RD-4;
-  - section 5: PD-97 opened, who sees the prompt on Today.
+  - section 5: PD-97 opened, who sees the prompt on Today. The owner chose option (C) the same
+    day, recorded as C-115: only in a business with at least one active Employee account, derived
+    from active memberships and roles, with no new setting or field. Sheet 3.1, the handoff's §1.2
+    and §6.3, T4B.04 and ADR-0109's release 1 follow.
+- C-107..C-115 put back in numeric order in PRODUCT_DECISIONS §1 (C-112 to C-114 had gone in
+  after C-107).
 - The round is saved: `var/design/redesign/RD-6b/round-1/` (31 files) and RD-6a's rounds 1 to 4
   and `approved/` (34 files), copied from the owner's download.
 
@@ -79,8 +84,8 @@ issues · decisions · next task.
 - No contract notice is owed: no Terms or Privacy text changes. C-104's stands for the PIN.
 
 **Decisions for the owner**
-- PD-97 (OPEN): who sees the prompt on Today to set a PIN. Recommended: (C), only in a business
-  with an active Employee account; no new data.
+- None open: PD-97 decided as C-115 (owner: "I approve option C: only businesses with at least
+  one active Employee account").
 - ADR-0110 accepted the same day (owner: "Approve ADR-0110"), with what it sets beyond
   C-111: the role order (an unranked role is refused), 403 for a member the rule refuses,
   `require_writable` on the POST, and ending the member's picks.
