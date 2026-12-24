@@ -143,3 +143,4 @@ Task status and the record of work follow the roadmap's
 | [ADR-0109](0109-shared-device-pin.md) | A member's PIN on a shared device: asked when a name is picked and at risky saves, enforced by the server | none | Accepted |
 | [ADR-0110](0110-clearing-a-pin.md) | Clearing a member's PIN: a Settings page for `pin.reset`, the role rule enforced by the service | none | Accepted |
 | [ADR-0111](0111-personal-data-that-need-not-leave.md) | Personal data that need not leave does not: error reports without values, photos without metadata, own fonts, no names typed at the till | none | Accepted |
+| [ADR-0112](0112-pillow-imagemath-finding-accepted.md) | The audit accepts CVE-2026-137940 (Pillow 13.0.0's ImageMath, unused here) until 13.1.0 | none | Accepted |

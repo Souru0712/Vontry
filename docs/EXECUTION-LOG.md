@@ -5,6 +5,39 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-24 — The audit accepts one Pillow finding until 13.1.0 (ADR-0112)
+
+**Implemented** (owner: "Accept for now")
+- The Dependency audit job ignores CVE-2026-137940 and nothing else. It was published on 2026-12-22
+  against Pillow 13.0.0, the newest release, and failed the audit of every change to code.
+- `tests/test_dependency_audit.py`: the app never names `ImageMath`; every ignored finding is one
+  the test lists, has an ADR, and is dropped once the lock leaves the version it was accepted at.
+
+**Verified**
+- CI's audit command, run here on the lock: with the exception "No known vulnerabilities found, 1
+  ignored"; without it, this finding and no other.
+- Each of the new tests fails when its rule is broken: an unrecorded exception, Pillow at 13.1.0 in
+  the lock, `ImageMath` named in the app.
+- Full suite on SQLite: 1779 passed, 37 skipped, and the 3 new tests. `ruff check`,
+  `ruff format --check`, `mypy`, `scripts/check_docs.py`: clean.
+- Not run here: PostgreSQL (CI runs it).
+
+**Files changed**
+- `.github/workflows/ci.yml`, `tests/test_dependency_audit.py` (new), ADR-0112 and its index row,
+  this log.
+
+**Open issues**
+- Review by 2027-01-09: Pillow 13.1.0, with the fix, is planned for 2027-01-02. The change that
+  updates Pillow must drop the `--ignore-vuln` and the test's entry, or the test fails.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- As before: RD-6b's feasibility review.
+
+---
+
 ## 2026-12-24 — Personal data that need not leave Vontry does not (ADR-0111, R-18)
 
 **Implemented** (owner: "Fix the four gaps", from a privacy review the same day)
