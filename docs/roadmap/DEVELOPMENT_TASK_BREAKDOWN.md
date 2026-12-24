@@ -137,8 +137,8 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-5 | Component and macro library | P2 | M | Track F | FE-1 | Completed (2026-12-11, merged with PR #73; 2026-12-09: five modules, 16 macros, each equal to the markup of a current page; no page uses them yet) |
 | FE-6 | Page migration in waves A–F | P2 | L | Track F | FE-3, FE-4, FE-5 | Completed (2026-12-15: waves A and B merged with PRs #81 and #82, waves C to F with FE-7 and the scanner fix in PR #84 at the owner's request; 0 `style=""` outside the emails; each wave's visible differences approved under D-5) |
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Completed (2026-12-15, merged with PR #84: `base.html`, `landing.css`, `_health_block.html`, the token aliases, the snack-box pill rules and `.is-disabled` are gone, each confirmed unused (D-9); the style rules are at zero) |
-| RD-6a | Deep-blue palette (redesign Phase 6a) | P2 | S | Track R | FE-7, C-96 | Ready (2026-12-15: design only, by Claude Design, from DESIGN_HANDOFF §2.5, §6.4 and §6.6; deep blue chosen (C-96); stops at the owner's approval of one refinement, PD-89) |
-| RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-89 | Not started |
+| RD-6a | Deep-blue palette (redesign Phase 6a) | P2 | S | Track R | FE-7, C-96 | Completed (2026-12-15: the owner approved 2 · Prussian with the W1 amber, PD-89 → C-116; recorded 2026-12-24) |
+| RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-89 | In progress (2026-12-24: round 1 approved by the owner and reviewed for feasibility: 5 of 26 buildable as designed, 19 with a named change, 2 need a decision; completes when the owner answers the named changes, PD-98 and PD-99) |
 | RD-1 | Redesign step 1: foundation | P2 | M | Track R | RD-6b | Not started |
 | RD-2 | Redesign step 2: first run | P2 | M | Track R | RD-1 | Not started |
 | RD-3 | Redesign step 3: floor | P2 | L | Track R | RD-1 | Not started |

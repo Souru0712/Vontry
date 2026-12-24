@@ -591,8 +591,10 @@ proposal instead of designing around it.
    *Met 2026-12-15.*
 2. **After Phase 6a (RD-6a):** the owner approves the deep-blue palette refinement (PD-89), with the
    evaluation and rationale recorded (§6.6). The selected brand direction is not up for re-selection.
+   *Met 2026-12-15: 2 · Prussian (C-116).*
 3. **After Phase 6b (RD-6b):** the owner approves the design system. Claude Code reviews it
-   against §5 (§7.4) and says what cannot be built as specified.
+   against §5 (§7.4) and says what cannot be built as specified. *Round 1 approved 2026-12-24 and
+   reviewed; its named changes, PD-98 and PD-99 wait for the owner.*
 4. **After each step's screens (RD-1 to RD-7):** the owner approves the screens and the copy.
    Claude Code reviews them against their sheets and §5 (§7.4), then plans and builds that step
    as one pull request.

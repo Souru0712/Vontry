@@ -5,6 +5,67 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-24 — RD-6b round 1 approved as the design system, and reviewed (docs only)
+
+**Implemented**
+- Documentation only; no code, template, stylesheet or test changes.
+- **Approval.** The owner approved round RD-6b/round-1 as the design system on 2026-12-24 ("I approve
+  RD-6b round 1 as the design system"; stop point 3, handoff §7.3). The round is copied to
+  `var/design/redesign/RD-6b/approved/` (35 files, identical to the round as delivered).
+- **P-1 to P-9**, approved the same day, are recorded here:
+  - P-1: dimension chips are square-cornered and outlined, in plum, umber and teal;
+  - P-2: every status pill carries a mark shape as well as its colour and words;
+  - P-3: 57 new role and token names;
+  - P-4: on dark marketing frames the primary action is light;
+  - P-5: the scanner's beam is pale blue;
+  - P-6: `--font-display-plain` merges into `--font-display`;
+  - P-7: three breakpoint ranges (below 720, 720 to 1079, 1080 px and up) replace five breakpoints;
+  - P-8: corners tighten to 8 and 12 px, from 10 and 14;
+  - P-9: on long posting forms the posting bar stays above the phone bar.
+- **None of the nine needs a C-entry.** None changes a recorded decision. ADR-0106 fixes where colours
+  and roles live, not which roles exist (P-3), and names no breakpoint (P-7).
+  FRONTEND_ARCHITECTURE_PLAN §6.2 lists today's five breakpoints, so RD-1 updates it with
+  `semantic.css`.
+- **Feasibility review** (handoff §7.4), `REVIEW.md` in the round's folder. Of 26 components and floor
+  boards: 5 buildable as designed, 19 with a named change, 2 need a decision (PD-98, PD-99). Of the
+  brief's ten points: 4 as designed, 6 with a named change.
+- **PD-89 closed as C-116.** RD-6a's approval (2 · Prussian, W1 amber) dates from 2026-12-15 and had
+  not been recorded, so RD-6b depended on an open decision. RD-6a is Completed.
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- For the review, on a copy of the repository outside it:
+  - `tests/test_style_rules.py` with the round's tokens and `components.css`: 11 pass, 1 fails (nine
+    class names shared with the marketing sheet);
+  - the 82 contrast pairs recomputed from the tokens: all as stated, all pass;
+  - the round's sheets rendered in Chromium at eight widths and on a 375 px touch screen: the header is
+    756 px wide on a 720 px screen, 868 px with several businesses.
+- Not checked: real pages in the new design, Safari, a screen reader.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF),
+  this log. In `var/` (not in Git): `REVIEW.md` and `approved/`.
+
+**Open issues**
+- The 19 named changes wait for the owner before any build. RD-1's own are the header between 720 and
+  1079 px and the clashes that landing `components.css` whole would cause.
+- The round still draws the PIN prompt on Today for every member without a PIN. C-115 (PD-97, decided
+  2026-12-21) shows it only in a business with an active Employee account, and wins.
+- `var/` is not in Git: the approved folder belongs in the owner's own backups.
+- No contract notice is owed (C-84): no price, Terms, Privacy, `SUBPROCESSORS` or plan feature changes.
+  C-104's 30-day email still stands for T4B.04.
+
+**Decisions for the owner**
+- PD-98 (open): does the counted o replace the square and the dot? It blocks RD-1's header.
+- PD-99 (open): does posting a delivery ask on a page of its own? It blocks RD-4 only.
+
+**Next task**
+- The owner's answers to the named changes, PD-98 and PD-99; then RD-1's screens, by Claude Design.
+  The tokens and `components.css` land in RD-1's pull request, not before its screens are approved.
+
+---
+
 ## 2026-12-24 — The audit accepts one Pillow finding until 13.1.0 (ADR-0112)
 
 **Implemented** (owner: "Accept for now")
