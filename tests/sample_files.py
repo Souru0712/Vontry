@@ -1,5 +1,6 @@
 """Small real files for upload tests: since T0.06 an upload is accepted by what its bytes are."""
 
+import hashlib
 import io
 
 from PIL import Image
@@ -7,10 +8,11 @@ from PIL import Image
 
 def _image(fmt: str, label: str) -> bytes:
     buffer = io.BytesIO()
-    Image.new("RGB", (4, 4), "white").save(buffer, format=fmt)
-    # Bytes after the image's end marker are ignored by readers but change the hash, so each
-    # label is a distinct upload.
-    return buffer.getvalue() + label.encode()
+    # The label is in the picture, so each is a distinct upload, stored byte for byte: what
+    # follows a picture's end is not kept (ADR-0111).
+    pixels = hashlib.sha384(label.encode()).digest()  # 48 bytes: 4 x 4 of three
+    Image.frombytes("RGB", (4, 4), pixels).save(buffer, format=fmt)
+    return buffer.getvalue()
 
 
 def jpeg(label: str = "") -> bytes:

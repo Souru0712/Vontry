@@ -9,14 +9,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # Pages may run only this origin's scripts and the inline blocks carrying this request's nonce;
 # inline event handlers and injected <script> tags do not run. Inline styles stay allowed: the
-# templates use style attributes throughout, and a style cannot run code. Google Fonts serves
-# the stylesheet and the font files from two hosts.
+# templates use style attributes throughout, and a style cannot run code. Nothing loads from
+# another host, so no other company learns who is reading a page (ADR-0111).
 CSP = "; ".join(
     [
         "default-src 'self'",
         "script-src 'self' 'nonce-{nonce}'",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
         "img-src 'self' data:",
         "connect-src 'self'",
         "object-src 'none'",
