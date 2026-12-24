@@ -7,7 +7,8 @@ changed to write it.
 **Amended 2026-12-15 (C-94, C-96):** B-1's colour is reopened and the owner has chosen deep blue,
 in a deep-slate / blue-grey register (C-96). Its palette is refined on Vontry screens and approved
 before the design system (PD-89); the typefaces and the mark's form stay
-([§3](#3-brand-direction-proposed)).
+([§3](#3-brand-direction-proposed)). **Amended 2026-12-24 (C-117):** the counted o replaces the mark's
+square and dot; the typefaces stay.
 
 Why it exists: the owner decided that the redesign comes before the first customer and the
 production environment comes last (C-89). The [frontend architecture plan](FRONTEND_ARCHITECTURE_PLAN.md)
@@ -377,7 +378,7 @@ it is a visual change or product scope that needs its own decision.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done. **Approved (C-90); colour reopened 2026-12-15 by C-94 (PD-88); deep blue chosen by C-96, its palette approved under PD-89** |
+| B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done. **Approved (C-90); colour reopened 2026-12-15 by C-94 (PD-88); deep blue chosen by C-96, its palette approved under PD-89; the mark changed 2026-12-24 by C-117** |
 | B-2 | The hero and dates frames: real photographs (shot on a phone against a dark wall, at the comps' crop and grade) or the CSS-composed versions | Composed now; photographs swapped in whenever they exist, since nothing else waits on them |
 | B-3 | The v3 comps replace the live landing page, with the copy rewritten against today's product ([§2.2](#22-the-v3-comps-copy-is-out-of-date-code-doc)) | Yes: the layout stands, and the copy must change anyway |
 | B-4 | Navigation by role: groups as in [§4.3](#43-application-navigation-by-role-b-4), a bottom bar on phones (Today, Receive, Count, Waste, More), grouped navigation on desktops | Yes: same routes and checks; the 15 to 20 links stop being one strip |
