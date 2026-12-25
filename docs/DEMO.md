@@ -9,7 +9,7 @@ so the demo never reaches a real Square account, whatever keys `.env` holds.
 | Café | Plan | Who it is for |
 |---|---|---|
 | **Juniper Café** | Vontry Standalone | A café with no POS, or one Vontry does not connect to: each day's sales are entered by hand (or imported from a file) |
-| **Rosewood Coffee** | Vontry Complete | A café on Square, with more than one location: Main Street's sales arrive from Square order by order (it connected two weeks ago); Harbor Kiosk enters its sales by hand |
+| **Rosewood Coffee** | Vontry Complete | A café on Square, with more than one location: Main Street's sales arrive from Square order by order (it connected within the last two weeks); Harbor Kiosk enters its sales by hand |
 
 The idea under every screen, worth saying once at the start: **every change to stock has a
 reason and a time** (a delivery, a sale, a bake, waste, a count). So the stock on hand is
@@ -20,18 +20,23 @@ becomes a short list of things for a person to look at, instead of a surprise at
 
 ## Before the meeting
 
-1. Start the demo (about four minutes the first time each day, seconds after that):
+1. Start the demo (about six minutes the first time each day, seconds after that). Build it after
+   eight in the morning, so that day's deliveries and baking are in:
 
    ```powershell
    uv run python scripts/demo.py
    ```
+
+   Where PowerShell cannot find `uv`, `.venv\Scripts\python.exe scripts/demo.py` does the same.
 
 2. Open two browser windows side by side:
    - **Vontry:** http://localhost:8000/login
    - **The demo register** (a simulated Square register at Rosewood's Main Street):
      http://localhost:8001
 3. Optionally, a phone on the same computer's browser in phone size, for the staff view.
-4. To undo everything clicked in an earlier meeting: `uv run python scripts/demo.py --fresh`.
+4. To undo everything clicked in an earlier meeting, start it with `--fresh` (it builds again).
+5. To show an invoice read from a photo, have a real one ready and try it once beforehand
+   (Demo 1, step 4).
 
 | Login | Café and role | What they see |
 |---|---|---|
@@ -86,23 +91,28 @@ brews cold brew, buys from five suppliers and closes on Sundays.
   Staff record waste on their phones in seconds, so it actually gets recorded.
 
 ### 4. Receiving a delivery: pay for what arrived
-- **Do:** **Deliveries** → *Start a delivery* (from Hudson Valley Dairy), add what arrived with its
-  price and best-before date, and post it. Open one of the earlier deliveries to show posted lines.
-- **What it does:** each accepted line goes into stock at its price, which becomes the item's
-  cost; a best-before date puts it in its own dated batch. A short, rejected or re-priced line is
-  flagged as a discrepancy on posting. A posted line is corrected by a reversal, never edited.
+- **Do:** **Deliveries** → From *Hudson Valley Dairy* → *Start a delivery*. Choose *Whole milk*,
+  type *Invoiced* 8 and *Arrived* 6, a price and a best-before date, *Add the line*, then *Post the
+  delivery*. The line now reads *short 2 gal*.
+- **What it does:** the six gallons that arrived go into stock at their price, which becomes the
+  item's cost, in a batch with its own date; the two that did not are recorded against the invoice
+  and wait in Exceptions. A posted line is corrected by a reversal, never edited.
+- **From a photo instead:** **Receiving** → *Photos or PDF* (every page, in order) → *Upload and
+  read*. Vontry drafts each line: which item it is, or a new item to add, how much was invoiced,
+  its price and its date. The owner corrects what *Arrived* and what was *Kept*, and nothing enters
+  stock until *Receive ticked lines*. The page then lists the costs the delivery changed and the
+  recipes they affect. It needs `ANTHROPIC_API_KEY` in `.env`, and costs a few cents a photo.
 - **Why it helps:** the owner disputes a short delivery with the evidence in hand, costs follow
-  what suppliers actually charge, and every carton on the shelf knows its date. **Receiving**
-  does the same from a photo of the delivery note: Vontry reads the lines and the owner confirms
-  (it needs `ANTHROPIC_API_KEY` in `.env`, and costs a few cents a photo).
+  what suppliers actually charge, every carton on the shelf knows its date, and a forty-line
+  invoice is checked rather than typed.
 
-### 5. Baking: what a cookie really costs
-- **Do:** **Production** → *Chocolate chip cookies* → how many batches, the actual yield if it
-  differs, and record. Recent runs show each batch's code.
-- **What it does:** the run takes flour, butter, sugar, eggs and chips out of stock by the recipe,
-  puts the cookies into a new dated batch with a label code, and sets their cost from the
-  ingredients and the actual yield.
-- **Why it helps:** the owner knows what a cookie costs to make today (and that a short batch
+### 5. Baking: what a muffin really costs
+- **Do:** **Production** → *Blueberry muffins* → *Times the recipe*, what was *Made* if it differs,
+  and *Record it*. Recent runs show each batch's code.
+- **What it does:** the run takes flour, sugar, butter, eggs, milk and blueberries out of stock by
+  the recipe, puts the muffins into a new dated batch with a label code, and sets their cost from
+  the ingredients and the actual yield.
+- **Why it helps:** the owner knows what a muffin costs to make today (and that a short batch
   costs more), and baked goods are sold oldest first, by date, like anything bought in.
 
 ### 6. Counting: shrinkage made visible, counting during service allowed
@@ -125,11 +135,14 @@ brews cold brew, buys from five suppliers and closes on Sundays.
 
 ### 8. Expiring and Promotions: sell it before it is waste
 - **Do:** **Expiring**, then **Promotions**.
+- **The story:** Juniper baked eight dozen extra cookies for a party, and the order was cancelled
+  that afternoon.
 - **What it does:** Expiring lists every dated batch, sold soonest-date-first, and projects from
-  the last four weeks of sales what will not sell before its date. When something sold as it is
-  (croissants, bagels, cookies, muffins) will not sell in time, Promotions suggests a markdown
-  price worked out from the café's own sales; on a day when everything is on course, it says so.
-- **Why it helps:** bagels marked down on day four sell; bagels found on day six are thrown out.
+  the last four weeks of sales how many cookies will not sell before their date. Promotions
+  suggests a markdown price and shows how it got there: what is on the shelf, the days left, what
+  sells a day, and a floor that keeps a margin over cost. The owner sets the price and starts it,
+  or is reminded tomorrow, or says no.
+- **Why it helps:** cookies marked down today sell; cookies found after their date are thrown out.
 
 ### 9. Reports, value and health: month end without the spreadsheet
 - **Do:** **Reports** (choose *Last 30 days*), then *Inventory value, now or on a past day*, then
@@ -143,12 +156,16 @@ brews cold brew, buys from five suppliers and closes on Sundays.
 
 ### 10. The plan, the team, and the way up to Complete
 - **Do:** **Settings** → *What it includes* (Vontry Standalone, one location), *Team*, *Open the
-  history*, *Export your data*. Then **Connect Square** on the dashboard.
+  history*, *Export your data*. Then, to show the way up:
+  1. **Connect Square** on the dashboard.
+  2. On http://localhost:8000/app/connection, under *Tracked by*, choose *Juniper Café* and save.
+  3. **Settings** → *Locations* → *Where sales come from* → *Square* → *Preview*. Stop there, or
+     press *Switch from* to do it.
 - **What it does:** each person signs in as themselves with a role that decides what they see;
   every change to settings, team, recipes and connections is kept with who made it; the whole
-  business downloads as CSVs any time. Connect Square works here (offline, in the demo) and
-  imports the catalog; choosing Square as the location's source of sales (Settings → Locations
-  → *Where sales come from*) moves the business to Complete.
+  business downloads as CSVs any time. Connecting imports the Square catalog (offline, in the
+  demo); the preview says which days change, that earlier days keep their sales, and that the plan
+  becomes Vontry Complete from that date.
 - **Why it helps:** staff record their own work without seeing margins, nothing changes without a
   name on it, the data is the owner's to take, and moving to Square later keeps every record.
 
@@ -179,7 +196,7 @@ shows what Complete adds.
 - **Do:** the dashboard's *1 product not mapped* → *Product mapping* → *← Square connection*
   (or http://localhost:8000/app/connection).
 - **What it does:** connected, access renewed automatically; the Square catalog imported (items,
-  sizes, modifiers); about 3,000 orders read, every one recorded as a sale; two refunds, which
+  sizes, modifiers); a few thousand orders read, every one recorded as a sale; two refunds, which
   lower net sales and never put stock back; read health (failed reads, waiting events); which
   Square location each Vontry location tracks. Each closed day is checked against Square's own
   count of orders, and a re-read every hour picks up an order that arrived late.
@@ -188,9 +205,9 @@ shows what Complete adds.
   not just at close.
 
 ### 3. Product mapping: a new Square item in one click
-- **Do:** *Product mapping*: every Square item is one of Rosewood's sizes. The *Holiday cookie
-  tin* was added in Square three days ago, sold three times, and is not mapped: choose a size or
-  *Make it one of my products*, and save.
+- **Do:** *Product mapping*: every Square item is one of Rosewood's sizes. The *Cookie
+  gift tin* was added in Square three days ago, sold a few times, and is not mapped: choose a size
+  or *Make it one of my products*, and save.
 - **What it does:** a mapped item's sales use that size's recipe; an unmapped one is flagged
   (never dropped) as soon as it sells. Changing a mapping can reprocess recent sales, after a
   preview.
@@ -224,22 +241,32 @@ shows what Complete adds.
   on every latte, before deciding whether to change a price or a supplier.
 
 ### 7. A delivery came short
-- **Do:** **Deliveries** → the Greenmarket delivery flagged *short 6 each*.
-- **What it does:** invoiced 24 avocados, 18 arrived, 18 went into stock, and the difference is an
-  open exception until someone deals with it.
+- **Do:** **Exceptions** → *Avocados: short 6 each* gives the delivery's number; open that number
+  under **Deliveries**.
+- **What it does:** Greenmarket billed for six more avocados than arrived. Only what arrived went
+  into stock, and the difference is an open exception until someone deals with it.
 - **Why it helps:** credit is claimed with the record, and stock is never inflated by what was
   billed but not delivered.
 
-### 8. Recipes change; the past does not
+### 8. A count found turkey missing
+- **Do:** **Inventory** → under *Needs attention*, *Large count variance · Sliced turkey* →
+  *Review the count*.
+- **What it does:** Main Street's last full count found nearly a third less sliced turkey than the
+  sales and deliveries say should be there. Everything else was close, so this is the one line
+  that asks for a person.
+- **Why it helps:** the owner asks about one thing, the week it happened, with its cost beside it,
+  instead of finding a worse margin at month end and not knowing why.
+
+### 9. Recipes change; the past does not
 - **Do:** **Products** → *Latte* → *16 oz* → *Recipe*.
 - **What it does:** version 2 (20 g of espresso instead of 18 g) has been in use for three weeks;
   each sale uses the version in effect when it happened, so editing a recipe never rewrites past
-  figures. A *+* next to a cost means an ingredient has no cost yet (the Pumpkin spice latte's
+  figures. A *+* next to a cost means an ingredient has no cost yet (the Maple latte's
   sauce).
 - **Why it helps:** the owner can tune a recipe freely, and last month's margins stay last
   month's.
 
-### 9. The team and the staff phone
+### 10. The team and the staff phone
 - **Do:** **Settings** → *Team*; then on the phone, log in as **sam@rosewood.example**.
 - **What it does:** Jordan manages both locations; Sam works Main Street and lands on the Today
   screen for Main Street only, without costs; Alex works the kiosk.
@@ -256,8 +283,8 @@ shows what Complete adds.
 | Items | Items | Defined once, stocked at chosen locations, counted in any unit or package | One list for every site; no unit conversions in anyone's head |
 | Suppliers | Suppliers | Contacts, delivery days, lead times, pack sizes, price history | Ordering facts in one place; price rises noticed |
 | Deliveries | Deliveries | Check in what arrived, at its price and date; discrepancies flagged | Pay for what arrived; costs that follow real prices |
-| Invoice photos | Receiving | Reads a delivery note into lines to confirm | Less typing at the back door |
-| Barcodes | Scan | Finds or links an item from its barcode | Quick look-ups on the floor |
+| Invoice photos | Receiving | Drafts every line of an invoice, new items included, to check against what arrived | Checking instead of typing at the back door |
+| Barcodes | Scan | Finds, receives or counts an item from its barcode, and reads the date on the pack | Quick work on the floor |
 | Products and recipes | Products | Each size's recipe, cost and margin; versions that never rewrite the past | Margins known per drink, safe to change recipes |
 | Daily sales | Sales | A day's totals by size take their ingredients out of stock | Stock kept right in two minutes at close |
 | Sales import | Import | A CSV from any terminal or platform | No retyping |
@@ -276,6 +303,7 @@ shows what Complete adds.
 | Team and roles | Settings → Team | Own sign-in per person; roles and locations; costs hidden from staff | Staff keep records; margins stay private |
 | Business history | Settings → Open the history | Who changed what, and what it was before | Accountability without asking around |
 | Data export | Settings → Export your data | The whole business as CSVs, any time | The data is the owner's to keep |
+| Leaving | Settings → Delete the business; Square connection → Disconnect Square | A deletion can be cancelled for 7 days; what was copied from Square goes 30 days after disconnecting, the sales history stays | No lock-in |
 | Locations | Settings → Locations | Each site's time zone, business day and source of sales | Several sites, each on its own clock |
 | Plan | Settings → What it includes | What the plan includes and uses | No surprises on the bill |
 
@@ -284,8 +312,20 @@ shows what Complete adds.
 ## Rough edges to know before a meeting
 
 - The Owner sees a prompt to turn on two-step sign-in on every page; Vontry asks every Owner.
-- Reading an invoice photo needs `ANTHROPIC_API_KEY` in `.env`, and costs a few cents.
+- Reading an invoice photo needs `ANTHROPIC_API_KEY` in `.env`, and costs a few cents. Without it
+  the page opens with no lines.
 - Juniper is closed on Sundays and Harbor Kiosk on Mondays: on those days, enter live sales at
-  the other one.
+  the other one. Both cafés close on New Year's Day, Independence Day, Thanksgiving and Christmas
+  Day: nothing sells there that day until you charge an order or type one.
+- **Sales** opens on Main Street for Maya, whose days come from Square and cannot be typed: choose
+  *Harbor Kiosk* first.
+- No item has a barcode yet, so **Scan** starts by linking one: scan or type a real product's code
+  and choose the item. The demo answers only on this computer, so use its own camera: a
+  separate phone cannot reach it.
+- Eight weeks were recorded in the minutes the demo took to build, so the business history and
+  some of the times under Exceptions show the build's time, and **Waste** lists weeks of entries
+  as recent.
+- The Square connection page says orders are read from a week before it was connected. There were
+  none then: those days keep the sales entered by hand.
 - What you click stays until the next day's rebuild or `--fresh` (connecting Juniper to Square
   included).

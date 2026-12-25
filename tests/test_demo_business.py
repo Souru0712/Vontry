@@ -28,6 +28,7 @@ from app.models import (
     Tenant,
     WasteEvent,
 )
+from app.orchestration.promotions import suggestions_for
 from app.providers import registry
 from app.providers.simulated import SimulatedSquare
 
@@ -126,6 +127,26 @@ def test_the_stories_the_demo_tells_are_open(demo):
         "pos_reconciliation_mismatch",
         "sales_source_overlap",
     }
+
+
+def test_the_only_count_to_review_is_the_missing_turkey(demo):
+    db, _built, _square = demo
+    reviews = [
+        e.title
+        for e in db.scalars(select(ExceptionRecord))
+        if e.type == "count_variance_high" and e.status == "open"
+    ]
+    assert len(reviews) == 1, reviews
+    assert reviews[0].startswith("Sliced turkey at Main Street")
+
+
+def test_the_cancelled_order_gives_promotions_a_markdown(demo):
+    db, built, _square = demo
+    org = OrgContext.system(built["Juniper Café"].tenant_id)
+    cookies = [s for s in suggestions_for(db, org) if s.item.name == "Chocolate chip cookies"]
+    assert len(cookies) == 1
+    assert cookies[0].units_at_risk_base > 0
+    assert cookies[0].suggested_price_cents < cookies[0].normal_price_cents
 
 
 def test_a_live_order_reaches_the_ledger_through_the_job(demo):
