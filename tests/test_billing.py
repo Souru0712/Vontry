@@ -1,19 +1,26 @@
 """Stripe's events applied to an account: every state in the lifecycle, in the wrong order too."""
 
 import json
+import sys
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
+from app.access import OrgContext
+from app.access.system import integrity
 from app.config import get_settings
-from app.db import Base, SessionLocal, engine
+from app.db import Base, SessionLocal, engine, is_postgres
+from app.deletion import run_deletion
 from app.entitlements import Access, access, allows, location_allowance
 from app.main import app
-from app.models import SubscriptionStatus, Tenant
+from app.models import AuditEvent, ExceptionRecord, Location, SubscriptionStatus, Tenant
 from app.orchestration.stripe_events import handle_event
-from app.orchestration.subscriptions import expire_due_trials
+from app.orchestration.subscriptions import expire_due_trials, lock_business
 from app.plans import plan_by_code, plan_for_price, plan_of
+from app.transform.integrity import breaches
 
 STANDALONE_PRICE, COMPLETE_PRICE = "price_standalone", "price_complete"
 NOW = datetime(2026, 9, 17, 12, 0, tzinfo=UTC)
@@ -578,21 +585,62 @@ def test_an_event_we_do_not_handle_is_left_alone(db, tenant):
 
 
 class FakeStripe:
-    """Stands in for the stripe package: records what was asked of it, verifies nothing."""
+    """Stands in for the stripe package: records what was asked of it, verifies nothing. It keeps
+    the Checkout pages it opened (`pages`) and the subscriptions a test puts at Stripe
+    (`subscriptions`), and says what each is now."""
 
     class StripeError(Exception):
         """stripe.StripeError: what the library raises when Stripe refuses or cannot be reached."""
 
+        def __init__(self, message: str = "", code: str | None = None):
+            super().__init__(message)
+            self.code = code
+
     def __init__(self):
         self.api_key = None
         self.created: dict = {}
+        self.pages: dict[str, dict] = {}
+        self.subscriptions: dict[str, dict] = {}
+        self.cancelled: list[str] = []
         outer = self
+
+        def held(kind: dict, key: str) -> dict:
+            if key not in kind:
+                raise outer.StripeError(f"No such object: {key}", code="resource_missing")
+            return kind[key]
 
         class Session:
             @staticmethod
             def create(**kwargs):
                 outer.created = kwargs
-                return type("S", (), {"url": "https://checkout.stripe.test/session"})()
+                key = f"cs_{len(outer.pages) + 1}"
+                url = f"https://checkout.stripe.test/{key}"
+                outer.pages[key] = {"id": key, "status": "open", "subscription": None}
+                return type("S", (), {"id": key, "url": url})()
+
+            @staticmethod
+            def retrieve(key, expand):
+                assert expand == ["subscription"]
+                page = held(outer.pages, key)
+                return page | {"subscription": outer.subscriptions.get(page["subscription"])}
+
+            @staticmethod
+            def expire(key):
+                if held(outer.pages, key)["status"] != "open":
+                    raise outer.StripeError("Only Checkout Sessions with a status of open can be")
+                outer.pages[key]["status"] = "expired"
+
+        class Subscription:
+            @staticmethod
+            def retrieve(key):
+                return held(outer.subscriptions, key)
+
+            @staticmethod
+            def cancel(key):
+                held(outer.subscriptions, key)["status"] = "canceled"
+                outer.cancelled.append(key)
+
+        self.Subscription = Subscription
 
         class Portal:
             @staticmethod
@@ -722,14 +770,17 @@ def test_a_business_on_its_trial_chooses_its_plan_on_the_pricing_page(client_for
 # --- one subscription a business ------------------------------------------------------------------
 
 
-def _stripe_says(status: str, minutes: int = 0, kind: str = "updated", **fields) -> None:
-    """Apply one subscription event to the signed-up business, named as checkout names it."""
+def _stripe_says(status: str, minutes: int = 0, kind: str = "updated", **fields) -> dict:
+    """Stripe holds the subscription so, and one event of it reaches the signed-up business, named
+    as checkout names it."""
     with SessionLocal() as db:
         named = {"tenant_id": str(db.query(Tenant).one().id)}
         payload = subscription(COMPLETE_PRICE, status, metadata=named, **fields)
+        sys.modules["stripe"].subscriptions[payload["id"]] = payload
         created = NOW + timedelta(minutes=minutes)
-        handle_event(db, event(f"customer.subscription.{kind}", payload, created))
+        result = handle_event(db, event(f"customer.subscription.{kind}", payload, created))
         db.commit()
+        return result
 
 
 def _choose(client: TestClient):
@@ -821,6 +872,275 @@ def test_a_declined_second_try_does_not_hide_the_live_subscription(client_for, s
         assert tenant.stripe_subscription_id == "sub_1"
         assert (tenant.stripe_subscription_item_id, tenant.billed_quantity) == ("si_1", 2)
     _sent_to_the_plan_page(client, stripe)
+
+
+# --- a second subscription, when there is one all the same (ADR-0113) ----------------------------
+
+
+@pytest.fixture
+def paying_twice(client_for, stripe):
+    """A business whose own subscription is sub_2, with sub_1 live beside it."""
+    client = client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active", kind="created", id="sub_2", customer="cus_2")
+    _stripe_says("active", minutes=1, kind="created", id="sub_1", customer="cus_1")
+    return client
+
+
+def _business() -> tuple:
+    """The subscription and the customer a business follows, and its state."""
+    with SessionLocal() as db:
+        tenant = db.query(Tenant).one()
+        return tenant.stripe_subscription_id, tenant.stripe_customer_id, tenant.subscription_status
+
+
+def _open_seconds() -> list[ExceptionRecord]:
+    with SessionLocal() as db:
+        kept = db.query(ExceptionRecord).filter_by(type="second_subscription", status="open")
+        return kept.all()
+
+
+SUB_1 = ("sub_1", "cus_1", SubscriptionStatus.ACTIVE)
+SUB_2 = ("sub_2", "cus_2", SubscriptionStatus.ACTIVE)
+
+
+@pytest.mark.parametrize(
+    "status, kind",
+    [
+        ("canceled", "deleted"),
+        ("canceled", "updated"),
+        ("paused", "paused"),
+        ("past_due", "updated"),
+        ("unpaid", "updated"),
+        ("incomplete", "created"),
+        ("active", "updated"),
+        ("active", "resumed"),
+    ],
+)
+def test_another_subscriptions_events_never_change_a_paying_business(paying_twice, status, kind):
+    cheaper = {"data": [{"id": "si_1", "quantity": 7, "price": {"id": STANDALONE_PRICE}}]}
+    result = _stripe_says(status, minutes=2, kind=kind, id="sub_1", customer="cus_1", items=cheaper)
+
+    assert result["ignored"] == "another subscription"
+    assert _business() == SUB_2
+    with SessionLocal() as db:
+        tenant = db.query(Tenant).one()
+        assert plan_of(tenant).code == "complete" and tenant.billed_quantity is None
+        assert tenant.past_due_since is None and tenant.subscription_ends_at is None
+        assert access(tenant, NOW) is Access.FULL
+
+
+def test_another_subscriptions_checkout_does_not_take_over_a_live_one(paying_twice):
+    """The session names a customer too: the portal must go on opening for the one followed."""
+    with SessionLocal() as db:
+        tenant = db.query(Tenant).one()
+        paid = event("checkout.session.completed", checkout_completed(tenant))
+        assert handle_event(db, paid)["ignored"] == "another subscription"
+        db.commit()
+    assert _business() == SUB_2
+
+
+def test_a_second_subscription_is_shown_until_it_is_over(paying_twice):
+    (shown,) = _open_seconds()
+    assert (shown.severity, shown.subject_id) == ("critical", "sub_1")
+    assert "sub_1 (active), beside sub_2" in shown.title and "paying twice" in shown.title
+    assert "Two subscriptions" in paying_twice.get("/app/exceptions").text
+    with SessionLocal() as db:
+        (health,) = integrity(db, NOW)
+        assert "a second Stripe subscription may be charging it" in breaches(health, NOW)
+
+    _stripe_says("active", minutes=2, id="sub_1")
+    assert len(_open_seconds()) == 1, "said once, however many events come"
+
+    _stripe_says("canceled", minutes=3, kind="deleted", id="sub_1")
+    assert _open_seconds() == []
+    with SessionLocal() as db:
+        (health,) = integrity(db, NOW)
+        assert breaches(health, NOW) == []
+
+
+@pytest.mark.parametrize("status", ["incomplete", "incomplete_expired", "canceled"])
+def test_a_second_subscription_that_charges_nobody_raises_nothing(client_for, stripe, status):
+    client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active", kind="created", id="sub_2", customer="cus_2")
+    _stripe_says(status, minutes=1, id="sub_1", customer="cus_1")
+    assert _business() == SUB_2 and _open_seconds() == []
+
+
+@pytest.mark.parametrize("dismissed", [False, True])
+@pytest.mark.parametrize("kind", ["deleted", "updated"])
+def test_the_one_still_paid_is_followed_when_the_businesss_own_ends(paying_twice, kind, dismissed):
+    """Whoever sorts it out may cancel either one: the business that still pays keeps working."""
+    if dismissed:
+        shown = _open_seconds()[0].id
+        paying_twice.post(f"/app/exceptions/{shown}/dismiss", data={"reason": "We know"})
+        assert _open_seconds() == []
+    result = _stripe_says("canceled", minutes=2, kind=kind, id="sub_2", customer="cus_2")
+
+    assert result["status"] == "active"
+    assert _business() == SUB_1
+    assert _open_seconds() == []
+    with SessionLocal() as db:
+        assert access(db.query(Tenant).one(), NOW) is Access.FULL
+        followed = db.query(AuditEvent).filter_by(action="billing.subscription_followed").one()
+        assert (followed.before, followed.after) == (
+            {"subscription": "sub_2"},
+            {"subscription": "sub_1"},
+        )
+
+
+def test_the_business_ends_when_its_last_subscription_does(paying_twice):
+    _stripe_says("canceled", minutes=2, kind="deleted", id="sub_1", customer="cus_1")
+    _stripe_says("canceled", minutes=3, kind="deleted", id="sub_2", customer="cus_2")
+    assert _business() == ("sub_2", "cus_2", SubscriptionStatus.CANCELED)
+
+
+def test_a_new_subscription_after_a_cancelled_one_is_taken(client_for, stripe):
+    client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active", id="sub_1", customer="cus_1")
+    _stripe_says("canceled", minutes=1, kind="deleted", id="sub_1", customer="cus_1")
+    _stripe_says("active", minutes=2, kind="created", id="sub_2", customer="cus_2")
+    assert _business() == SUB_2 and _open_seconds() == []
+
+
+def test_a_new_subscription_is_taken_when_the_old_ones_end_arrives_last(client_for, stripe):
+    # AC-SAAS-06: out of order.
+    client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active", id="sub_1", customer="cus_1")
+    _stripe_says("active", minutes=2, kind="created", id="sub_2", customer="cus_2")
+    _stripe_says("canceled", minutes=1, kind="deleted", id="sub_1", customer="cus_1")
+    assert _business() == SUB_2 and _open_seconds() == []
+
+
+def test_a_new_subscription_older_than_the_old_ones_end_is_taken(client_for, stripe):
+    # AC-SAAS-06: out of order.
+    """Paid before the other was cancelled, heard of afterwards: Stripe says what it is now."""
+    client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active", id="sub_1", customer="cus_1")
+    _stripe_says("canceled", minutes=2, kind="deleted", id="sub_1", customer="cus_1")
+    result = _stripe_says("active", minutes=1, kind="created", id="sub_2", customer="cus_2")
+    assert result["status"] == "active" and _business() == SUB_2
+
+
+def test_a_dead_subscriptions_late_event_brings_nothing_back(client_for, stripe):
+    # AC-SAAS-06: out of order.
+    """An old event says `active`; Stripe says it is over, and is believed."""
+    client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active", id="sub_2", customer="cus_2")
+    _stripe_says("canceled", minutes=9, kind="deleted", id="sub_2", customer="cus_2")
+    over = subscription(COMPLETE_PRICE, "canceled", id="sub_1", customer="cus_1")
+    stripe.subscriptions["sub_1"] = over
+    with SessionLocal() as db:
+        named = {"tenant_id": str(db.query(Tenant).one().id)}
+        late = over | {"status": "active", "metadata": named}
+        result = handle_event(db, event("customer.subscription.updated", late, NOW))
+        db.commit()
+    assert result["ignored"] == "another subscription"
+    assert _business() == ("sub_2", "cus_2", SubscriptionStatus.CANCELED)
+
+
+def test_an_event_stripe_cannot_explain_yet_is_not_lost(paying_twice, stripe):
+    """Stripe is away when asked: the webhook fails, nothing is written, and Stripe sends it again."""
+
+    def unreachable(key):
+        raise stripe.StripeError("Network error")
+
+    stripe.Subscription.retrieve = staticmethod(unreachable)
+    with pytest.raises(stripe.StripeError):
+        _stripe_says("canceled", minutes=2, kind="deleted", id="sub_2", customer="cus_2")
+    assert _business() == SUB_2
+
+
+def test_deleting_the_business_stops_both(paying_twice, stripe):
+    with SessionLocal() as db:
+        tenant = db.query(Tenant).one()
+        tenant.deletion_reason, tenant.deletion_due_at = "owner", NOW
+        db.commit()
+        assert run_deletion(db, OrgContext.system(tenant.id), NOW + timedelta(days=1))
+        db.commit()
+    assert stripe.cancelled == ["sub_2", "sub_1"]
+
+
+# --- one Checkout page open at a time (ADR-0113) --------------------------------------------------
+
+
+def _statuses(stripe: FakeStripe) -> list[str]:
+    return [page["status"] for page in stripe.pages.values()]
+
+
+def test_opening_a_second_checkout_closes_the_first(client_for, stripe):
+    client = client_for(SubscriptionStatus.TRIALING)
+    assert _choose(client).headers["location"].endswith("/cs_1")
+    assert _choose(client).headers["location"].endswith("/cs_2")
+    assert _choose(client).headers["location"].endswith("/cs_3")
+    assert _statuses(stripe) == ["expired", "expired", "open"], "only one can be paid"
+
+
+@pytest.mark.parametrize("status", ["active", "trialing", "incomplete"])
+def test_paid_but_not_yet_heard_of_is_not_sold_again(client_for, stripe, status):
+    """The first page was completed and Stripe's webhook has not come (or the payment is still going
+    through): the second try buys nothing."""
+    client = client_for(SubscriptionStatus.TRIALING)
+    _choose(client)
+    stripe.pages["cs_1"] |= {"status": "complete", "subscription": "sub_1"}
+    stripe.subscriptions["sub_1"] = subscription(COMPLETE_PRICE, status)
+
+    response = _choose(client)
+    assert (response.status_code, response.headers["location"]) == (303, "/billing/success")
+    assert len(stripe.pages) == 1
+
+
+def test_a_page_paid_long_ago_does_not_stop_resubscribing(client_for, stripe):
+    # SAAS-B-08.
+    client = client_for(SubscriptionStatus.TRIALING)
+    _choose(client)
+    stripe.pages["cs_1"] |= {"status": "complete", "subscription": "sub_1"}
+    _stripe_says("active")
+    _stripe_says("canceled", minutes=1, kind="deleted")
+    assert _choose(client).headers["location"].endswith("/cs_2")
+
+
+def test_a_page_stripe_no_longer_has_is_not_in_the_way(client_for, stripe):
+    client = client_for(SubscriptionStatus.TRIALING)
+    _choose(client)
+    stripe.pages.clear()
+    assert _choose(client).headers["location"].startswith("https://checkout.stripe.test/")
+
+
+def test_no_second_page_opens_while_the_first_may_still_be_paid(client_for, stripe):
+    """Paid between the look and the closing, or Stripe out of reach: try again, sell nothing."""
+    client = client_for(SubscriptionStatus.TRIALING)
+    _choose(client)
+
+    def refused(key):
+        raise stripe.StripeError("This Session cannot be expired")
+
+    stripe.checkout.Session.expire = staticmethod(refused)
+    response = _choose(client)
+    assert response.status_code == 503 and "Try again in a minute" in response.text
+    assert _statuses(stripe) == ["open"]
+
+
+@pytest.mark.skipif(
+    not is_postgres(), reason="two sessions locking rows at once is a Postgres property (ADR-0018)"
+)
+def test_checkouts_wait_for_each_other_and_stock_and_sales_wait_for_neither(db, tenant):
+    lock_business(db, tenant)
+    with SessionLocal() as other:
+        other.execute(text("SET LOCAL lock_timeout = '500ms'"))
+        other.add(Location(tenant_id=tenant.id, name="Pier", timezone="UTC"))
+        other.commit()  # a row that names the business goes in meanwhile
+
+        other.execute(text("SET LOCAL lock_timeout = '500ms'"))
+        with pytest.raises(OperationalError):
+            lock_business(other, other.get(Tenant, tenant.id))
+        other.rollback()
+
+        seen = other.get(Tenant, tenant.id)
+        tenant.stripe_checkout_session_id = "cs_1"
+        db.commit()
+        lock_business(other, seen)
+        assert seen.stripe_checkout_session_id == "cs_1", "read again once it has the row"
+        other.rollback()
 
 
 def test_stripe_out_of_reach_is_a_clear_answer_not_an_error_page(client_for, stripe):

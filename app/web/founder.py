@@ -150,7 +150,9 @@ def tenant_page(
                 db.scalars(
                     select_scoped(org, ExceptionRecord).where(
                         ExceptionRecord.status == "open",
-                        ExceptionRecord.type.in_(("sync_failure", "job_failed")),
+                        ExceptionRecord.type.in_(
+                            ("sync_failure", "job_failed", "second_subscription")
+                        ),
                     )
                 )
             ),

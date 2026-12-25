@@ -290,6 +290,9 @@ class Tenant(Base):
     past_due_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
     stripe_customer_id: Mapped[str | None] = mapped_column(String(80))
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(80))
+    # The last Checkout page begun, which Stripe keeps payable for a day: it is closed before
+    # another opens, so a business cannot pay for two subscriptions (ADR-0113).
+    stripe_checkout_session_id: Mapped[str | None] = mapped_column(String(255))
     # The subscription's one item and its quantity as Stripe last reported them (T4.02): a plan
     # billed per location changes the quantity and the price of this item.
     stripe_subscription_item_id: Mapped[str | None] = mapped_column(String(80))

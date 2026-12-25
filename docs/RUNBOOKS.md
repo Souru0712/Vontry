@@ -166,3 +166,21 @@ policies") and on the Checkout session in Stripe, which is the evidence to give 
 | A court or government demand for business data | Before disclosing anything | Try to redirect it to the business, tell the business unless the law forbids it, disclose only what is required; call the attorney | §9.10 |
 
 A notice of breach or of a legal claim must also come by post to the address in §21.1: check it.
+
+## 8. A business has a second Stripe subscription
+
+It should not happen: checkout refuses a business with a live subscription and keeps one page open at
+a time (ADR-0113). If it does, the business sees a critical exception, "Two subscriptions", naming both
+ids, and the founders are emailed within the hour. The second one changes nothing in Vontry.
+
+1. In Stripe, open both subscriptions. Check that each one's metadata names this business
+   (`tenant_id`), and what each has charged.
+2. Keep the one Vontry follows (the exception names it after "beside"). Cancel the other **at once**,
+   not at the period's end, and refund what it charged: it is a wrong charge (Terms §6.6).
+3. Do nothing in Vontry: the exception clears when Stripe's event arrives. If the followed one was
+   cancelled instead, Vontry follows the other and the business keeps working.
+4. Tell the business's Owners what was charged and refunded.
+
+**Keep Stripe's setting "limit customers to one subscription" off** (Settings → Checkout and Payment
+Links). It recognises people by email, so an Owner's second business could not subscribe, and it does
+not count a subscription on its trial (ADR-0113).

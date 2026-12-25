@@ -16,12 +16,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext
-from app.billing import fit_reason, invoices_read_today, quantity_for, use_of
+from app.billing import fit_reason, invoices_read_today, plain, quantity_for, use_of
 from app.config import get_settings
 from app.db import get_db
 from app.entitlements import entitlements, has_live_subscription, state
 from app.models import SubscriptionStatus, Tenant, User
-from app.orchestration.stripe_events import handle_event
+from app.orchestration.stripe_events import handle_event, is_over
+from app.orchestration.subscriptions import lock_business
 from app.plans import plan_of, sellable
 from app.security import require_permission, require_tenant, require_user
 from app.transform.billing import MODE_WORDS
@@ -61,6 +62,27 @@ def _session(stripe, resource, **params):
     except stripe.StripeError as exc:
         log.warning("stripe session not created: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail=UNREACHABLE) from exc
+
+
+def _paid_on_the_earlier_page(stripe, tenant: Tenant) -> bool:
+    """Close the last Checkout page this business began: Stripe keeps one payable for a day, and
+    two could both be paid (ADR-0113). True when it was completed already and its subscription is
+    not over, which Stripe's webhook may not have said yet."""
+    earlier = tenant.stripe_checkout_session_id
+    if not earlier:
+        return False
+    try:
+        page = plain(stripe.checkout.Session.retrieve(earlier, expand=["subscription"]))
+        if page.get("status") == "open":
+            stripe.checkout.Session.expire(earlier)
+    except stripe.StripeError as exc:
+        if getattr(exc, "code", None) == "resource_missing":
+            return False
+        # Not known to be closed (paid this very second, or Stripe is away): open no second one.
+        log.warning("earlier stripe checkout not closed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail=UNREACHABLE) from exc
+    bought = page.get("subscription")
+    return page.get("status") == "complete" and isinstance(bought, dict) and not is_over(bought)
 
 
 @router.get("/app/subscription", response_class=HTMLResponse)
@@ -110,7 +132,9 @@ def checkout(
     to attach the subscription to and nobody types their details twice.
 
     A business has one subscription: while it is live, its card and plan change in Stripe's
-    portal, from the plan page. A second one would charge the business twice."""
+    portal, from the plan page. A second one would charge the business twice. For the same reason
+    it has one Checkout page open at a time, and two requests are taken one after the other."""
+    lock_business(db, tenant)
     if has_live_subscription(tenant):
         log.info("tenant %s already has a live subscription: no checkout", tenant.id)
         return RedirectResponse("/app/subscription", status_code=303)
@@ -128,6 +152,9 @@ def checkout(
         raise HTTPException(status_code=503, detail=f"no Stripe price configured for {plan}")
 
     stripe = _stripe()
+    if _paid_on_the_earlier_page(stripe, tenant):
+        log.info("tenant %s has already paid: no second checkout", tenant.id)
+        return RedirectResponse("/billing/success", status_code=303)
     subscription_data: dict = {"metadata": {"tenant_id": str(tenant.id), "plan": plan}}
     # Paying during the trial keeps its remaining days (C-44): Stripe starts billing at its end.
     # Stripe takes a trial end only 48 hours or more ahead; a trial nearly over is billed now.
@@ -156,6 +183,8 @@ def checkout(
         consent_collection={"terms_of_service": "required"},
         custom_text={"submit": {"message": RENEWAL_TERMS}},
     )
+    tenant.stripe_checkout_session_id = session.id
+    db.commit()
     log.info("tenant %s started checkout for %s", tenant.id, plan)
     return RedirectResponse(session.url, status_code=303)
 

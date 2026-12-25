@@ -171,7 +171,7 @@ def run_deletion(db: Session, org: OrgContext, now: datetime | None = None) -> b
         cancel_deletion(db, org, by_subscribing=True)
         return False
 
-    _cancel_subscription(tenant)
+    _cancel_subscriptions(db, org, tenant)
     try:
         disconnect(db, org)
     except NotConnected:
@@ -186,6 +186,7 @@ def run_deletion(db: Session, org: OrgContext, now: datetime | None = None) -> b
     counts = erase_business(db, tenant.id)
     tenant.name, tenant.address, tenant.contact_email = TOMBSTONE, None, None
     tenant.stripe_customer_id = tenant.stripe_subscription_id = None
+    tenant.stripe_checkout_session_id = None
     tenant.stripe_subscription_item_id = None
     tenant.deleted_at = now
     db.flush()
@@ -216,18 +217,19 @@ def _files(db: Session, org: OrgContext) -> list[str]:
     return keys
 
 
-def _cancel_subscription(tenant: Tenant) -> None:
-    """Stop billing before the business is gone; Stripe already done with it is fine."""
-    if not tenant.stripe_subscription_id:
-        return
-    from app.billing import stripe_client
+def _cancel_subscriptions(db: Session, org: OrgContext, tenant: Tenant) -> None:
+    """Stop all billing before the business is gone, a second subscription's included; Stripe
+    already done with one is fine."""
+    from app.billing import other_subscriptions, stripe_client
 
-    stripe: Any = stripe_client()
-    try:
-        stripe.Subscription.cancel(tenant.stripe_subscription_id)
-    except Exception as exc:
-        if getattr(exc, "code", None) != "resource_missing":
-            raise
+    held = [tenant.stripe_subscription_id, *other_subscriptions(db, org)]
+    for subscription_id in dict.fromkeys(filter(None, held)):
+        stripe: Any = stripe_client()
+        try:
+            stripe.Subscription.cancel(subscription_id)
+        except Exception as exc:
+            if getattr(exc, "code", None) != "resource_missing":
+                raise
 
 
 def _tell(db: Session, org: OrgContext, kind: str, tenant: Tenant, **context: object) -> None:

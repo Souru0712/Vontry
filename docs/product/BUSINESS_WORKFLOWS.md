@@ -752,9 +752,9 @@ condition detected → open (dedup by type + subject) → acknowledged → resol
 dismissed with reason | auto-resolved when the condition clears
 ```
 
-Severity: **critical** (`balance_drift`, `sync_failure` > 24 h), **warning** (negative balance, high
-variance, expired unresolved, unmapped product, sales missing), **info** (price change). Catalogue in
-[DOMAIN_MODEL §6](DOMAIN_MODEL.md#6-exceptions). Resolving never edits a quantity directly.
+Severity: **critical** (`balance_drift`, `second_subscription`, `sync_failure` > 24 h), **warning**
+(negative balance, high variance, expired unresolved, unmapped product, sales missing), **info**
+(price change). Catalogue in [DOMAIN_MODEL §6](DOMAIN_MODEL.md#6-exceptions). Resolving never edits a quantity directly.
 
 ## WF-28 Product mapping and reprocessing
 

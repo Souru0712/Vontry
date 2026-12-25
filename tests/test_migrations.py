@@ -1196,10 +1196,11 @@ def test_dm2_keeps_every_instant_and_row_through_upgrade_and_downgrade(fresh_url
         command.upgrade(config, BEFORE_DM16_STEP5)
         assert counts() == dict.fromkeys(tables, 1)
         with Session(engine) as db:
-            tenant = db.scalars(select(Tenant)).one()
-            assert tenant.created_at == noon
-            assert tenant.trial_ends_at == noon
-            assert tenant.trial_ends_at.utcoffset().total_seconds() == 0
+            # The two columns alone: today's model has some this older schema does not.
+            created, ends = db.execute(select(Tenant.created_at, Tenant.trial_ends_at)).one()
+            assert created == noon
+            assert ends == noon
+            assert ends.utcoffset().total_seconds() == 0
             assert db.scalars(select(InventoryCount)).one().counted_at == noon
 
         command.downgrade(config, BEFORE_DM2)
