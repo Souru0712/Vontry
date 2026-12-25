@@ -5,6 +5,59 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-25 — The customer demo revised to today's product
+
+**Implemented** (owner: "Revise the demo")
+- Seed (`app/demo_business.py`):
+  - Juniper baked eight dozen extra cookies for an order cancelled the last day it was open, so
+    Promotions has a markdown to show; it had been empty.
+  - Main Street's last full count finds about 30 % less turkey than expected: the one count to
+    review. Before, one or two bagels off a nearly empty shelf opened reviews worth a dollar.
+  - Names that read right in any month: a maple latte (was pumpkin spice) and a cookie gift tin
+    (was a holiday tin).
+- Guide (`docs/DEMO.md`), followed click by click and corrected:
+  - a short delivery entered live, and what reading an invoice photo does since C-71..C-73;
+  - the way up to Complete includes choosing the Square location to track, without which the
+    switch cannot be previewed;
+  - the short delivery is reached through its number in Exceptions; the Deliveries list shows
+    neither the supplier nor the discrepancy;
+  - quantities that change with the day it is built are no longer quoted;
+  - about six minutes to build, after eight in the morning, and the command for a computer where
+    `uv` is not on the PATH (as on the owner's);
+  - a "Leaving" row (deletion, C-82), and more of the rough edges.
+
+**Verified**
+- The guide's steps followed in Chromium on a full eight-week build, as Lena, Theo, Maya and Sam
+  (the count was started, not posted; the switch to Square previewed, not made): no server or
+  script error, and no sideways scroll at 375 px on the six staff screens. A sale charged at the
+  demo register reached Main Street's stock.
+- Three-week builds as of Thursday 31 December, Saturday 2 January, Sunday 27 and Tuesday 29
+  December: both new stories present, no drift, nothing below zero.
+- `tests/test_demo_business.py`: 10 passed, two of them new. Full suite on SQLite: 1784 passed,
+  37 skipped.
+- `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py`: clean.
+- Not run: PostgreSQL (CI runs it); an invoice photo (no API key in this checkout; its labels were
+  checked against the templates).
+
+**Files changed**
+- `app/demo_business.py`, `scripts/demo.py`, `tests/test_demo_business.py`, `docs/DEMO.md`, this log.
+
+**Open issues** (found by the walk, in the product and not the demo; not changed here)
+- An evaluation running while stock changes can open a false `batch_shortfall`: `shortfalls()` reads
+  what the batches hold and the balance in separate steps. Seen once: two croissants wasted during
+  an evaluation were "in no batch", while every item's batches matched its balance.
+- On the dashboard, "Review the delivery", "Map the product" and "Review the invoice line" lead to
+  the Exceptions list, where those kinds have no link to their record.
+- The business history prints a recipe's start as "01 Jan 2000 00:00 UTC" (C-57: never UTC).
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- As before: RD-1's screens.
+
+---
+
 ## 2026-12-25 — RD-1 round 1 reviewed and its questions answered (C-120..C-122; docs only)
 
 **Implemented**

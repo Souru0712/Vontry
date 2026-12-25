@@ -85,7 +85,7 @@ def build() -> None:
         path.unlink(missing_ok=True)
     _square = None
     DEMO_DB.parent.mkdir(exist_ok=True)
-    print("Building the demo businesses (about four minutes)...")
+    print("Building the demo businesses (about six minutes)...")
     init_db()
     with session_scope() as db:
         built = build_demo(db, pos=square())
