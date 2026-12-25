@@ -1,389 +1,313 @@
 # Vontry
 
-Automated inventory intelligence for small businesses on Square.
+Inventory and operations for independent cafés, juice bars and other small food businesses.
 
-Connect Square → stock stays current → you get told what is running out → photograph a delivery
-invoice and the counts update themselves, including back in Square so the storefront stops
-overselling.
+Vontry ties every change in stock to what caused it: a delivery, a sale, a production run, waste
+or a count. An owner can see what they have, what they used, what it cost, what they lost and what
+to buy next. It works with Square, or with no point of sale at all.
 
-## Quickstart
+> **Status: not launched.** The first release is built and tested, but nothing is deployed and there
+> are no customers yet. Square and Stripe have been run end to end in their sandboxes only. What is
+> left: a visual redesign, hosting with backups and monitoring, legal review and a first pilot
+> ([gate review](docs/roadmap/GATE_REVIEWS.md),
+> [task index](docs/roadmap/DEVELOPMENT_TASK_BREAKDOWN.md#index)).
+
+## See it
+
+The demo builds two Brooklyn cafés with eight weeks of history, through the same code the screens
+use. Install [uv](https://docs.astral.sh/uv/) first.
 
 ```bash
-uv sync                                  # .venv with the exact versions in uv.lock (install uv first: https://docs.astral.sh/uv/)
-.venv/Scripts/activate                   # Windows; on macOS/Linux: source .venv/bin/activate
+uv sync
+uv run python scripts/demo.py
+```
+
+The first start each day takes about four minutes. Then open http://localhost:8000/login. Every
+password is `rosewood-demo`.
+
+| Login | Business | Shows |
+|---|---|---|
+| `lena@juniper.example` | Juniper Café, no POS | an Owner; daily sales entered by hand |
+| `maya@rosewood.example` | Rosewood Coffee, on Square | an Owner; two locations, one of them on Square |
+| `sam@rosewood.example` | Rosewood Coffee | an Employee; the floor screen, no money |
+
+Square is simulated: ring up a sale at http://localhost:8001 and watch stock move. Email, Stripe and
+error reports are off. [docs/DEMO.md](docs/DEMO.md) is a full walk-through.
+
+## How it works
+
+```
+deliveries ──┐
+production ──┤
+waste ───────┼──► ledger ──► balances, batches ──► exceptions, reorder, reports
+counts ──────┤       ▲
+adjustments ─┘       │
+              recipe in effect at the time of the sale
+                     ▲
+sales: Square orders · daily entry · CSV import
+```
+
+The engine is the same for every business. Only the source of sales differs:
+
+| Mode | Where sales come from |
+|---|---|
+| **Connected** | Square, order by order |
+| **Standalone** | daily totals entered by hand, or a CSV file |
+
+Each location has one source of sales per business day, so no sale is counted twice. A location can
+switch modes from a chosen date and keeps its history.
+
+## What it does
+
+| Area | What is built |
+|---|---|
+| **Items and units** | Items by count, weight or volume; packages and conversions; categories; CSV import |
+| **Receiving** | Deliveries by hand, by barcode, or from an invoice photo; discrepancies and price changes flagged |
+| **Batches and expiry** | Dated batches used earliest expiry first (or first in, first out); an expiry queue |
+| **Recipes and costing** | Versioned recipes, prepared items, modifiers; cost and margin per size |
+| **Production** | Runs that use ingredients and make a dated batch, costed on the actual yield |
+| **Sales** | Square orders, refunds and voids; daily entry; CSV import; missing days flagged |
+| **Waste and usage** | Items or whole products, with a reason; the log and its cost |
+| **Counts** | Sessions on a phone; each line compared with the balance when it was counted |
+| **Exceptions** | One list of what needs a person, ranked by severity and money at stake |
+| **Reordering** | Suggested quantities with the figures behind them; CSV. It never orders anything |
+| **Reports** | Consumption, waste, variance, margins, cost of sales, valuation; CSV; a weekly email |
+| **Markdowns and health** | Rule-based markdown suggestions and a stock health score, each with its reasons |
+| **Team and security** | Roles and permissions, two-step sign-in, revocable sessions, audit history |
+| **Subscription** | Two plans through Stripe, a trial, read-only after a lapse, full export, deletion |
+
+**Not built:** purchase orders, writing stock back to Square, other POS systems, transfers between
+locations, demand forecasting, a public API, a native mobile app. Some are planned after launch, in
+the [roadmap](docs/roadmap/MASTER_DEVELOPMENT_ROADMAP.md). Vontry is not a point of sale.
+
+## Design rules
+
+- **The ledger is the source of truth.** One service, `app/ledger/posting.py`, writes stock movements
+  and balances, in one transaction, under row locks and an idempotency key. A mistake is reversed,
+  never edited. A nightly job checks each balance against its movements and reports drift; it never
+  corrects it.
+- **Square never sets stock.** Vontry reads Square's catalog and orders. It ignores Square's
+  inventory counts and writes nothing back.
+- **The past does not change by itself.** A sale uses the recipe in effect when it happened, and each
+  movement keeps its cost from that moment.
+- **Unknowns are shown, not guessed.** An unmapped product or a missing cost becomes an exception or
+  a listed gap. The sale is still recorded.
+- **Businesses are isolated.** Every query goes through a layer scoped to the business and the
+  person's locations. Tests fail on a query outside it, and on a new route with an identifier that
+  has no isolation case.
+- **The core works with no POS.** Square code lives in `app/providers/`, behind an adapter. A CI job
+  runs every main workflow with no POS configured.
+
+The reasons are in [docs/adr/](docs/adr/README.md), one record per decision.
+
+## Reading photos
+
+Claude reads two kinds of photo. A reading is a draft: stock changes only when a person saves it.
+
+- **Invoices.** The photos or PDF become a draft delivery. Each line is matched to an item, its pack
+  size is worked out in code (`app/transform/receiving.py`), and a person checks every line before
+  it posts. In a trial on four real invoices (16 pages, 284 delivered lines), quantity, unit price
+  and amount were read correctly on every line. Working out pieces per case was the harder part and
+  led to fixes in that module.
+- **Dates on packaging.** The model transcribes what is printed and `app/transform/dates.py` parses
+  it. A clear date is filled in; an ambiguous one such as `10/11/26` is put to the person as a question.
+
+Without `ANTHROPIC_API_KEY`, deliveries and dates are entered by hand and everything else works.
+Photo metadata is removed before a photo is stored or sent. Invoice photos are deleted seven days
+after the delivery is received, or 30 days after upload if it never is.
+
+## Development
+
+Python 3.11 or later (CI and the Docker image use 3.12), FastAPI, SQLAlchemy, Alembic, and
+server-rendered Jinja templates with a little plain JavaScript. SQLite for development, PostgreSQL 16
+when deployed.
+
+```bash
+uv sync
 cp .env.example .env
-python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"   # ENCRYPTION_KEY
-python -c "import secrets;print(secrets.token_hex(32))"                                     # SECRET_KEY
-python -m app.cli migrate
-python -m app.cli demo
-uvicorn app.main:app --reload
+uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Then open http://localhost:8000 and log in as `demo@stockpulse.local` / `demopassword`.
-
-The demo seeds a café with all three kinds of stock, six weeks of sales, recipes, and a realistic
-mix of healthy and low items — enough to run a sales call without a Square account.
+Put the printed key in `.env` as `ENCRYPTION_KEY`, then:
 
 ```bash
-pytest                                  # full suite, no network
-ruff check . && ruff format --check .  # lint and formatting, as CI runs them
-mypy                                    # type check (settings in pyproject.toml)
-python -m app.cli report --tenant 1     # what the weekly email contains
-python -m app.cli alerts --tenant 1 --send
-python -m app.cli verify-email --email you@example.com  # confirm an address with no SMTP set up
+uv run python -m app.cli migrate
+uv run uvicorn app.main:app --reload
 ```
 
-## The three inventory use cases
-
-Businesses do not hold stock one way, so quantity is stored in base units (`each`, `g`, `ml`) and
-displayed in whatever unit the owner thinks in.
-
-| Dimension | Example | How the quantity stays current (`track_mode`) |
-|---|---|---|
-| **Count** | bagged beans, cartons, cups | `provider` — Square owns the count, we sync it |
-| **Weight** | flour, deli ham, hopper beans | `derived` — last physical count minus recipe usage |
-| **Volume** | milk, syrup, cold brew | `derived` — same, in millilitres |
-
-`manual` is the third mode, for stock nobody sells directly.
-
-Weight and volume only work because of recipes: one latte takes 220 ml of milk and 18 g of beans
-out of stock (`recipe_components`). Every physical count, and every delivery received, re-anchors
-the item so error cannot accumulate. Reorder logic is identical across all three: absolute reorder
-point, plus days-of-cover against the supplier lead time.
-
-## Receiving from a photo
-
-The job that actually hurts is re-typing a delivery note into the POS. Instead:
-
-1. `POST /app/receiving` — photo or PDF is stored as the receiving record (deduplicated by SHA-256).
-2. `app/extract/invoice.py` reads it with Claude vision under a JSON schema, and checks the reply
-   against that schema before anything downstream trusts it. The photo is turned upright and
-   shrunk to 1568px first, because that is what the model reads anyway — the original is kept
-   untouched in storage. No key configured → a stub extractor, and lines can be entered by hand.
-3. `app/transform/receiving.py` (pure) matches each line to a stock item and resolves the quantity:
-   `"4 cases of 6 x 1L"` → 24 000 ml, `"2 sacks"` → 50 kg via the item's pack size, `"3 boxes"` →
-   1500 cups. A weight line against a volume item is **flagged, never guessed**.
-4. You confirm in the review screen. Stock goes up, an `inventory_counts` row is written, and the
-   supplier's wording is saved as an alias — the next invoice from them matches on its own.
-5. Where Square owns the count, what arrived is pushed back as an adjustment via
-   `inventory/changes/batch-create` - see below.
-
-Every change a reviewer makes - the item, the quantity, the cost, the date, the supplier - is
-recorded against the line as an `extraction_corrections` row, with what the reader said and what
-the human made it. `python -m app.cli extraction-quality --tenant N` reads them back: the share of
-lines nobody had to touch, which fields go wrong most, which suppliers are worst, and which product
-names keep needing the same fix. That last one is usually solved by setting a barcode or an alias.
-The receiving page shows the same summary.
-
-## Dates on packaging
-
-A photo of a best-before date is read twice: the model transcribes what is printed, and
-`app/transform/dates.py` parses that transcription. Agreement is what earns the confidence to
-apply a date without asking; anything else goes to a person. `10/11/26` is October 11th in Chicago
-and November 10th in London, so it is read the way the merchant's country writes dates **and
-flagged**, never applied silently. A packing date is always questioned, because it says nothing
-about when stock goes off. Whatever is applied keeps its confidence and its kind on the batch, so
-"why is this lot dated the 24th" is answerable months later.
-
-`tests/corpus/printed_dates.json` is the regression corpus: every date shape the app has met, as
-text, with what it must make of each. To score real photographs, put them in a folder with a
-`cases.json` saying what each one really says, and run:
+Sign up at http://localhost:8000/signup. With no SMTP server set, no email is sent, so confirm
+your address by hand:
 
 ```bash
-python -m app.cli expiry-corpus var/date-photos --prefer mdy --write-failures
+uv run python -m app.cli verify-email --email you@example.com
 ```
 
-It reports how many were read correctly with no question asked, how many were asked about, and how
-many were wrong — a wrong date applied unasked is the only true failure, and `--write-failures`
-adds each one to the corpus so it cannot come back unnoticed.
+In development the web process also runs the scheduled jobs.
 
-## What Square is told
-
-Square owns the count for its own SKUs, so every write has to say which kind of fact it is.
-
-| What happened | What Square is told |
-|---|---|
-| A delivery arrived, by barcode scan or invoice photo | `ADJUSTMENT` of what arrived, `+24` |
-| Someone counted the shelf | `PHYSICAL_COUNT` of what they saw, `37` |
-| Our own total, a previous count plus a delivery | nothing |
-| A weight or volume derived from recipes | nothing; Square does not track it |
-
-A physical count replaces whatever Square holds. Sent for a delivery it would erase any sale rung
-up between the invoice being written and the push, so receiving goes through
-`push_adjustments_to_square` and only an observation goes through `push_counts_to_square`.
-Receipts push under an idempotency key of their own document, so a retry cannot add the delivery
-twice. `tests/test_square_writeback.py` holds the rule to it.
-
-## What each plan actually gets
-
-The pricing page is marketing; `app/entitlements.py` is the product. Every feature question is
-answered there, from the subscription state, so no route decides for itself.
-
-```
-account -> subscription status -> plan -> capabilities -> access
-```
-
-| | Starter | Pro |
-|---|---|---|
-| Locations | 1 | as many as they have |
-| Health history | today's score | 30 days, with what moved |
-| Reorder list as CSV | no | yes |
-| Custom reorder points and par levels | no | yes |
-
-A **30-day trial** runs on Pro, so the features worth paying for are the ones they use. Signing up
-starts it; a nightly job ends it on its date, and `access()` recomputes from the dates anyway, so a
-trial that ran out an hour ago is already closed.
-
-| State | What works |
-|---|---|
-| `trialing`, `active` | everything the plan covers |
-| `past_due` | everything, for a 7-day grace period while Stripe retries the card |
-| `expired`, `canceled`, `paused`, `past_due` after grace | **read-only**: every page and number stays, Square keeps syncing, nothing can be changed |
-
-Read-only is deliberate. Hiding a merchant's own inventory makes them leave rather than pay, and a
-frozen sync would make their numbers wrong rather than merely locked. Writing routes hang off the
-`require_writable` dependency, Pro-only ones call `require(tenant, "...")`, and a refusal renders a
-sentence and a link rather than a 500. `tests/test_entitlements.py` walks one account through
-trial, Starter, Pro, downgrade, failed payment, grace and cancellation.
-
-## Billing
-
-Stripe holds the money; `app/entitlements.py` holds what it buys. Between them sits
-`app/orchestration/stripe_events.py`, the only code that reads a Stripe payload.
-
-- **Prices are chosen here.** A form posts `starter` or `pro`; this process turns that into a price
-  id. A browser cannot name its own price.
-- **The account comes before the checkout.** Picking a plan on the pricing page signs the visitor
-  up first, then sends them to Stripe, so a subscription always has an account to land on and
-  nobody types their details twice. Skipping payment just starts the 30-day trial.
-- **Webhooks decide state**, not the success page: `checkout.session.completed`,
-  `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.payment_failed` and
-  `invoice.payment_succeeded`. Each handler is safe to run twice, because Stripe retries, and an
-  event older than the last one applied is dropped - otherwise a late `updated` would revive a
-  cancelled subscription. A status Stripe invents is treated as lapsed, never as paid.
-- **Customers manage themselves.** Settings shows the plan, the status and the renewal date, with a
-  button into Stripe's Customer Portal to change card, switch plan or cancel. No email to you.
+### Tests and checks
 
 ```bash
-python -m app.cli billing --tenant 1     # what the app thinks this account has paid for
+uv run pytest -q -n auto --dist loadgroup      # the suite, on every core; no network
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run python scripts/check_docs.py            # the documents agree with each other
+uv run python scripts/trace_criteria.py        # each acceptance criterion has its evidence
 ```
 
-Testing it end to end needs the Stripe CLI; the exact steps are in `NEEDS-YOU.md`.
-`tests/test_billing.py` covers the same lifecycle with recorded payloads, including retries and
-events arriving out of order.
+The suite ignores your `.env`. To run it on Postgres, start the database from `compose.yaml` (see
+[Deployment](#deployment)), create an empty `stockpulse_test` database in it, and use at most four
+workers:
 
-## Layout
+```bash
+# 127.0.0.1, not localhost: on Windows, localhost first waits on ::1, where nothing is published
+TEST_DATABASE_URL=postgresql+psycopg://stockpulse:stockpulse@127.0.0.1:5433/stockpulse_test \
+  uv run pytest -q -n 4 --dist loadgroup
+```
+
+The accessibility check (axe, in Chromium) runs separately:
+
+```bash
+uv run playwright install chromium
+uv run pytest -m browser tests/test_browser_accessibility.py
+```
+
+CI runs all of this on every pull request, with a dependency audit and a Docker build. A change to
+documentation alone runs only the documentation checks.
+
+### Layout
 
 ```
 app/
-  units.py                  dimensions and conversions (pure)
-  models.py                 multi-tenant schema; every business row carries tenant_id
-  providers/square/         ingestion + write-back only, no transform logic
-  extract/invoice.py        invoice photo -> structured lines
-  transform/                PURE: inventory math, alerts, reports, receiving, Square normalization
-  load/                     idempotent tenant-scoped writes
-  orchestration/            wiring: sync, receiving, alerts, reporting, scheduler
-  notify/                   SMTP email
-  web/                      marketing, auth, dashboard, receiving, billing
-  cli.py                    operator commands
-migrations/                 Alembic environment and revisions
+  access/          the scoped data layer, permission keys, named cross-business lookups
+  ledger/          posting, history, daily totals, nightly verification
+  transform/       business rules as pure functions: no database, no I/O
+  providers/       the POS adapter contract, Square, and the demo's simulated Square
+  extract/         reading invoice and packaging photos
+  orchestration/   scheduler, sync, Stripe events, alerts, weekly report
+  notify/          email
+  web/             routes, templates, stylesheets
+  *.py             one service per area: receivings, recipes, sales, counts, waste, ...
+  models.py        the schema
+  jobs.py          the background job queue
+  cli.py           operator commands
+migrations/        Alembic revisions
+load/              the load test
+scripts/           demo, documentation checks, Square sandbox tools
+docs/              product, decisions, roadmap, runbooks
 ```
 
-The `transform/` layer takes and returns plain data — no ORM, no I/O — which is why the inventory
-maths is testable without a database or a Square account.
+Some internal names (`stockpulse`, `inventoryos`) come from earlier names of the product and are
+kept on purpose.
 
-## Migrations
+### Migrations
 
-Alembic owns the schema. The app runs `upgrade head` at startup, so a deploy migrates itself. On
-Postgres the upgrade holds an advisory lock, so several processes starting at once migrate once.
+The app upgrades the schema when it starts. On Postgres an advisory lock makes sure only one process
+does it.
 
 ```bash
-python -m app.cli migrate                       # upgrade to head
-alembic revision --autogenerate -m "add x"      # after changing app/models.py
-alembic downgrade -1                            # step back one revision
-alembic current                                 # what this database is on
+uv run alembic revision --autogenerate -m "add x"   # after changing app/models.py
+uv run python -m app.cli migrate
 ```
 
-Two things to know before you write a revision:
+Read an autogenerated revision before committing it. Alembic sees a rename as a drop and an add,
+which loses data. `tests/test_migrations.py` compares the migrated schema with the models and runs
+the downgrades.
 
-- **Always read the autogenerated file before committing it.** Autogenerate detects added and
-  dropped things well, and renames not at all — it sees a rename as a drop plus an add, which
-  destroys data.
-- **`Qty` columns must render as `Qty()`, not as `sa.String` or `sa.Numeric`.** The type stores
-  decimals as text on SQLite and as `NUMERIC(18,4)` on Postgres, so a migration that hard-codes
-  either one is wrong on the other database. `migrations/env.py` has a `render_item` hook that
-  handles this; `tests/test_migrations.py` fails if it stops working.
+### Operator commands
 
-`tests/test_migrations.py` builds a database from the migrations alone and diffs it against
-`Base.metadata`, so a model change with no matching revision fails the suite rather than
-production. It also asserts a single head, and that `downgrade base` leaves nothing behind.
+Run each with `uv run python -m app.cli <command>`; `--help` lists them all.
 
-If you have a database created before Alembic was added, record it as already migrated instead of
-re-running the initial revision against it:
-
-```bash
-python -m app.cli migrate --stamp
-```
-
-Under test (`APP_ENV=test`) the schema is built directly from the models for speed; every other
-environment goes through migrations.
-
-## Square setup
-
-A sandbox seller starts with an empty catalog. `scripts/seed_square_sandbox.py` stocks one with
-four inventory-tracked items and their counts, using the sandbox access token from the Developer
-Dashboard. It matches on SKU, so running it twice creates nothing twice:
-
-```bash
-python scripts/seed_square_sandbox.py --dry-run   # what it would do
-python scripts/seed_square_sandbox.py             # do it
-```
-
-1. Create an application at https://developer.squareup.com/apps.
-2. Redirect URL: `{APP_BASE_URL}/connect/square/callback`.
-3. Copy the app ID and secret into `.env`; keep `SQUARE_ENV=sandbox` until you have a real merchant.
-4. Scopes requested: `MERCHANT_PROFILE_READ`, `ITEMS_READ`, `INVENTORY_READ`, `INVENTORY_WRITE`,
-   `ORDERS_READ`. `INVENTORY_WRITE` is what lets corrected counts flow back.
-5. Webhooks: notification URL `{APP_BASE_URL}/webhooks/square`, subscribed to
-   `inventory.count.updated`, `catalog.version.updated`, `payment.updated`, `refund.created` and
-   `refund.updated`. Put the signature key in `SQUARE_WEBHOOK_SIGNATURE_KEY`; unset, the endpoint
-   refuses every event, and a bad signature is refused whatever the payload says.
-
-Access tokens are Fernet-encrypted at rest and refreshed automatically a week before expiry.
-
-Webhooks are the fast path; the hourly sync is the correct one. A count that arrives late, out of
-order, or not at all is put right by the next run, which re-reads Square's own counts — so a sale
-cannot quietly go missing here. A catalog event re-reads the catalog, at most once a minute
-however many edits arrive. A variation deleted or archived in Square is marked inactive here and
-never deleted: it leaves the shelf, the alerts and the reorder list, and its counts, receipts and
-sales stay where they are. The dashboard says whether Square is connected, when it last synced,
-and what the last failure was.
-
-## Onboarding a customer by hand
-
-This is the $149 setup package, and it is meant to be done manually for the first customers.
-
-1. `python -m app.cli demo` — run the demo on your own machine for the sales call.
-2. Sign them up, click **Connect Square**. The first sync pulls locations, catalog, counts, orders.
-3. Countable, Square-tracked SKUs appear on their own. Add what Square does not count — the milk,
-   the flour, the beans — with `Add item`, in the units they actually use.
-4. Set recipes for the drinks and food that consume them. This is the work; it is also the moat.
-5. Set reorder points from real sales: `python -m app.cli report --tenant N` shows what moves.
-6. Set the weekly report day/hour on the tenant row, then `python -m app.cli report --tenant N --send`.
-7. Have them photograph one delivery while you watch. That is the moment they get it.
+| Command | What it does |
+|---|---|
+| `scheduler` | run the scheduled and queued jobs (its own process when deployed) |
+| `sync --tenant N` | read Square's catalog and changed orders now |
+| `report --tenant N [--send]` | show the weekly report, or email it |
+| `alerts --tenant N [--send]` | check stock and expiry now, or email the digest |
+| `billing --tenant N` | what a business has paid for and what that allows |
+| `pos-report --tenant N` | what has arrived from the POS |
+| `extraction-quality --tenant N` | how often invoice readings are corrected by hand |
+| `plans [--code C --price ID]` | list the plans, or set a plan's Stripe price |
+| `rotate-encryption` | re-encrypt stored secrets with the newest key |
 
 ## Configuration
 
-Everything is env-driven; see `.env.example`. The ones that matter:
+Settings are environment variables. [.env.example](.env.example) lists the usual ones;
+`app/config.py` has every one with its default.
 
-| Variable | Why |
+| Variable | Why it matters |
 |---|---|
-| `ENCRYPTION_KEY` | Fernet key for POS tokens. Rotating it orphans every stored token. |
-| `SECRET_KEY` | Session cookie signing. |
-| `SESSION_IDLE_MINUTES`, `SESSION_MAX_DAYS` | A session ends after this long without a request (720) and this many days after sign-in (14). |
-| `DATABASE_URL` | SQLite for dev, `postgresql+psycopg://…` for production. |
-| `ANTHROPIC_API_KEY` | Invoice photo reading. Unset → manual entry, everything else works. |
-| `SYNC_INTERVAL_MINUTES` | Background sync cadence (APScheduler). |
-| `EVALUATION_INTERVAL_MINUTES` | How often every business's stock and expiry is checked, POS or not (60). |
-| `JOB_POLL_SECONDS` | How often the scheduler process runs due background jobs (5). |
-| `STORAGE_BACKEND` | Where invoice photos live: `local` (a persistent volume) or `s3`. |
-| `SENTRY_DSN` | Error reports. Unset → errors are only logged. |
-| `ALERT_COOLDOWN_HOURS` | Stops alert digests becoming noise. |
-| `SQUARE_WEBHOOK_SIGNATURE_KEY` | Verifies Square's inventory webhooks. Unset means the endpoint refuses everything. |
-| `EXPIRY_HORIZON_DAYS` | How far ahead stock that will not sell before its best-before is raised. Default 30. |
+| `DATABASE_URL` | SQLite in development, Postgres when deployed (`postgres://` is accepted) |
+| `SECRET_KEY` | signs the session cookie |
+| `ENCRYPTION_KEY` | encrypts POS tokens and two-step sign-in secrets; several keys, newest first, while rotating ([runbook](docs/RUNBOOKS.md#2-rotate-a-secret)) |
+| `APP_BASE_URL` | the public address; links, webhook signatures and secure cookies depend on it |
+| `ANTHROPIC_API_KEY` | photo reading; blank means entry by hand |
+| `SMTP_HOST` and the other `SMTP_` settings | email; blank means none is sent |
+| `STORAGE_BACKEND` | `local`, `database` (Postgres) or `s3`, for photos, imports and exports |
+| `FOUNDER_EMAILS` | who may open the founder console; blank means there is no console |
+| `SENTRY_DSN` | error reports; blank means errors are only logged |
 
-Secure session cookies switch on automatically when `APP_BASE_URL` is https.
+### Square
 
-## Deploying
+1. Create an application in the [Square Developer Dashboard](https://developer.squareup.com/apps).
+2. Set its OAuth redirect URL to `{APP_BASE_URL}/connect/square/callback`.
+3. Subscribe `{APP_BASE_URL}/webhooks/square` to `order.created`, `order.updated`,
+   `order.fulfillment.updated`, `catalog.version.updated` and `oauth.authorization.revoked`.
+4. Set `SQUARE_APP_ID`, `SQUARE_APP_SECRET`, `SQUARE_WEBHOOK_SIGNATURE_KEY` and `SQUARE_ENV`.
 
-One image, two processes, one Postgres database, one place for photos.
+Vontry asks for read access only: `MERCHANT_PROFILE_READ`, `ITEMS_READ` and `ORDERS_READ`. Webhooks
+need a public HTTPS address. Without them, orders still arrive: they are read every five minutes,
+read again hourly, and compared with Square's completed orders for each closed day.
+[SQUARE_SANDBOX_RUN.md](docs/roadmap/SQUARE_SANDBOX_RUN.md) has the full sandbox run.
 
-| Process | Command | How many |
+### Stripe
+
+Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, and send Stripe's checkout, subscription and
+invoice payment events to `{APP_BASE_URL}/billing/webhook`. Prices live in Stripe and never in code;
+link one to a plan with `app.cli plans`. Webhooks decide a subscription's state, not the success page.
+
+A trial lasts 30 days. A failed payment keeps full access for 7 more. After that the business is
+read-only: its data stays visible and exportable, and nothing can be changed.
+
+## Deployment
+
+One Docker image, two processes, one Postgres database.
+
+| Process | Command | Copies |
 |---|---|---|
-| web | the image's default command (uvicorn) | as many as traffic needs |
-| scheduler | `python -m app.cli scheduler` | one runs the jobs; any extra copy stands by |
+| web | the image's default command | as many as traffic needs |
+| scheduler | `python -m app.cli scheduler` | one works; any other stands by |
 
-- **Database.** Managed Postgres. `DATABASE_URL` accepts the `postgres://` URL hosts hand out.
-- **Photos.** `STORAGE_BACKEND=s3` with any S3-compatible bucket, or `local` with `UPLOAD_DIR` on a
-  persistent volume. The database stores only the key, `<tenant>/<sha256>.<ext>`.
-- **Scheduled jobs.** Under `APP_ENV=staging` or `production` no job runs in a web process. The
-  scheduler holds a Postgres advisory lock, so a second copy, or the old container still running
-  during a redeploy, waits instead of syncing twice. The weekly report checks the email log before
-  sending, so a restarted job does not send it again.
-- **Health.** `/healthz` answers while the process is up: use it for liveness. `/readyz` checks the
-  database, that the schema is at the latest migration, and that storage is reachable, and returns
-  503 until all three pass: route traffic on it. Neither says why a check failed.
-- **Errors.** Set `SENTRY_DSN`. Cookies, form bodies, query strings and auth or signature headers
-  are removed before an event leaves the process.
-- **HTTPS.** Terminate TLS at the platform. Uvicorn trusts `X-Forwarded-*`, so redirects stay https
-  and session cookies are `Secure`.
-
-Staging and production refuse to start on SQLite, with a placeholder or short `SECRET_KEY`, without
-`ENCRYPTION_KEY`, or (production only) with a non-https `APP_BASE_URL`.
-
-A production replica on one machine, with Postgres and photos on named volumes:
+To run that setup on one machine:
 
 ```bash
-export SECRET_KEY=$(python -c "import secrets;print(secrets.token_hex(32))")
-export ENCRYPTION_KEY=$(python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())")
+export SECRET_KEY=$(uv run python -c "import secrets; print(secrets.token_hex(32))")
+export ENCRYPTION_KEY=$(uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
 docker compose up --build -d        # http://localhost:8080
 ```
 
-The same suite runs against Postgres when pointed at an empty database:
+Keep both keys: a new `ENCRYPTION_KEY` cannot read secrets stored under the old one.
 
-```bash
-# 127.0.0.1: on Windows a connection to localhost first waits on ::1, where compose publishes nothing
-TEST_DATABASE_URL=postgresql+psycopg://stockpulse:stockpulse@127.0.0.1:5433/stockpulse_test pytest
-```
+- **Health.** `/healthz` says the process is up. `/readyz` returns 503 until the database, schema and
+  storage are ready. It also shows whether the scheduler is running, without failing on it.
+- **Refusals.** Staging and production do not start on SQLite, with a weak `SECRET_KEY`, or without a
+  valid `ENCRYPTION_KEY`. Production also requires an `https` address.
+- **Files.** With separate containers, use `STORAGE_BACKEND=database` or `s3`, or a volume that both
+  processes share.
+- **Logs.** JSON lines with request, business and user ids. No bodies, tokens or email addresses.
 
-## Promotions
+`render.yaml` describes a staging environment on Render. It has not been created.
 
-Markdown suggestions come from stock, not from a model: days left sets an urgency tier, the tier
-sets a discount band, and how much faster the lot must sell picks a point inside that band. Every
-recommendation carries the sentences that produced it, and none is ever applied automatically -
-Vontry tells you what to change the price to; you change it on Square.
+**Load.** At 500 simulated businesses on one laptop, sales processing and webhooks met their targets
+and page times did not, though every page met its target on its own. The run will be repeated on the
+real host to size it ([results](docs/LOAD_TEST.md)).
 
-Two rules keep it honest. Nothing is suggested when the lot is on course to sell in time, so the
-page stays empty on a good week. And no price goes below a 20% margin over cost unless the item's
-floor is relaxed, so a markdown never quietly sells at a loss.
+## Documentation
 
-## Inventory health
-
-One score out of 100, and never without its reasons. Five dimensions, each scored by a rule
-written next to it on the page:
-
-| Dimension | Weight | Scores zero when |
-|---|---|---|
-| Stock availability | 30% | all stock, weighted by sales, is at or below its reorder point |
-| Expiration risk | 25% | 10% of stock value may expire unsold or is past its date |
-| Overstock | 20% | all stock value holds over 60 days of sales, or is not selling |
-| Reorder health | 15% | everything above its reorder point will run out before a delivery |
-| Data completeness | 10% | no stock has a cost, a reorder point, dates, or a recent count |
-
-Expiry gets a steeper zero point than the others on purpose: scored linearly, 4% of the shelf
-going in the bin would read as 96, excellent. Availability and reorder health are weighted by the
-value of what sells, so an empty Coke fridge costs more points than an obscure flavour.
-
-A dimension with nothing to measure is left out and the rest are reweighted. A store that has
-dated nothing does not get a perfect expiry score for it; the data completeness dimension is
-what records the gap.
-
-Each night at 02:15 UTC the score is kept per tenant, with every dimension's figures, so the next
-day can say why it moved and compare it with the business's own 30-day average - never with other
-stores. `python -m app.cli health --tenant N` prints it; add `--snapshot` to keep the night by hand.
-
-The dashboard leads with the score and today's actions. `/app/reorder` groups what to order by
-supplier, and downloads as CSV.
-
-## Snack boxes
-
-The operator's snack-box shop used to live here as a private module. It moved to its own
-private repository in T0.05 (decision C-37) and its tables were dropped (DM-1).
-
-## Deliberately not built
-
-No warehouse, no forecasting model, no multi-provider abstraction, no mobile app, no
-role-based permissions, no in-app purchase orders.
-
-Toast and Clover are one module each in `app/providers/`, behind the same normalization contract —
-but they are not built, and should not be until Square customers are paying.
+| Read | For |
+|---|---|
+| [docs/product/](docs/product/README.md) | what the product is: vision, specification, decisions |
+| [docs/adr/](docs/adr/README.md) | how it is built, and why |
+| [docs/roadmap/](docs/roadmap/README.md) | the plan, task status and gate reviews |
+| [docs/RUNBOOKS.md](docs/RUNBOOKS.md) | restores, key rotation, failed jobs, ledger drift, deletion requests |
+| [docs/EXECUTION-LOG.md](docs/EXECUTION-LOG.md) | what was done, when, and how it was verified |
+| [CLAUDE.md](CLAUDE.md) | the rules every change follows; much of this code is written with Claude Code |
