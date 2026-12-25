@@ -5,6 +5,57 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-25 — RD-1 round 1 reviewed and its questions answered (C-120..C-122; docs only)
+
+**Implemented**
+- Documentation only; no code, template, stylesheet or test changes.
+- **Feasibility review** (handoff §7.4) of Claude Design's RD-1 round 1: the foundation's 14 boards.
+  It can be built with ten named changes. Eight correct the drawings, their links or their words; one corrects the
+  handoff they were drawn from (the actions that write stay visible in a read-only business); one
+  leaves "and still syncing" out for a business with no POS connected.
+- **The owner's answers**, 2026-12-25 ("Approve all"):
+  - P-18, P-19 approved and P-24 declined → C-120;
+  - P-20, P-21 approved → C-121, with words for each banner;
+  - P-22, P-23 approved → C-122.
+- **C-119 (1) corrected by C-120 (5):** the header needs its own layout up to 1079 px, not about 870.
+  The earlier widths (756 and 868 px, in the entry below) were measured with fallback fonts. With
+  Vontry's typefaces: 786 px, 903 px with several businesses, 1022 px with a 43-character name.
+- Sheets 1.1, 1.3 and 1.5 carry the changes; sheet 1.6 is new (a page the role does not include).
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- For the review, in Chromium with Vontry's typefaces, on the drawn boards:
+  - no header wider than its screen from 320 to 1280 px, with names of 43 and 200 characters;
+  - axe (WCAG 2.1 A and AA) finds nothing on the 14 boards;
+  - More opens, scrolls and closes, and focus returns to its button;
+  - the links each role sees match `nav.html` and its permission keys; five of the 57 addresses drawn
+    have no route, all in sample content.
+- Not checked: Safari, a screen reader, real pages in the new design; the round's `NOTES.md`,
+  `rd-1.css` and `screens/`, which are not on the canvas.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF,
+  DESIGN_SCREEN_SPECS), this log. In `var/` (not in Git): the round's `REVIEW.md` and the corrections
+  for Claude Design.
+
+**Open issues**
+- The review also found that a business with a live subscription could start a second one from
+  `/pricing`. It was fixed apart from RD-1, the same day (next entry).
+- How a paused subscription starts again is written nowhere in the code or the docs, so its banner
+  promises nothing.
+- No contract notice is owed (C-84): no price, Terms, Privacy, `SUBPROCESSORS` or plan feature changes.
+  C-104's 30-day email still stands for T4B.04.
+
+**Decisions for the owner**
+- None open. The corrected boards need the owner's approval before RD-1 is built (stop point 4).
+
+**Next task**
+- Claude Design corrects the RD-1 boards; the owner approves them; then RD-1 is built as one pull
+  request.
+
+---
+
 ## 2026-12-25 — A business with a live subscription cannot start a second one (SAAS-B-08)
 
 **Found** in the review of RD-1's screens: `POST /billing/checkout` never asked whether the business

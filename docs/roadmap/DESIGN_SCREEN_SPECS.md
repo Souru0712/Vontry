@@ -88,9 +88,26 @@ Designed once in step 1 and present on every sheet that follows:
 - **Scan (C-110):** the last page of Stock on desktop (Inventory, Counts, Expiring, Items, Scan),
   under Stock in More on the phone, and a secondary "Scan" action in the page header of the
   receiving area (all three tabs), of Counts and of a count in progress. It is not a tab. The audit asks that the by-hand receiving card link it (RCV-11).
-- **Approved change (C-117, C-119 (1)):** the header shows the counted o. From 720 px to about
-  870 px it needs a layout of its own: as drawn in RD-6b it is 756 px wide, and 868 px with several
-  businesses.
+- **Approved change (C-117, C-119 (1)):** the header shows the counted o. From 720 px it
+  needs a layout of its own, up to 1079 px: with Vontry's typefaces the header drawn in RD-6b needs
+  786 px, 903 px with several businesses and 1022 px with a 43-character name (measured in Chromium,
+  2026-12-24; C-119's "about 870 px" was measured with fallback fonts).
+- **Approved change (C-120):** until step 4, "Receive" on the phone opens `/app/receiving`, and
+  Deliveries is in More. On a touch screen the mark and every control in the header and More are at
+  least 44 px high. A page with no link of its own marks the link it belongs to:
+
+  | Page | Marked |
+  |---|---|
+  | An item, its history, recipes using it, adjusting it, categories, adding or importing items | Stock · Items |
+  | A count, the opening count | Stock · Counts |
+  | A batch | Stock · Expiring |
+  | An invoice review; a delivery; a supplier | Receiving · Receiving; Deliveries; Suppliers |
+  | The waste log | Use · Waste |
+  | A product, a recipe | Menu · Products |
+  | Valuation, health, the weekly report | Review · Reports |
+  | Team, locations, connection, mappings, plan, history, exports, alerts, two-step, deletion | Settings |
+  | A refused save (§1.5) | Nothing |
+
 - **States:** current page (`aria-current`); one business or several; a group or bar item the
   person cannot open is absent, never disabled.
 - **Audit:** **FLR-01**, FLR-02, ONB-12, **INV-01** (navigation half), **RCV-01** (navigation
@@ -118,6 +135,21 @@ Designed once in step 1 and present on every sheet that follows:
   two-step reminder. None has a close button or times out; each leaves when its cause is fixed.
 - **Approved change (C-119 (6)):** the support banner is seen by Vontry's support, not the business,
   and keeps its "Leave" button.
+- **Approved change (C-121):** only an Owner gets the action on the deletion and subscription banners.
+  Everyone else gets no button and these words (the dates and days are examples):
+
+  | Banner | Owner's action | Words for everyone else |
+  |---|---|---|
+  | Deletion scheduled | "Keep it" | "This business will be deleted on 24 Jan 2027. Ask an Owner if it should be kept." |
+  | Trial ending | "See the plans", `/pricing` | "5 days left of your trial." |
+  | Payment failed, in grace | "Update your card", `/app/subscription` | "The last payment did not go through. An Owner needs to update the card within 6 days to keep receiving and counting stock." |
+  | Read-only: trial ended | "Subscribe", `/pricing` | "Your trial has ended. Your inventory is still here and still syncing; an Owner can subscribe to change it again." |
+  | Read-only: payment failed | "Update your card", `/app/subscription` | "We could not take payment. An Owner needs to update the card to start receiving and counting again." |
+  | Read-only: paused | "See your plan", `/app/subscription` | "Your subscription is paused. Your inventory is still here and still syncing. Ask an Owner about it." |
+  | Read-only: subscription ended | "Subscribe", `/pricing` | "Your subscription has ended. Your inventory is still here and still syncing; an Owner can subscribe to change it again." |
+
+  An Owner reads today's words. With no POS connected, "and still syncing" is left out for everyone.
+- **Not folded (C-120 (3)):** every banner stays open, on a phone too.
 - **States:** one banner; several stacked; a banner with its action (send again, Subscribe,
   Turn it on).
 - **Audit:** ONB-10 (the verification banner's wording for a Standalone owner), SET-13 (visual
@@ -133,8 +165,19 @@ Designed once in step 1 and present on every sheet that follows:
 - **Route · template:** any write refused by the plan or by a read-only business · 
   `app/not_entitled.html` (status 402).
 - **Shows:** "Not on your plan", what was refused, links to `/pricing` and `/app`.
+- **Approved change (C-122):** the title is "Your change was not saved". "See the plans" shows only to
+  an Owner; everyone else reads "Ask an Owner to subscribe."
 - **Audit:** SET-09 (the refused verb printed raw).
-- **Keep:** both links; nothing on the page writes.
+- **Keep:** the link to `/app` for everyone and to `/pricing` for an Owner; nothing on the page writes.
+
+### 1.6 A page the role does not include
+- **Route · template:** any page refused by `require_permission` (status 403) · none today: the
+  answer is JSON.
+- **Approved change (C-122):** in the application's frame, "You can't open this page", "Your role at the business (by its name)
+  doesn't include it. If you need it, ask an Owner or Administrator.", and a link back.
+- **Keep:** the status code and every permission check; a script still gets JSON. A refusal for another
+  reason keeps its own words ("Confirm your email address first…", `require_verified`): it is not
+  about the person's role.
 
 ---
 
