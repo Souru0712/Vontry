@@ -313,6 +313,34 @@ def test_versions_are_append_only_written_in_one_place_and_recorded(kitchen, db)
     assert found == []
 
 
+def test_the_history_says_when_a_version_starts_in_words_or_the_businesss_own_time(
+    db, kitchen, location
+):
+    """C-57: never UTC, and never the date a recipe "from the start" is stored with."""
+    org, item, golden = kitchen
+    location.timezone = "America/New_York"
+    db.commit()
+    small, large = (Owner("variation", size.id) for size in golden.variations)
+    year = datetime.now(UTC).year + 1
+    winter, summer = (datetime(year, month, 15, 12, 45, tzinfo=UTC) for month in (1, 7))
+    save_recipe(db, org, small, [line(item["milk"], "200")], from_the_start=True)
+    save_recipe(db, org, large, [line(item["milk"], "300")])
+    save_recipe(db, org, large, [line(item["milk"], "310")], effective_from=winter)
+    save_recipe(db, org, large, [line(item["milk"], "320")], effective_from=summer)
+    db.commit()
+    said = db.scalars(
+        select(AuditEvent.summary)
+        .where(AuditEvent.action == "recipe.saved")
+        .order_by(AuditEvent.id)
+    ).all()
+    assert said == [
+        "Saved version 1 of the recipe for Golden State 12 oz, in effect from the start",
+        "Saved version 1 of the recipe for Golden State 16 oz",
+        f"Saved version 2 of the recipe for Golden State 16 oz, effective 15 Jan {year} 07:45 EST",
+        f"Saved version 3 of the recipe for Golden State 16 oz, effective 15 Jul {year} 08:45 EDT",
+    ]
+
+
 # --- the demo: recipes from the start, history consumed on the ledger (T2.15) ------------------
 
 
