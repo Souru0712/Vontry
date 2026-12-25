@@ -79,8 +79,8 @@
         <div class="small">{{ v.title }}</div>
         {% if costs and v.money_impact_cents %}<div class="small muted">{{ v.money_impact_cents|money(currency) }} at stake</div>{% endif %}
       </div>
-      {% set action = fix_links.get(v.type) or v.link or "/app/exceptions" %}
-      <a class="btn small{% if v.severity == 'info' %} secondary{% endif %}" href="{{ action }}">{{ v.fix }}</a>
+      {% set action = fix_links.get(v.id) %}
+      {% if action %}<a class="btn small{% if v.severity == 'info' %} secondary{% endif %}" href="{{ action }}">{{ v.fix }}</a>{% else %}<span class="small muted">{{ v.fix }}</span>{% endif %}
     </li>
     {% endfor %}
   </ul>

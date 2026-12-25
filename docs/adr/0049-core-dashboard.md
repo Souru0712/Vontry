@@ -27,6 +27,11 @@
      - a count line goes to its count.
      - A subject with no screen yet, such as a POS product, links to the exceptions screen
        until T3.04 adds one.
+     - *Amended 2026-12-25:* a delivery goes to its page, a changed price to its supplier, a POS
+       product or modifier to `/app/mappings`, a day without sales to that day's entry. The
+       exceptions screen uses the same links. A page the person's role cannot open is not
+       linked, and a kind with no page (`sales_source_overlap`, `job_failed`) no longer links to
+       the exceptions screen: both say what to do as plain text.
    - **Next action:** each one states its recommended action as a button (CMD-FR-12).
      Severities look different from one another.
    - **Location filter:** a location's view keeps business-wide exceptions.

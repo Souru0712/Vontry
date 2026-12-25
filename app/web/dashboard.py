@@ -74,7 +74,7 @@ from app.transform.waste import WasteRuleError
 from app.units import UnitError, format_amount, format_change, to_base
 from app.waste import NotFound as WasteNotFound
 from app.waste import dispose_batch
-from app.web.exceptions import FIX_LINKS
+from app.web.exceptions import fix_links
 from app.web.flash import flash, pop_flash
 from app.web.stock import KIND_LABELS
 from app.web.templating import templates
@@ -233,7 +233,7 @@ def dashboard(
             "statuses": sales_status(db, org, now, location),
             "attention": attention[:ATTENTION_SHOWN],
             "attention_total": len(attention),
-            "fix_links": FIX_LINKS,
+            "fix_links": fix_links(org, attention[:ATTENTION_SHOWN]),
             "period": chosen,
             "range_error": range_error,
             "completeness": sales_without_recipe(db, org, chosen, now, location),
