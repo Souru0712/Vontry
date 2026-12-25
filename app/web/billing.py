@@ -19,7 +19,7 @@ from app.access import OrgContext
 from app.billing import fit_reason, invoices_read_today, quantity_for, use_of
 from app.config import get_settings
 from app.db import get_db
-from app.entitlements import entitlements, state
+from app.entitlements import entitlements, has_live_subscription, state
 from app.models import SubscriptionStatus, Tenant, User
 from app.orchestration.stripe_events import handle_event
 from app.plans import plan_of, sellable
@@ -107,7 +107,13 @@ def checkout(
     org: OrgContext = Depends(require_permission("subscription.manage")),
 ):
     """Start a Stripe checkout for this account. Signing up comes first, so there is an account
-    to attach the subscription to and nobody types their details twice."""
+    to attach the subscription to and nobody types their details twice.
+
+    A business has one subscription: while it is live, its card and plan change in Stripe's
+    portal, from the plan page. A second one would charge the business twice."""
+    if has_live_subscription(tenant):
+        log.info("tenant %s already has a live subscription: no checkout", tenant.id)
+        return RedirectResponse("/app/subscription", status_code=303)
     settings = get_settings()
     chosen = sellable(db, plan)
     if chosen is None:

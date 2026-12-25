@@ -17,10 +17,11 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
+from app.entitlements import has_live_subscription
 from app.exports import KEEP as EXPORT_KEPT
-from app.models import BillingPlan, User
+from app.models import BillingPlan, Tenant, User
 from app.plans import public_plans
-from app.security import current_user, require_org
+from app.security import current_user, require_org, require_tenant
 from app.support import LONGEST, SHORTEST
 from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
 from app.transform.retention import POS_COPIES_KEPT
@@ -96,22 +97,25 @@ def landing(request: Request, db: Session = Depends(get_db)):
     )
 
 
-def may_subscribe(request: Request, db: Session, user: User | None) -> bool:
-    """Whether the visitor is a signed-in member who may choose the plan. They pay from here: the
-    app's subscription and settings pages send them to this page (found in the T4.04 run)."""
+def business_to_subscribe(request: Request, db: Session, user: User | None) -> Tenant | None:
+    """The business whose plan the visitor may choose, when they are a signed-in member who may.
+    They pay from here: the app's subscription and settings pages send them to this page (found
+    in the T4.04 run)."""
     if user is None:
-        return False
+        return None
     try:
         org = require_org(request, user, db)
+        return require_tenant(org, db) if org.can("subscription.manage") else None
     except HTTPException:
-        return False  # signed in, but no business to subscribe
-    return org.can("subscription.manage")
+        return None  # signed in, but no business to subscribe
 
 
 @router.get("/pricing", response_class=HTMLResponse)
 def pricing(
     request: Request, db: Session = Depends(get_db), user: User | None = Depends(current_user)
 ):
+    business = business_to_subscribe(request, db, user)
+    subscribed = business is not None and has_live_subscription(business)
     return templates.TemplateResponse(
         request,
         "marketing/pricing.html",
@@ -119,7 +123,9 @@ def pricing(
             "plans": [card(plan) for plan in public_plans(db)],
             "core": CORE,
             "title": "Pricing",
-            "can_choose": may_subscribe(request, db, user),
+            "can_choose": business is not None and not subscribed,
+            # One subscription a business: its plan and card change from the plan page.
+            "subscribed": subscribed,
         },
     )
 

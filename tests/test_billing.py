@@ -12,6 +12,7 @@ from app.entitlements import Access, access, allows, location_allowance
 from app.main import app
 from app.models import SubscriptionStatus, Tenant
 from app.orchestration.stripe_events import handle_event
+from app.orchestration.subscriptions import expire_due_trials
 from app.plans import plan_by_code, plan_for_price, plan_of
 
 STANDALONE_PRICE, COMPLETE_PRICE = "price_standalone", "price_complete"
@@ -716,6 +717,110 @@ def test_a_business_on_its_trial_chooses_its_plan_on_the_pricing_page(client_for
         page = visitor.get("/pricing").text
     assert "/signup?plan=standalone" in page
     assert 'action="/billing/checkout"' not in page
+
+
+# --- one subscription a business ------------------------------------------------------------------
+
+
+def _stripe_says(status: str, minutes: int = 0, kind: str = "updated", **fields) -> None:
+    """Apply one subscription event to the signed-up business, named as checkout names it."""
+    with SessionLocal() as db:
+        named = {"tenant_id": str(db.query(Tenant).one().id)}
+        payload = subscription(COMPLETE_PRICE, status, metadata=named, **fields)
+        created = NOW + timedelta(minutes=minutes)
+        handle_event(db, event(f"customer.subscription.{kind}", payload, created))
+        db.commit()
+
+
+def _choose(client: TestClient):
+    return client.post("/billing/checkout", data={"plan": "complete"}, follow_redirects=False)
+
+
+def _sent_to_the_plan_page(client: TestClient, stripe: FakeStripe) -> None:
+    """No second subscription, no way to ask for one, and the portal within reach."""
+    response = _choose(client)
+    assert (response.status_code, response.headers["location"]) == (303, "/app/subscription")
+    assert stripe.created == {}, "nothing was asked of Stripe"
+    pricing = client.get("/pricing").text
+    assert 'href="/app/subscription"' in pricing
+    assert 'action="/billing/checkout"' not in pricing and "/signup?plan=" not in pricing
+    assert 'action="/billing/portal"' in client.get("/app/subscription").text
+
+
+def _may_subscribe(client: TestClient, stripe: FakeStripe) -> None:
+    pricing = client.get("/pricing").text
+    assert 'action="/billing/checkout"' in pricing
+    assert 'href="/app/subscription"' not in pricing
+    assert _choose(client).headers["location"].startswith("https://checkout.stripe.test/")
+    assert stripe.created["mode"] == "subscription"
+
+
+@pytest.mark.parametrize(
+    "status", ["trialing", "active", "past_due", "unpaid", "paused", "something_new"]
+)
+def test_a_live_subscription_is_changed_in_the_portal_never_bought_twice(
+    client_for, stripe, status
+):
+    client = client_for(SubscriptionStatus.TRIALING)
+    _stripe_says(status)
+    _sent_to_the_plan_page(client, stripe)
+
+
+def test_a_stripe_trial_the_nightly_job_closed_first_is_still_live(client_for, stripe):
+    """Stripe bills at the trial's end; until its event comes the business reads as expired."""
+    client = client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("trialing", trial_end=stamp(NOW + timedelta(days=30)))
+    with SessionLocal() as db:
+        assert expire_due_trials(db, NOW + timedelta(days=31))
+        db.commit()
+        assert db.query(Tenant).one().subscription_status is SubscriptionStatus.EXPIRED
+    _sent_to_the_plan_page(client, stripe)
+
+
+@pytest.mark.parametrize("status", [SubscriptionStatus.TRIALING, SubscriptionStatus.EXPIRED])
+def test_vontrys_own_trial_running_or_over_can_subscribe(client_for, stripe, status):
+    _may_subscribe(client_for(status), stripe)
+
+
+@pytest.mark.parametrize(
+    "status, kind",
+    [("canceled", "deleted"), ("canceled", "updated"), ("incomplete_expired", "updated")],
+)
+def test_a_subscription_that_is_over_can_be_bought_again(client_for, stripe, status, kind):
+    # AC-SAAS-05 and SAAS-B-08: the old id is kept, and does not stand in the way.
+    client = client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active")
+    _stripe_says(status, minutes=1, kind=kind)
+    with SessionLocal() as db:
+        assert db.query(Tenant).one().stripe_subscription_id == "sub_1"
+    _may_subscribe(client, stripe)
+
+
+@pytest.mark.parametrize("before", [None, "canceled"])
+def test_a_declined_first_payment_does_not_stop_another_try(client_for, stripe, before):
+    """Stripe's `incomplete` is never charged on its own and is void after 23 hours."""
+    client = client_for(SubscriptionStatus.TRIALING)
+    if before:
+        _stripe_says(before)
+    _stripe_says("incomplete", minutes=1, kind="created", id="sub_2")
+    _may_subscribe(client, stripe)
+
+    _stripe_says("active", minutes=2, id="sub_2")
+    stripe.created = {}
+    _sent_to_the_plan_page(client, stripe)
+
+
+def test_a_declined_second_try_does_not_hide_the_live_subscription(client_for, stripe):
+    client = client_for(SubscriptionStatus.TRIALING)
+    items = {"data": [{"id": "si_1", "quantity": 2, "price": {"id": COMPLETE_PRICE}}]}
+    other = {"data": [{"id": "si_2", "quantity": 1, "price": {"id": COMPLETE_PRICE}}]}
+    _stripe_says("active", items=items)
+    _stripe_says("incomplete", minutes=1, kind="created", id="sub_2", items=other)
+    with SessionLocal() as db:
+        tenant = db.query(Tenant).one()
+        assert tenant.stripe_subscription_id == "sub_1"
+        assert (tenant.stripe_subscription_item_id, tenant.billed_quantity) == ("si_1", 2)
+    _sent_to_the_plan_page(client, stripe)
 
 
 def test_stripe_out_of_reach_is_a_clear_answer_not_an_error_page(client_for, stripe):
