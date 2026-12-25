@@ -129,6 +129,21 @@ def access(tenant: Tenant, now: datetime | None = None) -> Access:
     return Access.READ_ONLY
 
 
+def has_live_subscription(tenant: Tenant) -> bool:
+    """Whether Stripe still holds a subscription for this business that can charge it or start
+    again: active, on Stripe's trial, past due, unpaid or paused. Its card and plan change in
+    Stripe's portal; a second checkout would bill the business twice.
+
+    The id alone does not say so: a cancelled subscription keeps its id here. Vontry's own trial
+    never has one, so an expired status beside an id is Stripe's trial closed by the nightly job
+    before Stripe's event came, or a status we do not know: not over until Stripe says so.
+    """
+    return (
+        bool(tenant.stripe_subscription_id)
+        and tenant.subscription_status is not SubscriptionStatus.CANCELED
+    )
+
+
 def allows(tenant: Tenant, capability: str, now: datetime | None = None) -> bool:
     """The one question every route asks.
 

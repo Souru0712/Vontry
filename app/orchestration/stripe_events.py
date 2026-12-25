@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext
 from app.access.system import tenant_by_id, tenant_by_stripe_id
 from app.audit import record_audit
-from app.entitlements import grace_days
+from app.entitlements import grace_days, has_live_subscription
 from app.models import SubscriptionStatus, Tenant
 from app.orchestration.subscriptions import (
     apply_location_limit,
@@ -146,6 +146,7 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
     status = STATUS_MAP.get(subscription.get("status") or "", SubscriptionStatus.EXPIRED)
     plan = _subscription_plan(db, subscription) or plan_of(tenant).code
     period_start, period_end = _period(subscription)
+    had_live = has_live_subscription(tenant)
 
     if status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
         start_subscription(
@@ -180,8 +181,22 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
     if ends is None and subscription.get("cancel_at_period_end"):
         ends = period_end
     tenant.subscription_ends_at = ends if status not in ENDED else None
-    if subscription.get("id"):
-        tenant.stripe_subscription_id = subscription["id"]
+    if subscription.get("status") != "incomplete":
+        _record_ids(tenant, subscription)
+    elif not had_live:
+        # Its first payment has not gone through: Stripe never charges it on its own and voids it
+        # after 23 hours, so there is no subscription yet and checkout may start again.
+        tenant.stripe_subscription_id = None
+    apply_location_limit(db, tenant)
+    db.flush()
+    return status.value
+
+
+def _record_ids(tenant: Tenant, subscription: dict) -> None:
+    """Which Stripe subscription is the business's, whose customer it is and what it bills. The
+    customer comes with it: without one the portal, the way to change a live one, cannot open."""
+    tenant.stripe_subscription_id = subscription.get("id") or tenant.stripe_subscription_id
+    tenant.stripe_customer_id = subscription.get("customer") or tenant.stripe_customer_id
     # The one item a plan is billed through, and how many units Stripe bills (T4.02).
     items = ((subscription.get("items") or {}).get("data")) or []
     if items:
@@ -190,9 +205,6 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
         )
         if items[0].get("quantity") is not None:
             tenant.billed_quantity = int(items[0]["quantity"])
-    apply_location_limit(db, tenant)
-    db.flush()
-    return status.value
 
 
 def _plan_state(tenant: Tenant) -> dict:
