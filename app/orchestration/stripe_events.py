@@ -6,6 +6,10 @@ module is the join between them, and the only place that reads a Stripe payload.
 Every handler is safe to run twice, because Stripe retries, and events arrive out of order often
 enough to matter: an older `updated` landing after a `deleted` would otherwise bring a canceled
 subscription back to life.
+
+A business follows one subscription, `tenant.stripe_subscription_id`. An event about another one
+never changes it while its own is live: Stripe is asked what the other is now, and one that can
+still charge is raised to a person, and followed if the business's own ends (ADR-0113).
 """
 
 from __future__ import annotations
@@ -19,16 +23,20 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext
 from app.access.system import tenant_by_id, tenant_by_stripe_id
 from app.audit import record_audit
+from app.billing import other_subscriptions, plain, stripe_client
 from app.entitlements import grace_days, has_live_subscription
+from app.exceptions import apply_findings
 from app.models import SubscriptionStatus, Tenant
 from app.orchestration.subscriptions import (
     apply_location_limit,
     change_plan,
     end_subscription,
+    lock_business,
     mark_past_due,
     start_subscription,
 )
 from app.plans import plan_by_code, plan_for_price, plan_of
+from app.transform.exceptions import Finding
 
 log = logging.getLogger(__name__)
 
@@ -239,6 +247,99 @@ def _invoice_ignored(tenant: Tenant, invoice: dict) -> str | None:
     return None
 
 
+def _subscription_named(kind: str, payload: dict) -> str | None:
+    """The subscription a checkout or a subscription event is about."""
+    if kind.startswith("customer.subscription."):
+        named = payload.get("id")
+    elif kind == "checkout.session.completed":
+        named = payload.get("subscription")
+        if isinstance(named, dict):
+            named = named.get("id")
+    else:
+        return None
+    return named if isinstance(named, str) else None
+
+
+def is_over(subscription: dict) -> bool:
+    """Whether a Stripe subscription has ended for good; a status we do not know has not."""
+    return STATUS_MAP.get(subscription.get("status") or "") is SubscriptionStatus.CANCELED
+
+
+def _may_charge(subscription: dict) -> bool:
+    """Whether it can still charge someone: not over, nor waiting for a first payment, which
+    Stripe never takes on its own."""
+    return not is_over(subscription) and subscription.get("status") != "incomplete"
+
+
+def _now_at_stripe(subscription_id: str) -> dict | None:
+    """The subscription as Stripe has it now, whatever order its events came in (SAAS-B-04). When
+    Stripe cannot say, the event fails, and Stripe sends it again."""
+    try:
+        return plain(stripe_client().Subscription.retrieve(subscription_id))
+    except Exception as exc:
+        if getattr(exc, "code", None) != "resource_missing":
+            raise
+        return None
+
+
+def _settle_others(db: Session, tenant: Tenant, named: str | None = None) -> bool:
+    """Look again at the business's other subscriptions, `named` among them. Each that can still
+    charge is raised to a person; but once the business has no live one of its own, the first of
+    them becomes it. True when the business changed subscription."""
+    org = OrgContext.system(tenant.id)
+    ids = dict.fromkeys(other_subscriptions(db, org) + ([named] if named else []))
+    found = [_now_at_stripe(other) for other in ids if other != tenant.stripe_subscription_id]
+    others = [subscription for subscription in found if subscription and _may_charge(subscription)]
+    taken = bool(others) and not has_live_subscription(tenant)
+    if taken:
+        ended = tenant.stripe_subscription_id
+        apply_subscription(db, tenant, others.pop(0))
+        record_audit(
+            db,
+            org,
+            "billing.subscription_followed",
+            "The other Stripe subscription became the business's own",
+            subject_type="subscription",
+            subject_id=tenant.id,
+            before={"subscription": ended},
+            after={"subscription": tenant.stripe_subscription_id},
+        )
+    findings = [
+        Finding(
+            type="second_subscription",
+            subject_type="subscription",
+            subject_id=other["id"],
+            title=(
+                f"Stripe has a second subscription for this business, {other['id']} "
+                f"({other.get('status')}), beside {tenant.stripe_subscription_id}. "
+                "The business may be paying twice."
+            ),
+        )
+        for other in others
+    ]
+    apply_findings(db, org, findings, frozenset({"second_subscription"}))
+    for finding in findings:
+        log.warning("tenant %s has a second subscription %s", tenant.id, finding.subject_id)
+    return taken
+
+
+def _record_plan_change(db: Session, tenant: Tenant, was: dict) -> None:
+    """Stripe acted, not a member: the product records it as the system (SEC-14)."""
+    now = _plan_state(tenant)
+    if now == was:
+        return
+    record_audit(
+        db,
+        OrgContext.system(tenant.id),
+        "billing.subscription_changed",
+        f"Plan {was['plan']} ({was['status']}) became {now['plan']} ({now['status']})",
+        subject_type="subscription",
+        subject_id=tenant.id,
+        before=was,
+        after=now,
+    )
+
+
 def handle_event(db: Session, event: dict) -> dict:
     """Apply one Stripe event. Returns what was done, for the log and for the tests."""
     kind = event.get("type") or ""
@@ -251,7 +352,29 @@ def handle_event(db: Session, event: dict) -> dict:
     if tenant is None:
         # Not an error worth retrying: Stripe will keep sending it either way.
         return {"ignored": "unknown account"}
-    if _is_stale(tenant, event):
+    lock_business(db, tenant)
+    was = _plan_state(tenant)
+    stale = _is_stale(tenant, event)
+    named = _subscription_named(kind, payload)
+    if (
+        named
+        and named != tenant.stripe_subscription_id
+        and (stale or has_live_subscription(tenant))
+    ):
+        # Another subscription's event, or one too old to say what a new subscription is now.
+        taken = _settle_others(db, tenant, named)
+        _record_plan_change(db, tenant, was)
+        db.flush()
+        log.info("stripe %s for tenant %s is about subscription %s", kind, tenant.id, named)
+        if not taken:
+            return {"ignored": "another subscription", "tenant_id": tenant.id}
+        return {
+            "tenant_id": tenant.id,
+            "event": kind,
+            "status": tenant.subscription_status.value,
+            "plan": plan_of(tenant).code,
+        }
+    if stale:
         log.info("dropped a stale stripe %s for tenant %s", kind, tenant.id)
         return {"ignored": "stale event", "tenant_id": tenant.id}
     if kind.startswith("invoice."):
@@ -261,7 +384,6 @@ def handle_event(db: Session, event: dict) -> dict:
             return {"ignored": ignored, "tenant_id": tenant.id}
 
     result: dict = {"tenant_id": tenant.id, "event": kind}
-    was = _plan_state(tenant)
     # Whether this event says what the subscription now is; only those make older ones stale.
     states_subscription = True
 
@@ -305,6 +427,8 @@ def handle_event(db: Session, event: dict) -> dict:
         else:
             # created, updated, resumed: the payload says what it now is.
             result["status"] = apply_subscription(db, tenant, payload)
+        if not has_live_subscription(tenant) and _settle_others(db, tenant):
+            result["status"] = tenant.subscription_status.value
         result["plan"] = plan_of(tenant).code
 
     elif kind == "invoice.payment_failed":
@@ -323,19 +447,7 @@ def handle_event(db: Session, event: dict) -> dict:
         tenant.current_period_end = period_end or tenant.current_period_end
         result["status"] = tenant.subscription_status.value
 
-    now = _plan_state(tenant)
-    if now != was:
-        # Stripe acted, not a member: the product records it as the system (SEC-14).
-        record_audit(
-            db,
-            OrgContext.system(tenant.id),
-            "billing.subscription_changed",
-            f"Plan {was['plan']} ({was['status']}) became {now['plan']} ({now['status']})",
-            subject_type="subscription",
-            subject_id=tenant.id,
-            before=was,
-            after=now,
-        )
+    _record_plan_change(db, tenant, was)
     if states_subscription:
         _mark_seen(tenant, event)
     db.flush()

@@ -184,7 +184,7 @@ class FakeStripe:
             @staticmethod
             def create(**kwargs):
                 outer.created = kwargs
-                return type("S", (), {"url": "https://checkout.stripe.test/s"})()
+                return type("S", (), {"id": "cs_1", "url": "https://checkout.stripe.test/s"})()
 
         self.checkout = type("C", (), {"Session": Session})
         self.api_key = None

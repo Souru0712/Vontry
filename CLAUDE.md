@@ -213,6 +213,10 @@ implementation sessions; the detail lives in `docs/`.
   Stripe once subscribed. Plans' prices are set with `app.cli plans`, never typed in.
   A business has one subscription: checkout refuses another while `has_live_subscription()`
   (`app/entitlements.py`) holds. The stored id alone does not say so: a cancelled one keeps it.
+  It has one Checkout page open at a time (`stripe_checkout_session_id`), and follows one
+  subscription (ADR-0113): an event naming another never changes it. Stripe is asked what that one
+  is now; if it can charge it raises `second_subscription`, and is followed if the business's own
+  ends (`_settle_others()` in `app/orchestration/stripe_events.py`).
 - A route that writes depends on `require_writable` (a read-only business is refused,
   AC-SAAS-07), or is listed with its reason in `OPEN_WHEN_READ_ONLY` in
   `tests/test_lifecycle.py` (a test fails otherwise). Trial and grace lengths are the
