@@ -799,7 +799,8 @@ for the owner to confirm with step 2].
 - **Shows:** the plans from the catalogue (price, or "announced at launch" when none is set);
   what every plan includes; questions.
 - **Primary action:** "Choose <plan>" (to sign-up).
-- **States:** a price set; no price; signed in (`can_choose`).
+- **States:** a price set; no price; signed in (`can_choose`); already subscribed
+  (`subscribed`: "Go to your plan", a link to `/app/subscription`, in place of "Choose <plan>").
 - **Audit:** ONB-03, MKT-03, MKT-05, MKT-06.
 
 ### 6.3 Legal and support pages
