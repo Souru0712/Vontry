@@ -5,6 +5,71 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-25 — A business with two Stripe subscriptions is safe, and no longer silent (AC-SAAS-06)
+
+Closes the first three open issues of "A business with a live subscription cannot start a second one"
+(same day, below). Decision: [ADR-0113](adr/0113-one-stripe-subscription-followed.md).
+
+**Implemented**
+- **Another subscription's events no longer change the business.** While the followed one
+  (`tenants.stripe_subscription_id`) is live, a subscription or checkout event naming another is not
+  applied. Vontry asks Stripe what that other one is now (`_settle_others()`,
+  `app/orchestration/stripe_events.py`), so the order of events does not matter:
+
+  | The other subscription, at Stripe | The business's own is live | It is not |
+  |---|---|---|
+  | Can charge (trialing, active, past due, unpaid, paused, unknown) | Raised as `second_subscription` | Followed |
+  | Over, or its first payment not gone through | Nothing | Nothing (see PD-100 for a new one) |
+
+  A new subscription after a cancelled one is taken as before, from its own event; Stripe is asked only
+  when that event is older than the last one applied. When the followed one ends, a live second one is
+  followed instead.
+- **One Checkout page open at a time.** The last page begun is kept in
+  `tenants.stripe_checkout_session_id` and expired at Stripe before another opens. If it was completed
+  already, the Owner goes to `/billing/success`; if it cannot be closed, the answer is 503.
+- **Visible if it still happens.** `second_subscription` is a critical exception on the business
+  (hidden from roles that do not see costs) and one of the founders' alerts; RUNBOOKS §8 says what to
+  do. Deleting a business cancels both.
+- `lock_business()`: a business's checkouts and Stripe events are taken one at a time, without
+  holding up its sales or stock.
+- Additive migration `e7a3c1f5b9d2`: the column and the exception type.
+
+**Verified**
+- 32 new test cases in `tests/test_billing.py`; 27 fail on the code before the change, four hold
+  what already worked, and one, the lock, runs on Postgres only.
+- Full suite on SQLite: 1828 passed, 38 skipped. `ruff check`, `ruff format --check`, `mypy`,
+  `scripts/check_docs.py`: clean.
+- `test_dm2_...` in `tests/test_migrations.py` read today's `Tenant` model on an older schema, which
+  any new column breaks; it now reads the two columns it checks.
+- Stripe's documentation: expiring and listing Checkout pages, the order of events, `incomplete`, and
+  the setting that limits a customer to one subscription.
+- Not checked: a real Stripe account, test mode included; a browser. Not run here: PostgreSQL (CI does).
+
+**Files changed**
+- `app/orchestration/stripe_events.py`, `app/orchestration/subscriptions.py`, `app/web/billing.py`,
+  `app/billing.py`, `app/deletion.py`, `app/models.py`, `app/access/system.py`,
+  `app/transform/exceptions.py`, `app/transform/integrity.py`, `app/web/founder.py`, the migration,
+  four test files, ADR-0113, RUNBOOKS §8, PRODUCT_DECISIONS (PD-100), PRODUCT_SPECIFICATION
+  (REC-FR-12), DOMAIN_MODEL §6, BUSINESS_WORKFLOWS WF-27, `CLAUDE.md`, this log.
+
+**Open issues**
+- Stripe's "limit customers to one subscription" setting should be **off**: it recognises people by
+  email, so an Owner's second business could not subscribe. Whether it is on in Vontry's account is
+  not known; only the owner can look (Settings → Checkout and Payment Links).
+- A second subscription made by hand in Stripe, or through two pages opened before this is deployed,
+  is shown, not prevented.
+- No contract notice is owed (C-84): no price, legal text, `SUBPROCESSORS` or plan feature changes.
+
+**Decisions for the owner**
+- **PD-100 (open):** what a business may do while its first payment has not gone through. Recommended:
+  a declined card changes nothing.
+- The exception type `second_subscription` is new to REC-FR-12; merging this approves it.
+
+**Next task**
+- As before: RD-1's screens.
+
+---
+
 ## 2026-12-25 — RD-1 round 1 reviewed and its questions answered (C-120..C-122; docs only)
 
 **Implemented**
