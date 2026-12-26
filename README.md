@@ -22,7 +22,7 @@ uv sync
 uv run python scripts/demo.py
 ```
 
-The first start each day takes about four minutes. Then open http://localhost:8000/login. Every
+The first start each day takes about six minutes. Then open http://localhost:8000/login. Every
 password is `rosewood-demo`.
 
 | Login | Business | Shows |
