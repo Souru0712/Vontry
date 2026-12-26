@@ -43,6 +43,10 @@ Stripe does not promise the order of events, and says not to order them by `crea
 6. **A business's checkouts and Stripe events are taken one at a time** (`lock_business()`): a lock on
    its row that does not hold up sales or stock (`FOR NO KEY UPDATE`).
 7. **Deleting a business cancels every subscription known**, not only the followed one.
+8. **A subscription that has not begun changes nothing** (C-123). An event that says `incomplete`, one
+   that says a subscription never followed is over, and an invoice of a subscription not followed are
+   all ignored. A Checkout page completed while its payment is still on its way (`payment_status:
+   unpaid`, a bank debit) records the customer only: the subscription's own events say when it begins.
 
 ## Alternatives considered
 
@@ -73,7 +77,9 @@ Stripe does not promise the order of events, and says not to order them by `crea
 - A webhook now calls Stripe when an event names another subscription, and only then. Checkout makes
   two more calls when an earlier page is known.
 - Expiring a page whose card was declined also ends its `incomplete` subscription at Stripe, sooner
-  than the 23 hours it had. What such a subscription allows meanwhile is unchanged, and is PD-100.
+  than the 23 hours it had. It gave no access, so nothing changes on the business.
+- An event about a subscription first heard of once it is over makes older ones stale, so that a late
+  `active` is checked with Stripe before it opens anything.
 - Still possible, and then shown rather than silent: a subscription made by hand in Stripe's
   dashboard, and two pages opened before this was deployed.
 - A person who clicks twice may land on the page the second click closed; Stripe says it expired, and

@@ -5,6 +5,47 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-26 — A first payment that has not gone through changes nothing (C-123)
+
+PD-100 decided by the owner on 2026-12-25, option (B): access follows a payment, not an attempt. Same
+branch as the entry below; [ADR-0113](adr/0113-one-stripe-subscription-followed.md), decision 8.
+
+**Implemented** (`app/orchestration/stripe_events.py`)
+
+| Stripe says | Before | Now |
+|---|---|---|
+| A subscription is `incomplete` | Past due, with full access | Nothing changes |
+| Its first invoice was declined | Past due, with full access | Nothing changes |
+| A subscription never followed is over | Cancelled, a running trial included | Nothing changes |
+| Checkout completed, payment still on its way (`unpaid`, a bank debit) | Active | Waits for the subscription's own event |
+
+- `incomplete` arriving after `active`, in the same second, no longer puts a paying business past due.
+- A subscription that has begun is untouched: a renewal that fails still gets its 7 days of grace.
+
+**Verified**
+- 13 new test cases (`tests/test_billing.py`, `tests/test_lifecycle.py`); 11 fail on the code
+  before the change, the others hold what already worked. One earlier test was replaced by two of them.
+- Full suite on SQLite: 1839 passed, 38 skipped. `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py`: clean.
+- Stripe's documentation: `incomplete`, `incomplete_expired`, `payment_status`, and the events sent
+  for a first invoice.
+- Not checked: a real Stripe account, test mode included; a browser.
+
+**Files changed**
+- `app/orchestration/stripe_events.py`, two test files, PRODUCT_DECISIONS (C-123, PD-100),
+  SAAS_REQUIREMENTS (SAAS-B-03, SAAS-B-06), ADR-0113, `CLAUDE.md`, this log.
+
+**Open issues**
+- No contract notice is owed (C-84): the Terms do not change. §7.3 speaks of a payment that fails
+  "while the card is retried", and Stripe does not retry a first payment.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- As before: RD-1's screens.
+
+---
+
 ## 2026-12-25 — A business with two Stripe subscriptions is safe, and no longer silent (AC-SAAS-06)
 
 Closes the first three open issues of "A business with a live subscription cannot start a second one"
@@ -19,7 +60,7 @@ Closes the first three open issues of "A business with a live subscription canno
   | The other subscription, at Stripe | The business's own is live | It is not |
   |---|---|---|
   | Can charge (trialing, active, past due, unpaid, paused, unknown) | Raised as `second_subscription` | Followed |
-  | Over, or its first payment not gone through | Nothing | Nothing (see PD-100 for a new one) |
+  | Over, or its first payment not gone through | Nothing | Nothing (C-123, above) |
 
   A new subscription after a cancelled one is taken as before, from its own event; Stripe is asked only
   when that event is older than the last one applied. When the followed one ends, a live second one is
@@ -61,8 +102,8 @@ Closes the first three open issues of "A business with a live subscription canno
 - No contract notice is owed (C-84): no price, legal text, `SUBPROCESSORS` or plan feature changes.
 
 **Decisions for the owner**
-- **PD-100 (open):** what a business may do while its first payment has not gone through. Recommended:
-  a declined card changes nothing.
+- **PD-100:** what a business may do while its first payment has not gone through. Decided the same
+  day → C-123, built in the entry above.
 - The exception type `second_subscription` is new to REC-FR-12; merging this approves it.
 
 **Next task**
