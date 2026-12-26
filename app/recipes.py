@@ -29,6 +29,7 @@ from app.models import (
     RecipeLine,
     RecipeVersion,
 )
+from app.transform.business_days import local_time
 from app.transform.items import ItemRuleError
 from app.transform.recipes import (
     RECIPE_ITEM_TYPES,
@@ -45,6 +46,7 @@ from app.transform.recipes import (
     size_ratio,
     version_at,
 )
+from app.zones import business_zone
 
 log = logging.getLogger(__name__)
 FROM_THE_START = datetime(2000, 1, 1, tzinfo=UTC)  # what migrated recipes start from
@@ -319,8 +321,7 @@ def save_recipe(
         db,
         org,
         "recipe.saved",
-        f"Saved version {number} of the recipe for {name}"
-        + ("" if starts == now else f", effective {starts:%d %b %Y %H:%M} UTC"),
+        f"Saved version {number} of the recipe for {name}{_starting(db, org, starts, now)}",
         subject_type="recipe",
         subject_id=recipe.id,
         after={
@@ -334,6 +335,16 @@ def save_recipe(
     )
     log.info("recipe %s version %s saved with %d lines", recipe.id, number, len(checked))
     return version
+
+
+def _starting(db: Session, org: OrgContext, starts: datetime, now: datetime) -> str:
+    """When a version starts, as the history says it: nothing for now, and otherwise in the
+    business's zone, never UTC (C-57)."""
+    if starts == now:
+        return ""
+    if starts <= FROM_THE_START:
+        return ", in effect from the start"
+    return f", effective {local_time(starts, business_zone(db, org), '%d %b %Y %H:%M %Z')}"
 
 
 def _yield(

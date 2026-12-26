@@ -5,6 +5,62 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-25 — Every exception leads to its record, and the history names no UTC time
+
+**Implemented** (two dead ends found while revising the customer demo)
+- **Exceptions that led nowhere.** On the dashboard, "Review the delivery", "Map the product" and
+  "Review the invoice line" opened the Exceptions list, where those kinds had no link.
+  - `ExceptionView.link` now covers a delivery (`/app/deliveries/<id>`), a POS product or modifier
+    (`/app/mappings`), a changed price (its supplier's page) and a day without sales (that day's
+    entry form).
+  - Both screens take their button from one function, `fix_links()` in `app/web/exceptions.py`: the
+    kind's own page, else the record. So Exceptions also links `missing_cost`,
+    `count_variance_high` and the other kinds only the dashboard linked.
+  - A link shows only to a role that can open its page; anyone else reads the same words as plain
+    text. Before, a Manager was sent to the Square connection and a read-only member to Receiving,
+    which refuse them. A read-only member's "Receive it, or count it" now opens the item.
+  - The dashboard no longer falls back to the Exceptions list. `sales_source_overlap` and
+    `job_failed`, which have no page of their own, are plain text there, as on Exceptions.
+- **A UTC time in the business history (C-57).** A recipe in effect from the start was recorded as
+  "effective 01 Jan 2000 00:00 UTC". A new event says "in effect from the start", and any other
+  start is in the business's zone ("effective 15 Jan 2027 07:45 EST"). Events already recorded keep
+  their words: the history is append-only.
+
+**Verified**
+- `tests/test_exception_links.py` (10 tests): each kind's link on both screens; every link either
+  screen shows to each of the five roles answers 200 for that role; what a Manager, an Employee and
+  a read-only member read without a link. `tests/test_recipes.py`: the new wording, in winter and
+  summer time.
+- Full suite on SQLite: 1793 passed, 37 skipped.
+- In Chromium, at 1280 and 375 px: the three buttons clicked from both screens as an Owner, each
+  landing on its record; no sideways scroll for an Owner, an Employee or a read-only member.
+- `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py`: clean.
+- Not run: PostgreSQL (CI runs it).
+
+**Files changed**
+- `app/exceptions.py`, `app/recipes.py`, `app/web/exceptions.py`, `app/web/dashboard.py`,
+  `app/web/templates/app/dashboard.html`, `app/web/templates/app/exceptions.html`.
+- Tests: `tests/test_exception_links.py` (new), `tests/test_recipes.py`.
+- `docs/adr/0049-core-dashboard.md` (amended), this log.
+
+**Open issues**
+- What is left of the audit's D-2 (`docs/audit/WORKFLOW_UX_AUDIT.md`): "Count the item" links to the
+  dashboard itself, and "Sync again" to the sync history, which has no sync button.
+- `app/support.py` still writes "until HH:MM UTC" into the history when support enters a business
+  (C-57).
+- axe in Chromium, on a dashboard with an info exception: the row's dimming (`opacity: .85` on
+  `.attention-item.quiet`) puts its pill and its "at stake" line under AA contrast. For a read-only
+  member on a phone, the stock table scrolls sideways but cannot be reached by keyboard. CI's axe run
+  has no such exception and no such member. Neither comes from this change.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- As before: RD-1's screens, by Claude Design.
+
+---
+
 ## 2026-12-25 — RD-1 round 1 reviewed and its questions answered (C-120..C-122; docs only)
 
 **Implemented**
