@@ -40,7 +40,7 @@ when someone dismisses it with a reason. Nothing here changes a quantity.</p>
       <td class="small u-nowrap">{{ (row.resolved_at if closed else row.last_seen_at)|local("%b %d, %H:%M %Z") }}</td>
       <td class="small u-min-col-lg">
         {% if not closed %}
-          {% set link = fix_links.get(row.type) %}
+          {% set link = fix_links.get(row.id) %}
           {% if link %}<a class="btn small" href="{{ link }}">{{ row.fix }}</a>{% else %}<span class="muted">{{ row.fix }}</span>{% endif %}
           {% if resolve %}
             {% if row.status == "open" %}
