@@ -241,8 +241,7 @@ shows what Complete adds.
   on every latte, before deciding whether to change a price or a supplier.
 
 ### 7. A delivery came short
-- **Do:** **Exceptions** → *Avocados: short 6 each* gives the delivery's number; open that number
-  under **Deliveries**.
+- **Do:** **Exceptions** → *Avocados: short 6 each* → *Review the delivery*.
 - **What it does:** Greenmarket billed for six more avocados than arrived. Only what arrived went
   into stock, and the difference is an open exception until someone deals with it.
 - **Why it helps:** credit is claimed with the record, and stock is never inflated by what was

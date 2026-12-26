@@ -19,8 +19,8 @@ issues · decisions · next task.
   - a short delivery entered live, and what reading an invoice photo does since C-71..C-73;
   - the way up to Complete includes choosing the Square location to track, without which the
     switch cannot be previewed;
-  - the short delivery is reached through its number in Exceptions; the Deliveries list shows
-    neither the supplier nor the discrepancy;
+  - the short delivery is opened from Exceptions with *Review the delivery* (it links since the
+    entry below); the Deliveries list shows neither the supplier nor the discrepancy;
   - quantities that change with the day it is built are no longer quoted;
   - about six minutes to build, after eight in the morning, and the command for a computer where
     `uv` is not on the PATH (as on the owner's);
@@ -46,9 +46,8 @@ issues · decisions · next task.
 - An evaluation running while stock changes can open a false `batch_shortfall`: `shortfalls()` reads
   what the batches hold and the balance in separate steps. Seen once: two croissants wasted during
   an evaluation were "in no batch", while every item's batches matched its balance.
-- On the dashboard, "Review the delivery", "Map the product" and "Review the invoice line" lead to
-  the Exceptions list, where those kinds have no link to their record.
-- The business history prints a recipe's start as "01 Jan 2000 00:00 UTC" (C-57: never UTC).
+- Two more are fixed in the entry below: exceptions with no link to their record, and a recipe's
+  start printed as "01 Jan 2000 00:00 UTC" in the business history.
 
 **Decisions for the owner**
 - None new.
