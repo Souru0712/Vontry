@@ -164,7 +164,7 @@ ITEMS = [
     ItemSpec("Vanilla syrup", "Syrups", "raw", "floz", "0.30", "Metro Restaurant Supply", ("750 ml bottle", "25.36", "floz"), None, ("25", "100")),
     # Par is a week of lattes: Metro comes on Wednesdays only, so a launch on a Wednesday has one
     # delivery in its week (a smaller par left the demo built on a Tuesday below zero).
-    ItemSpec("Pumpkin spice sauce", "Syrups", "raw", "floz", None, "Metro Restaurant Supply", ("64 oz bottle", "64", "floz"), None, ("32", "256"), from_day=6),
+    ItemSpec("Maple sauce", "Syrups", "raw", "floz", None, "Metro Restaurant Supply", ("64 oz bottle", "64", "floz"), None, ("32", "256"), from_day=6),
     ItemSpec("Hot cups 12 oz", "Packaging", "packaging", "each", "0.11", "Metro Restaurant Supply", ("case of 1000", "1000", "each"), None, ("500", "1500"), ("150", "500")),
     ItemSpec("Hot cups 16 oz", "Packaging", "packaging", "each", "0.13", "Metro Restaurant Supply", ("case of 1000", "1000", "each"), None, ("500", "1500"), ("150", "500")),
     ItemSpec("Hot cup lids", "Packaging", "packaging", "each", "0.05", "Metro Restaurant Supply", ("case of 1000", "1000", "each"), None, ("1000", "3000"), ("300", "1000")),
@@ -224,14 +224,15 @@ MENU = [
         ("Cheddar slices", "1.5", "oz"), ("Tomatoes", "1", "oz"), ("Baby spinach", "0.5", "oz"), *BOX], 14, 0)]),
     ("Avocado toast", "Food", False, [("Each", "11.50", [("Sourdough slices", "2", "each"), ("Avocados", "0.5", "each"),
         ("Tomatoes", "1", "oz"), *BOX], 11, 0)]),
-    ("Pumpkin spice latte", "Seasonal", False, [("16 oz", "6.25", [("Espresso beans", "18", "g"), ("Whole milk", "12", "floz"),
-        ("Pumpkin spice sauce", "1.5", "floz"), *HOT16], 15, 0)]),
+    ("Maple latte", "Seasonal", False, [("16 oz", "6.25", [("Espresso beans", "18", "g"), ("Whole milk", "12", "floz"),
+        ("Maple sauce", "1.5", "floz"), *HOT16], 15, 0)]),
 ]
 # fmt: on
-SEASONAL_FROM = 6  # the pumpkin spice latte launched this many days ago
+SEASONAL_FROM = 6  # the maple latte launched this many days ago
 RECIPE_CHANGE = 21  # the 16 oz latte went from 18 g to 20 g of espresso this many days ago
 PRICE_RISE = 18  # the roaster's prices rose 12.6% from the first delivery this many days ago
 SHORT_DELIVERY = 3  # the last produce delivery at least this many days ago came in short
+PARTY_BATCHES = 4  # extra cookie batches baked for an order cancelled the last day it was open
 CERTAIN = {"Croissant", "Chocolate chip cookie", "Blueberry muffin", "Bagel with cream cheese"}
 # Shelf prices of what is sold as it is, so Promotions can price a markdown.
 RETAIL = {
@@ -265,8 +266,11 @@ class BusinessSpec:
     owner: str
     manager: str | None
     places: tuple[PlaceSpec, ...]
-    stories: bool  # the seasonal latte, the recipe change, the short delivery, the dropped tray
+    # The seasonal latte, the recipe change, the short delivery, the dropped tray, the turkey a
+    # count could not find.
+    stories: bool
     merchant: str | None = None  # its Square merchant when a location takes Square sales
+    party_order: bool = False  # left with the cookies of a cancelled order, so there is a markdown
 
 
 ROSEWOOD = BusinessSpec(
@@ -325,11 +329,12 @@ JUNIPER = BusinessSpec(
         ),
     ),
     stories=False,
+    party_order=True,
 )
 BUSINESSES = (ROSEWOOD, JUNIPER)
 OWNER_EMAIL = ROSEWOOD.owner
 SPARE_MERCHANT = "MLR-SPARE"  # what a live "Connect Square" in the demo gets
-TIN = ("SQ-HOLIDAY-TIN", "SQ-HOLIDAY-TIN-EACH", "Holiday cookie tin", 1800)  # new, never mapped
+TIN = ("SQ-COOKIE-TIN", "SQ-COOKIE-TIN-EACH", "Cookie gift tin", 1800)  # new, never mapped
 SQUARE_MODIFIERS = {"SQ-MOD-EXTRA-SHOT": "Extra shot", "SQ-MOD-VANILLA": "Vanilla"}
 
 
@@ -385,6 +390,14 @@ class _Builder:
             and d not in holidays(d.year)
         ]
         self.short_delivery_day = produce[-1] if produce else self.today
+        main = spec.places[0]
+        opened = [
+            d for d in days_list if d not in holidays(d.year) and main.open_days >> d.weekday() & 1
+        ]
+        self.last_open_day = opened[-1]
+        self.last_count_day = max(
+            (d for d in opened[1:] if d.weekday() == main.count_weekday), default=None
+        )
         self.square_day = next(
             (d for d in days_list if self.ago(d) <= square_days and d.weekday() == 1), None
         )
@@ -393,7 +406,7 @@ class _Builder:
 
     def offered(self, name: str) -> bool:
         """Only the business with the stories sells the seasonal latte."""
-        return self.spec.stories or name not in ("Pumpkin spice latte", "Pumpkin spice sauce")
+        return self.spec.stories or name not in ("Maple latte", "Maple sauce")
 
     def at(self, day: date, hour: int, minute: int = 0) -> datetime:
         return datetime.combine(day, time(hour, minute), self.zone).astimezone(UTC)
@@ -1047,6 +1060,13 @@ class _Builder:
             yield_each = int(PREPARED[name][0])
             held = stock.get(self.items[name], Decimal(0))
             batches = max(0, math.ceil((target * place.volume - float(held)) / yield_each))
+            party = (
+                self.spec.party_order
+                and day == self.last_open_day
+                and name == "Chocolate chip cookies"
+            )
+            if party:
+                batches += PARTY_BATCHES
             if batches == 0:
                 continue
             made = batches * yield_each - (1 if self.rng.random() < 0.25 else 0)
@@ -1058,6 +1078,7 @@ class _Builder:
                 multiplier=Decimal(batches),
                 actual_yield=str(made),
                 yield_unit="each",
+                note="Extra for a party order, cancelled that afternoon" if party else None,
                 now=when,
             )
         brew = stock.get(self.items["Cold brew concentrate"], Decimal(0))
@@ -1105,7 +1126,7 @@ class _Builder:
         sold: dict[tuple[str, str], int] = {}
         leftovers: list[tuple[str, int]] = []
         for product, size, _price, mean in self.means(place):
-            if product == "Pumpkin spice latte" and self.ago(day) > SEASONAL_FROM:
+            if product == "Maple latte" and self.ago(day) > SEASONAL_FROM:
                 continue
             if product == "Latte" and size == "16 oz" and self.spec.stories:
                 mean -= 6 if self.ago(day) <= SEASONAL_FROM else 0
@@ -1189,6 +1210,8 @@ class _Builder:
         count = start_count(
             self.db, org, location_id=self.places[place.key], scope="full", now=when
         )
+        # The last full count at the main location could not find some of the turkey.
+        missing = self.spec.stories and place is self.spec.places[0] and day == self.last_count_day
         for row in count_items(self.db, org, count):
             spec = self.specs[row.item.name]
             held = Decimal(row.stock.qty_base)
@@ -1203,8 +1226,12 @@ class _Builder:
                     held * Decimal(str(1 - self.rng.uniform(0.002, 0.012))),
                     "spillage",
                 )
-            elif spec.unit == "each" and spec.kind == "resale" and self.rng.random() < 0.5:
-                counted, reason = held - self.rng.choice([1, 2]), "unrecorded_waste"
+            elif missing and spec.name == "Sliced turkey":
+                counted, reason = held * Decimal("0.7"), "unknown"
+            # One or two off a full shelf; off a nearly empty one that would be a review of its own.
+            elif spec.unit == "each" and spec.kind == "resale" and held > 10:
+                if self.rng.random() < 0.5:
+                    counted, reason = held - self.rng.choice([1, 2]), "unrecorded_waste"
             counted = max(counted, Decimal(0))
             record_line(
                 self.db,
