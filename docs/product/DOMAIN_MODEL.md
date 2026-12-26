@@ -268,6 +268,7 @@ Every tenant-owned entity carries `organization_id` (DR-09); location-scoped one
 | `conversion_missing` | Recipe/entry unit unconvertible | Conversion added | Item conversions |
 | `sales_missing` | Standalone: open business day with no sales by the next day's cutoff | Sales entered for that day | Daily sales entry |
 | `sales_source_overlap` | Sales from two sources for one location and business date | One source's entries reversed | Sales source settings |
+| `second_subscription` | A Stripe subscription that can still charge, beside the one the business follows (ADR-0113) | Stripe says it is over, or the business's own ends and it is followed | Support |
 
 ## 7. Data integrity rules
 

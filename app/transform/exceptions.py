@@ -68,6 +68,11 @@ TYPES: Mapping[str, ExceptionType] = {
     ),
     # A background job that failed every attempt (T1.20, dead letter); clears on its next success.
     "job_failed": ExceptionType("Background task failed", WARNING, "Contact support"),
+    # A Stripe subscription beside the one Vontry follows: the business may be paying twice
+    # (ADR-0113). It clears once Stripe says that one is over.
+    "second_subscription": ExceptionType(
+        "Two subscriptions", CRITICAL, "Contact support", financial=True
+    ),
 }
 EXCEPTION_TYPES = tuple(TYPES)
 

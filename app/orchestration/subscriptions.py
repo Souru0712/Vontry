@@ -21,6 +21,12 @@ from app.plans import plan_by_code
 log = logging.getLogger(__name__)
 
 
+def lock_business(db: Session, tenant: Tenant) -> None:
+    """Hold the business's row, read afresh, until the transaction ends: its checkouts and Stripe's
+    events are taken one at a time. NO KEY UPDATE, so sales and stock naming it never wait."""
+    db.refresh(tenant, with_for_update={"key_share": True})
+
+
 def expire_due_trials(db: Session, now: datetime | None = None) -> list[int]:
     """End every trial whose time is up. Returns the tenants that changed."""
     now = now or datetime.now(UTC)

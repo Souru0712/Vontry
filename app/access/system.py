@@ -303,6 +303,15 @@ def integrity(db: Session, now: datetime) -> list[BusinessHealth]:
         .where(ExceptionRecord.type == "balance_drift", ExceptionRecord.status == "open")
         .group_by(ExceptionRecord.tenant_id)
     )
+    # Acknowledged ones too: only the founder can cancel and refund it (RUNBOOKS §8).
+    second = per_tenant(
+        select(ExceptionRecord.tenant_id, func.count())
+        .where(
+            ExceptionRecord.type == "second_subscription",
+            ExceptionRecord.status.in_(("open", "acknowledged")),
+        )
+        .group_by(ExceptionRecord.tenant_id)
+    )
     read = per_tenant(
         select(Job.tenant_id, func.count())
         .where(Job.kind == "extract_document", Job.created_at >= now - timedelta(hours=24))
@@ -318,6 +327,7 @@ def integrity(db: Session, now: datetime) -> list[BusinessHealth]:
             dead_jobs=dead.get(tenant.id, 0),
             drift=drift.get(tenant.id, 0),
             invoices_today=read.get(tenant.id, 0),
+            second_subscriptions=second.get(tenant.id, 0),
         )
         for tenant in db.scalars(
             select(Tenant).where(Tenant.deleted_at.is_(None)).order_by(Tenant.id)

@@ -1,9 +1,10 @@
 """Business-integrity metrics and the founder's alert thresholds (T4.10, OBS-05, OBS-06). Pure.
 
 Per business: when its POS last synced successfully, webhook events not yet acted on, jobs that
-failed for good, open ledger drift, invoices read today. A founder is alerted when a connected
-business has not synced successfully for two hours, any job is dead, or any ledger drifts; and
-when the scheduler has stopped beating.
+failed for good, open ledger drift, invoices read today, Stripe subscriptions beside its own. A
+founder is alerted when a connected business has not synced successfully for two hours, any job is
+dead, any ledger drifts, or a business may be paying twice; and when the scheduler has stopped
+beating.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ class BusinessHealth:
     dead_jobs: int
     drift: int
     invoices_today: int
+    second_subscriptions: int = 0
 
 
 def breaches(health: BusinessHealth, now: datetime) -> list[str]:
@@ -42,6 +44,8 @@ def breaches(health: BusinessHealth, now: datetime) -> list[str]:
         found.append(f"{health.dead_jobs} failed job{'s' if health.dead_jobs != 1 else ''}")
     if health.drift:
         found.append(f"{health.drift} ledger drift{'s' if health.drift != 1 else ''}")
+    if health.second_subscriptions:
+        found.append("a second Stripe subscription may be charging it")
     return found
 
 

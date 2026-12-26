@@ -467,7 +467,7 @@ ReconciliationLine, Exception, ExceptionResolution.
 | ID | Requirement | Rel | Src |
 |---|---|---|---|
 | REC-FR-11 | Exception record: type, severity, subject (item/batch/order/receiving/sync), detected_at, money impact (if known), status (`open` → `acknowledged` → `resolved` / `dismissed`), resolution note, resolver | R1 | B |
-| REC-FR-12 | R1 exception types: `unmapped_product`, `negative_balance`, `count_variance_high`, `batch_expired_unresolved`, `batch_shortfall`, `sync_failure`, `pos_reconciliation_mismatch`, `receiving_discrepancy`, `price_variance`, `balance_drift`, `missing_cost`, `conversion_missing`, `sales_missing`, `sales_source_overlap` | R1 | B J |
+| REC-FR-12 | R1 exception types: `unmapped_product`, `negative_balance`, `count_variance_high`, `batch_expired_unresolved`, `batch_shortfall`, `sync_failure`, `pos_reconciliation_mismatch`, `receiving_discrepancy`, `price_variance`, `balance_drift`, `missing_cost`, `conversion_missing`, `sales_missing`, `sales_source_overlap`, `second_subscription` (ADR-0113) | R1 | B J |
 | REC-FR-13 | Exceptions are de-duplicated by (type, subject); a recurring condition updates the open exception rather than creating a new one | R1 | J |
 | REC-FR-14 | Auto-resolve when the condition clears (e.g. product mapped; batch resolved), recording "resolved by system" | R1 | J |
 | REC-FR-15 | Resolution actions link to the fix (map product, post count, dispose batch) — resolving never just edits a number | R1 | B |

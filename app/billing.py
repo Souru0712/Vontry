@@ -23,7 +23,7 @@ from app.access import OrgContext, get_scoped, select_scoped
 from app.audit import record_audit
 from app.config import get_settings
 from app.jobs import enqueue
-from app.models import BillingPlan, Job, Location, Tenant
+from app.models import BillingPlan, ExceptionRecord, Job, Location, Tenant
 from app.orchestration.subscriptions import apply_location_limit
 from app.plans import plan_of
 from app.sales import source_of_record
@@ -54,6 +54,22 @@ def stripe_client() -> Any:
 def plain(obj: Any) -> dict:
     """A Stripe object as plain data: stripe-python 15+ objects are not dicts (T4.04 run)."""
     return obj.to_dict() if hasattr(obj, "to_dict") else dict(obj)
+
+
+def other_subscriptions(db: Session, org: OrgContext) -> list[str]:
+    """The Stripe subscriptions seen beside the business's own and not known to be over (ADR-0113).
+    One a person dismissed is still among them: it goes on charging."""
+    return list(
+        db.scalars(
+            select_scoped(org, ExceptionRecord)
+            .where(
+                ExceptionRecord.type == "second_subscription",
+                ExceptionRecord.status != "resolved",
+            )
+            .order_by(ExceptionRecord.id)
+            .with_only_columns(ExceptionRecord.subject_id)
+        )
+    )
 
 
 def offer(plan: BillingPlan) -> Offer:

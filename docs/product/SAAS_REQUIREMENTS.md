@@ -82,10 +82,10 @@ signed_up (unverified) → verified → onboarding → active (trialing|paid) �
 |---|---|---|
 | SAAS-B-01 | Plans at launch: **Vontry Complete** (hypothesis $99/location/month, Connected) and **Vontry Standalone** (hypothesis $99/month, one location); both include the complete core product. Catalogue and prices: [PRICING_AND_PACKAGING](PRICING_AND_PACKAGING.md) [CONFIRMED as hypotheses] | R1 |
 | SAAS-B-02 | Provider: **Stripe** [CONFIRMED]. Hosted Checkout for purchase; Customer Portal for card update, invoices, cancellation | R1 |
-| SAAS-B-03 | Subscription status mirrors Stripe: `trialing`, `active`, `past_due`, `unpaid`, `canceled`, `incomplete`, `incomplete_expired`, `paused` → mapped to access states in §3 | R1 |
+| SAAS-B-03 | Subscription status mirrors Stripe: `trialing`, `active`, `past_due`, `unpaid`, `canceled`, `incomplete`, `incomplete_expired`, `paused` → mapped to access states in §3. One whose first payment has not gone through (`incomplete`), or that ends without it, changes nothing: the business keeps the state it had (C-123) | R1 |
 | SAAS-B-04 | Webhooks: signature verified; processed idempotently by event id; out-of-order events resolved by re-fetching the subscription from Stripe (or event-time ordering) — never by arrival order | R1 |
 | SAAS-B-05 | Renewal: automatic monthly; receipt email from Stripe | R1 |
-| SAAS-B-06 | Failed payment: Stripe smart retries; in-app banner + email to Owners; **grace period** with full access (length PD-05, recommended 7 days), then read-only | R1 |
+| SAAS-B-06 | Failed payment of a subscription that has begun: Stripe smart retries; in-app banner + email to Owners; **grace period** with full access (length PD-05, recommended 7 days), then read-only | R1 |
 | SAAS-B-07 | Cancellation: at period end by default; full access until then; then read-only | R1 |
 | SAAS-B-08 | Resubscribe from read-only restores full access immediately; no data lost | R1 |
 | SAAS-B-09 | Entitlement check is a single server-side function used by every write path ("can this org write?") | R1 |
