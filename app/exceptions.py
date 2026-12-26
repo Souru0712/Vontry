@@ -12,13 +12,13 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.access import OrgContext, get_scoped, select_scoped, update_scoped
-from app.access.permissions import VIEW_COSTS
+from app.access.permissions import VIEW_COSTS, known
 from app.audit import record_audit
 from app.models import (
     ExceptionRecord,
@@ -29,6 +29,7 @@ from app.models import (
     Modifier,
     ProductVariation,
     StockCountLine,
+    SupplierItem,
 )
 from app.transform.exceptions import (
     EXPIRY_TYPES,
@@ -48,6 +49,8 @@ from app.transform.exceptions import (
 log = logging.getLogger(__name__)
 
 CLEARED = "The condition cleared"
+# What a POS sold that is mapped to nothing of ours, as a person would call it.
+POS_SUBJECTS = {"pos_item": "POS product", "pos_modifier": "POS modifier"}
 
 
 class NotFound(LookupError):
@@ -76,7 +79,8 @@ class ExceptionView:
     resolved_at: datetime | None
     resolution: str | None
     resolution_note: str | None
-    link: str | None = None  # the record it is about, where it has a screen (CMD-FR-01)
+    # The record it is about (CMD-FR-01), where it has a screen this member's role can open.
+    link: str | None = None
     location_id: int | None = None
 
 
@@ -363,12 +367,17 @@ def _subjects(
     db: Session, org: OrgContext, rows: Sequence[ExceptionRecord]
 ) -> dict[int, tuple[str | None, str]]:
     """Each exception's subject as a person knows it, and where its own record opens: the item,
-    its dated stock, the adjustment's history, the count, or the product or modifier a sale
-    could not use. A subject with no screen yet (a POS product) has no link and keeps its kind
-    as its name."""
+    its dated stock, the adjustment's history, the count, the delivery, the supplier whose price
+    changed, the day without sales, or the product, modifier or POS mapping a sale could not use.
+    No link when org's role cannot open that page; a subject with no screen has none either, and
+    keeps its kind as its name."""
 
     def ids(kind: str) -> list[int]:
         return [int(r.subject_id) for r in rows if r.subject_type == kind]
+
+    def only(permission: str, path: str) -> str | None:
+        """A page some roles that see exceptions cannot open (every role opens the others)."""
+        return path if org.can(known(permission)) else None
 
     stock = {
         s.id: s
@@ -401,6 +410,12 @@ def _subjects(
     modifiers = {
         m.id: m.name
         for m in db.scalars(select_scoped(org, Modifier).where(Modifier.id.in_(ids("modifier"))))
+    }
+    sellers = {
+        s.id: (s.supplier_id, s.supplier.name)
+        for s in db.scalars(
+            select_scoped(org, SupplierItem).where(SupplierItem.id.in_(ids("supplier_item")))
+        )
     }
     item_ids = {
         *adjusted.values(),
@@ -440,6 +455,18 @@ def _subjects(
             found[row.id] = (f"/app/products/{product_id}", name)
         elif kind == "modifier" and int(subject) in modifiers:
             found[row.id] = ("/app/products", modifiers[int(subject)])
+        elif kind in POS_SUBJECTS:
+            found[row.id] = (only("mapping.manage", "/app/mappings"), POS_SUBJECTS[kind])
+        elif kind == "receiving":
+            delivery = only("receiving.record", f"/app/deliveries/{subject}")
+            found[row.id] = (delivery, f"Delivery {subject}")
+        elif kind == "supplier_item" and int(subject) in sellers:
+            supplier_id, name = sellers[int(subject)]
+            found[row.id] = (only("reorder.view", f"/app/suppliers/{supplier_id}"), name)
+        elif kind == "location_day" and row.type == "sales_missing":
+            place_id, day = subject.split(":", 1)
+            entry = only("sales.record", f"/app/sales/daily?location={place_id}&day={day}")
+            found[row.id] = (entry, f"{date.fromisoformat(day):%a %d %b}")
         elif kind == "provider_connection":
-            found[row.id] = ("/app/connection", "POS connection")
+            found[row.id] = (only("pos.manage", "/app/connection"), "POS connection")
     return found
