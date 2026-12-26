@@ -41,13 +41,13 @@ from app.transform.exceptions import Finding
 log = logging.getLogger(__name__)
 
 # Stripe's subscription statuses, in our words. Anything unknown is treated as lapsed rather
-# than as paid: the safe direction when we are unsure is read-only, not free Pro.
+# than as paid: the safe direction when we are unsure is read-only, not free Pro. `incomplete` is
+# not here: a subscription still waiting for its first payment changes nothing (C-123).
 STATUS_MAP = {
     "trialing": SubscriptionStatus.TRIALING,
     "active": SubscriptionStatus.ACTIVE,
     "past_due": SubscriptionStatus.PAST_DUE,
     "unpaid": SubscriptionStatus.PAST_DUE,
-    "incomplete": SubscriptionStatus.PAST_DUE,
     "paused": SubscriptionStatus.PAUSED,
     "canceled": SubscriptionStatus.CANCELED,
     "incomplete_expired": SubscriptionStatus.CANCELED,
@@ -154,7 +154,6 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
     status = STATUS_MAP.get(subscription.get("status") or "", SubscriptionStatus.EXPIRED)
     plan = _subscription_plan(db, subscription) or plan_of(tenant).code
     period_start, period_end = _period(subscription)
-    had_live = has_live_subscription(tenant)
 
     if status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
         start_subscription(
@@ -189,12 +188,7 @@ def apply_subscription(db: Session, tenant: Tenant, subscription: dict) -> str:
     if ends is None and subscription.get("cancel_at_period_end"):
         ends = period_end
     tenant.subscription_ends_at = ends if status not in ENDED else None
-    if subscription.get("status") != "incomplete":
-        _record_ids(tenant, subscription)
-    elif not had_live:
-        # Its first payment has not gone through: Stripe never charges it on its own and voids it
-        # after 23 hours, so there is no subscription yet and checkout may start again.
-        tenant.stripe_subscription_id = None
+    _record_ids(tenant, subscription)
     apply_location_limit(db, tenant)
     db.flush()
     return status.value
@@ -238,9 +232,9 @@ def _invoice_ignored(tenant: Tenant, invoice: dict) -> str | None:
     """Why an invoice event must not touch the account, if it must not. Stripe's last retry fails
     in the same second it cancels, and its event may arrive after the cancellation: it must not
     reopen a grace period (found in the T4.04 run). Only the subscription's own events end or
-    restart one."""
+    restart one. A declined first payment starts no grace: its subscription is not followed."""
     billed = _invoice_subscription(invoice)
-    if billed and tenant.stripe_subscription_id and billed != tenant.stripe_subscription_id:
+    if billed and billed != tenant.stripe_subscription_id:
         return "another subscription's invoice"
     if tenant.subscription_status in ENDED:
         return "subscription ended"
@@ -263,6 +257,15 @@ def _subscription_named(kind: str, payload: dict) -> str | None:
 def is_over(subscription: dict) -> bool:
     """Whether a Stripe subscription has ended for good; a status we do not know has not."""
     return STATUS_MAP.get(subscription.get("status") or "") is SubscriptionStatus.CANCELED
+
+
+def _never_began(tenant: Tenant, subscription: dict) -> bool:
+    """Whether a subscription says nothing about the business (C-123): its first payment has not
+    gone through, or it is over and the business never followed it. Access follows a payment, not
+    an attempt: a declined card neither opens a lapsed business nor ends a trial."""
+    if subscription.get("status") == "incomplete":
+        return True
+    return is_over(subscription) and subscription.get("id") != tenant.stripe_subscription_id
 
 
 def _may_charge(subscription: dict) -> bool:
@@ -383,6 +386,15 @@ def handle_event(db: Session, event: dict) -> dict:
             log.info("dropped stripe %s for tenant %s: %s", kind, tenant.id, ignored)
             return {"ignored": ignored, "tenant_id": tenant.id}
 
+    stated = payload if kind.startswith("customer.subscription.") else payload.get("subscription")
+    if isinstance(stated, dict) and _never_began(tenant, stated):
+        if is_over(stated):
+            # An older event of it, still to come, must not bring it to life: Stripe is asked.
+            _mark_seen(tenant, event)
+        db.flush()
+        log.info("stripe %s for tenant %s: subscription never began", kind, tenant.id)
+        return {"ignored": "a subscription that never began", "tenant_id": tenant.id}
+
     result: dict = {"tenant_id": tenant.id, "event": kind}
     # Whether this event says what the subscription now is; only those make older ones stale.
     states_subscription = True
@@ -393,6 +405,10 @@ def handle_event(db: Session, event: dict) -> dict:
         subscription = payload.get("subscription")
         if isinstance(subscription, dict):
             result["status"] = apply_subscription(db, tenant, subscription)
+        elif payload.get("payment_status") == "unpaid":
+            # A bank debit still on its way: the subscription's own events say when it begins.
+            states_subscription = False
+            result["status"] = tenant.subscription_status.value
         else:
             states_subscription = False
             # Stripe sends the session and the subscription's own events in the same second, in

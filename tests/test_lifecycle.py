@@ -140,9 +140,23 @@ def test_each_stripe_status_maps_to_its_access(db, tenant, status, expected):
     plan_by_code(db, "complete").provider_price_ref = "price_c"
     tenant.stripe_customer_id = "cus_1"
     db.commit()
+    handle_event(db, _event("active"))
     handle_event(db, _event(status))
     db.commit()
     assert access(tenant) is expected
+
+
+@pytest.mark.parametrize("status", ["incomplete", "incomplete_expired"])
+def test_a_first_payment_that_never_went_through_leaves_a_trial_alone(db, tenant, status):
+    """C-123: access follows a payment, not an attempt."""
+    start_trial(tenant, datetime.now(UTC))
+    ends = tenant.trial_ends_at
+    tenant.stripe_customer_id = "cus_1"
+    db.commit()
+    handle_event(db, _event(status))
+    db.commit()
+    assert (tenant.subscription_status, tenant.trial_ends_at) == (SubscriptionStatus.TRIALING, ends)
+    assert access(tenant) is Access.FULL
 
 
 def test_an_unpaid_business_is_told_to_update_its_card(db, tenant):

@@ -847,18 +847,97 @@ def test_a_subscription_that_is_over_can_be_bought_again(client_for, stripe, sta
     _may_subscribe(client, stripe)
 
 
+def _standing() -> tuple:
+    """What a business may do, and why."""
+    with SessionLocal() as db:
+        t = db.query(Tenant).one()
+        dates = (t.trial_ends_at, t.past_due_since, t.current_period_end, t.subscription_ends_at)
+        return t.subscription_status, access(t, NOW), plan_of(t).code, dates
+
+
+@pytest.mark.parametrize("ended", [("incomplete_expired", "updated"), ("canceled", "deleted")])
+@pytest.mark.parametrize("before", ["trialing", "expired", "canceled"])
+def test_a_declined_first_payment_changes_nothing(client_for, stripe, before, ended):
+    """C-123 (PD-100): access follows a payment, not an attempt. A lapsed business stays read-only
+    and a trial keeps its days, while Stripe waits for the payment and once it gives up."""
+    client = client_for(SubscriptionStatus.TRIALING, "standalone", customer="cus_1")
+    if before == "expired":
+        with SessionLocal() as db:
+            db.query(Tenant).one().subscription_status = SubscriptionStatus.EXPIRED
+            db.commit()
+    elif before == "canceled":
+        _stripe_says("active", id="sub_0")
+        _stripe_says("canceled", minutes=1, kind="deleted", id="sub_0")
+    was = _standing()
+    assert was[:2] == (
+        SubscriptionStatus(before),
+        Access.FULL if before == "trialing" else Access.READ_ONLY,
+    )
+
+    _stripe_says("incomplete", minutes=2, kind="created", id="sub_1")
+    with SessionLocal() as db:
+        declined = {"customer": "cus_1", "subscription": "sub_1"}
+        failed = event("invoice.payment_failed", declined, NOW + timedelta(minutes=2))
+        assert "ignored" in handle_event(db, failed)
+        db.commit()
+    assert _standing() == was
+    _may_subscribe(client, stripe)
+
+    status, kind = ended
+    _stripe_says(status, minutes=3, kind=kind, id="sub_1")
+    assert _standing() == was
+    _may_subscribe(client, stripe)
+
+
 @pytest.mark.parametrize("before", [None, "canceled"])
-def test_a_declined_first_payment_does_not_stop_another_try(client_for, stripe, before):
-    """Stripe's `incomplete` is never charged on its own and is void after 23 hours."""
+def test_a_card_accepted_after_a_decline_starts_the_subscription(client_for, stripe, before):
     client = client_for(SubscriptionStatus.TRIALING)
     if before:
+        _stripe_says("active")
         _stripe_says(before)
     _stripe_says("incomplete", minutes=1, kind="created", id="sub_2")
     _may_subscribe(client, stripe)
 
     _stripe_says("active", minutes=2, id="sub_2")
+    assert _standing()[:2] == (SubscriptionStatus.ACTIVE, Access.FULL)
     stripe.created = {}
     _sent_to_the_plan_page(client, stripe)
+
+
+def test_a_checkout_whose_payment_is_still_on_its_way_waits_for_it(client_for, stripe):
+    """A bank debit completes the page days before the money moves: Stripe calls it `unpaid`."""
+    client_for(SubscriptionStatus.EXPIRED)
+    with SessionLocal() as db:
+        bought = checkout_completed(db.query(Tenant).one()) | {"payment_status": "unpaid"}
+        handle_event(db, event("checkout.session.completed", bought))
+        db.commit()
+        assert db.query(Tenant).one().stripe_customer_id == "cus_1"
+    assert _standing()[:2] == (SubscriptionStatus.EXPIRED, Access.READ_ONLY)
+
+    _stripe_says("active", minutes=1)
+    assert _standing()[:2] == (SubscriptionStatus.ACTIVE, Access.FULL)
+
+
+def test_a_paid_subscriptions_first_event_arriving_last_does_not_undo_it(client_for, stripe):
+    # AC-SAAS-06: out of order.
+    """Stripe makes it `incomplete` and pays it in the same second."""
+    client_for(SubscriptionStatus.TRIALING)
+    _stripe_says("active")
+    _stripe_says("incomplete", kind="created")
+    assert _standing()[:2] == (SubscriptionStatus.ACTIVE, Access.FULL)
+
+
+def test_a_subscription_heard_of_only_once_it_is_over_is_not_brought_to_life(client_for, stripe):
+    # AC-SAAS-06: out of order.
+    client_for(SubscriptionStatus.EXPIRED)
+    _stripe_says("canceled", minutes=2, kind="deleted")
+    with SessionLocal() as db:
+        named = {"tenant_id": str(db.query(Tenant).one().id)}
+        late = subscription(COMPLETE_PRICE, "active", metadata=named)
+        result = handle_event(db, event("customer.subscription.updated", late, NOW))
+        db.commit()
+    assert result["ignored"] == "another subscription"
+    assert _standing()[:2] == (SubscriptionStatus.EXPIRED, Access.READ_ONLY)
 
 
 def test_a_declined_second_try_does_not_hide_the_live_subscription(client_for, stripe):
