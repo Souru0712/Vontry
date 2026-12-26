@@ -61,6 +61,124 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-25 — RD-1 round 1 reviewed and its questions answered (C-120..C-122; docs only)
+
+**Implemented**
+- Documentation only; no code, template, stylesheet or test changes.
+- **Feasibility review** (handoff §7.4) of Claude Design's RD-1 round 1: the foundation's 14 boards.
+  It can be built with ten named changes. Eight correct the drawings, their links or their words; one corrects the
+  handoff they were drawn from (the actions that write stay visible in a read-only business); one
+  leaves "and still syncing" out for a business with no POS connected.
+- **The owner's answers**, 2026-12-25 ("Approve all"):
+  - P-18, P-19 approved and P-24 declined → C-120;
+  - P-20, P-21 approved → C-121, with words for each banner;
+  - P-22, P-23 approved → C-122.
+- **C-119 (1) corrected by C-120 (5):** the header needs its own layout up to 1079 px, not about 870.
+  The earlier widths (756 and 868 px, in the entry below) were measured with fallback fonts. With
+  Vontry's typefaces: 786 px, 903 px with several businesses, 1022 px with a 43-character name.
+- Sheets 1.1, 1.3 and 1.5 carry the changes; sheet 1.6 is new (a page the role does not include).
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- For the review, in Chromium with Vontry's typefaces, on the drawn boards:
+  - no header wider than its screen from 320 to 1280 px, with names of 43 and 200 characters;
+  - axe (WCAG 2.1 A and AA) finds nothing on the 14 boards;
+  - More opens, scrolls and closes, and focus returns to its button;
+  - the links each role sees match `nav.html` and its permission keys; five of the 57 addresses drawn
+    have no route, all in sample content.
+- Not checked: Safari, a screen reader, real pages in the new design; the round's `NOTES.md`,
+  `rd-1.css` and `screens/`, which are not on the canvas.
+
+**Files changed**
+- `docs/product/PRODUCT_DECISIONS.md`, `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF,
+  DESIGN_SCREEN_SPECS), this log. In `var/` (not in Git): the round's `REVIEW.md` and the corrections
+  for Claude Design.
+
+**Open issues**
+- The review also found that a business with a live subscription could start a second one from
+  `/pricing`. It was fixed apart from RD-1, the same day (next entry).
+- How a paused subscription starts again is written nowhere in the code or the docs, so its banner
+  promises nothing.
+- No contract notice is owed (C-84): no price, Terms, Privacy, `SUBPROCESSORS` or plan feature changes.
+  C-104's 30-day email still stands for T4B.04.
+
+**Decisions for the owner**
+- None open. The corrected boards need the owner's approval before RD-1 is built (stop point 4).
+
+**Next task**
+- Claude Design corrects the RD-1 boards; the owner approves them; then RD-1 is built as one pull
+  request.
+
+---
+
+## 2026-12-25 — A business with a live subscription cannot start a second one (SAAS-B-08)
+
+**Found** in the review of RD-1's screens: `POST /billing/checkout` never asked whether the business
+already had a subscription, and `/pricing` offered "Choose <plan>" to every Owner. The
+payment-failed banner links there, so an Owner coming to change a card could have bought a second
+subscription. The webhook then kept the newer id, and the older one would have gone on charging
+with nothing in Vontry tracking it.
+
+**Implemented**
+- `has_live_subscription()` (`app/entitlements.py`): the business has a Stripe subscription id and
+  its status is not cancelled. The id alone does not say so, since `end_subscription()` keeps it.
+
+  | At Stripe | In Vontry | Live |
+  |---|---|---|
+  | `trialing`, `active`, `past_due`, `unpaid`, `paused` | trialing, active, past due, past due with no grace left, paused | Yes |
+  | `trialing`, its end reached before Stripe's event | expired by the nightly job, with an id | Yes |
+  | A status Vontry does not know | expired, with an id | Yes, until Stripe says it is over |
+  | `canceled`, `incomplete_expired` | cancelled, the id kept | No |
+  | `incomplete` (the first payment has not gone through) | past due, no id | No |
+  | None: Vontry's own trial, running or over | trialing or expired, no id | No |
+
+- Checkout sends an Owner with a live subscription to `/app/subscription`, before anything is asked
+  of Stripe. The portal there changes the card or the plan.
+- `/pricing` shows that Owner "Go to your plan" in place of "Choose <plan>".
+- The webhook no longer takes an `incomplete` subscription as the business's own. Stripe never
+  charges one on its own and voids it after 23 hours, so an Owner whose card was declined can try
+  again; and a declined second try no longer hides a live subscription. What the business may do
+  meanwhile is unchanged.
+- The webhook records Stripe's customer with the subscription in every live state, not only when
+  active or on trial: without one the portal cannot open.
+
+**Verified**
+- 15 new tests in `tests/test_billing.py`, one or more for each row above. 10 fail on the code
+  before the change; the other 5 hold what already worked (subscribing on Vontry's trial, after it,
+  and after a cancellation).
+- Full suite on SQLite: 1796 passed, 37 skipped; the unknown-status test was added after that run,
+  and `tests/test_billing.py` run again (49 passed). `ruff check`, `ruff format --check`, `mypy`,
+  `scripts/check_docs.py`: clean.
+- Stripe's own pages for what each status means and what the portal offers.
+- Not checked: a real Stripe account, test mode included. Whether the account limits a customer to
+  one subscription is still unknown. Not looked at in a browser. Not run here: PostgreSQL (CI does).
+
+**Files changed**
+- `app/entitlements.py`, `app/web/billing.py`, `app/web/marketing.py`,
+  `app/orchestration/stripe_events.py`, `app/web/templates/marketing/pricing.html`,
+  `tests/test_billing.py`, DESIGN_SCREEN_SPECS §6.2, `CLAUDE.md`, this log.
+
+**Open issues**
+- Two Checkout pages opened before either is paid can still both be paid: Stripe keeps a session
+  open for a day, and Vontry learns of a subscription only from the webhook. Stripe's setting that
+  limits a customer to one subscription may close it; its page does not list `trialing` among the
+  statuses that count.
+- With two subscriptions, events of the one Vontry does not track still change the business:
+  cancelling the older one would make a paying business read-only. Only invoices are told apart.
+- An `incomplete` subscription reads as past due, so a cancelled business whose new card is declined
+  has full access until Stripe voids it, within a day.
+- The banners still link to `/pricing`; RD-1 changes them.
+- No contract notice is owed (C-84): no price, legal text, `SUBPROCESSORS` or plan feature changes.
+
+**Decisions for the owner**
+- None new.
+
+**Next task**
+- As before: RD-1's screens.
+
+---
+
 ## 2026-12-24 — RD-6b round 1 approved, reviewed and its questions answered (C-116..C-119; docs only)
 
 **Implemented**

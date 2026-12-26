@@ -211,6 +211,8 @@ implementation sessions; the detail lives in `docs/`.
   ADR-0090): a confirmed cutover or a location change queues `sync_subscription`, which
   moves the plan (narrowest that fits, at a cutover) and the per-location quantity, at
   Stripe once subscribed. Plans' prices are set with `app.cli plans`, never typed in.
+  A business has one subscription: checkout refuses another while `has_live_subscription()`
+  (`app/entitlements.py`) holds. The stored id alone does not say so: a cancelled one keeps it.
 - A route that writes depends on `require_writable` (a read-only business is refused,
   AC-SAAS-07), or is listed with its reason in `OPEN_WHEN_READ_ONLY` in
   `tests/test_lifecycle.py` (a test fails otherwise). Trial and grace lengths are the

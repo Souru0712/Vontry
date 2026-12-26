@@ -26,6 +26,8 @@
           <input type="hidden" name="plan" value="{{ plan.code }}">
           {{ actions.button("Choose " ~ plan.name, size="small") }}
         {% endcall %}
+      {% elif subscribed %}
+        {{ actions.link_button("/app/subscription", "Go to your plan", size="small") }}
       {% else %}
         {{ actions.link_button("/signup?plan=" ~ plan.code, "Start " ~ plan.name, size="small") }}
         <div class="small muted u-mt-2">30 days free{% if plan.price %}, then {{ plan.price }} {{ plan.per }}{% endif %}.</div>
