@@ -106,12 +106,7 @@
   /* The landing page’s invoice scene (interim until RD-6) */
   --color-scene-light: var(--steel-800);  /* interim until RD-6 */
   --color-scene-dark: var(--steel-950);  /* interim until RD-6 */
-  --color-scene-vignette-clear: var(--black-a00);  /* interim until RD-6 */
-  --color-scene-vignette: var(--black-a55);  /* interim until RD-6 */
-  --color-scene-tint-accent: var(--prussian-600-a50);  /* interim until RD-6; Was vermilion */
-  --color-scene-tint-ink: var(--steel-950-a90);  /* interim until RD-6 */
   --color-scene-shadow: var(--black-a50);  /* interim until RD-6 */
-  --color-scene-shadow-soft: var(--black-a42);  /* interim until RD-6 */
   --color-invoice-paper: var(--stone-75);  /* interim until RD-6; A depicted paper invoice keeps its paper tone */
   --color-invoice-rule: var(--ink-900);  /* interim until RD-6 */
   --color-invoice-title: var(--ink-925);  /* interim until RD-6 */
@@ -120,9 +115,6 @@
   --color-invoice-meta: var(--ink-600);  /* interim until RD-6 */
   --color-invoice-line: var(--stone-250);  /* interim until RD-6 */
   --color-invoice-highlight: var(--amber-600-a16);  /* interim until RD-6; Was vermilion: a flagged line is a discrepancy, so amber */
-  --color-flag-bg: var(--amber-600-a14);  /* interim until RD-6; Was vermilion */
-  --color-flag-border: var(--amber-600-a50);  /* interim until RD-6; Was vermilion */
-  --color-flag-text: var(--amber-50);  /* interim until RD-6; Was vermilion-200; on the dark scene */
 
   /* Type */
   --font-body: var(--font-inter);
@@ -155,7 +147,6 @@
   --shadow-md: 0 8px 24px -12px var(--steel-950-a28);  /* Anything that floats over the page: the More sheet, a menu */
   --shadow-lg: 0 18px 40px -20px var(--steel-950-a38);  /* Marketing only */
   --color-shadow-ink-soft: var(--steel-950-a09);
-  --color-shadow-ink: var(--steel-950-a22);
   --color-shadow-accent: var(--prussian-600-a11);
   --z-header: 40;
   --z-sheet: 50;  /* The More sheet and its scrim */
