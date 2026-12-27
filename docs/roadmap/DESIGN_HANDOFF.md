@@ -146,7 +146,7 @@ prompt on Today to set a PIN shows only in a business with an active Employee ac
 | Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
 | Primary action | **Not vermilion** (C-94). Use a suitable role from the approved deep-blue palette; exact value and treatment remain open until RD-6a approval |
 | Semantic colours | **Amber** for warnings ("look at this"); **crimson** for critical errors (expired, out of stock, failed, and every form error, a wrong PIN included: nothing was saved, C-103), distinct from the brand hue. Crimson also marks an action that removes or voids, on a destructive confirm's top edge and button only, never as the error box; blue is the intended action, ready (`.confirm-step.commit`) (C-112). Success and the stock-dimension colours (count, weight, volume) must be validated in the new palette |
-| Motion | **Application:** no motion. **Marketing:** motion may be considered under `prefers-reduced-motion: no-preference`; exact use remains a design proposal |
+| Motion | **Application:** no motion. **Marketing:** the landing page moves under `prefers-reduced-motion: no-preference` (C-124, ADR-0114); the other public pages do not |
 
 ### 2.2 The tokens as built (FE-3, ADR-0106) [CODE]
 
@@ -255,9 +255,9 @@ The owner approves the palette refinement at the end of RD-6a (PD-89). RD-6b the
 | | Marketing (`marketing` layout) | Application (`app` layout) |
 |---|---|---|
 | Job | Explain, earn trust, convert | Let people work |
-| Expression | May be editorial and expressive; v3's six-frame layout and photography slots remain the reference (B-2, B-3) | Must be focused, legible and operationally efficient; exact surfaces, borders, table styling and density treatment remain open to design exploration |
+| Expression | May be editorial and expressive; the landing page keeps today's layout, not v3's (C-124) | Must be focused, legible and operationally efficient; exact surfaces, borders, table styling and density treatment remain open to design exploration |
 | Colour | Apply the approved deep-blue system with a deliberate, restrained frame-level hierarchy | Apply the same system with clear action hierarchy; semantic signals carry meaning only |
-| Motion | May be considered under `prefers-reduced-motion: no-preference` | None |
+| Motion | The landing page's, under `prefers-reduced-motion: no-preference` (C-124, ADR-0114) | None |
 | Shared | Palette, type, mark, tokens, honest copy | | 
 
 The marketing site and application should feel like one product, but they do not need identical layouts, density or visual expression.
@@ -368,7 +368,7 @@ with its evidence. The design system should solve its ten recurring patterns onc
 | RD-3 | 3 Floor | Today, counts and a count session, waste, production, expiring and a batch, usage, daily sales, scan | §3 | RD-1 |
 | RD-4 | 4 Receiving | The receiving area (Pending, Receive, Suppliers; B-5), the invoice review, a delivery, a supplier | §4 | RD-1 |
 | RD-5 | 5 Owner | Dashboard, exceptions, reorder, reports, valuation, promotions, items and recipes | §5 | RD-1 |
-| RD-6 | 6 Marketing | The v3 landing with its copy rewritten (B-3), pricing, and the legal and support pages' layout | §6 | RD-1 |
+| RD-6 | 6 Marketing | The landing page on today's layout (C-124): its wording and the sections it lacks; pricing, and the legal and support pages' layout | §6 | RD-1 |
 | RD-7 | 7 Settings and founder | The Settings hub and its pages; the founder console last (it may follow the first customer) | §7 | RD-1 |
 
 "Screen sheets" are sections of [DESIGN_SCREEN_SPECS](DESIGN_SCREEN_SPECS.md). Steps 2–6 depend
@@ -534,7 +534,7 @@ The evaluation supports the owner's approval of the palette refinement (PD-89). 
 | 5 | `app/web/static/css/tokens/brand.css`, `tokens/semantic.css`, `components.css`, `surfaces/app.css` | The system as built |
 | 6 | `app/web/templates/components/` (five files) | The macros a design maps to |
 | 7 | `docs/product/PRODUCT_GLOSSARY.md` | The words |
-| 8 | `var/design/comps/v3/` (`SPEC.md` and `png/`) | The marketing art direction |
+| 8 | `var/design/comps/v3/` (`SPEC.md` and `png/`) | The marketing art direction, for reference: its layout is not built (C-124) |
 | 9 | `var/design/colour/colour-directions.html` | Rules F1–F6 and contrast lessons from the earlier palette exercise; reference only, not a source of current brand directions |
 | 10 | `vision-annotated.md` (the owner's notes, annotated, §7.5) | The owner's intent, each part marked as designed now or not |
 | 11 | `var/design/handoff/screens/` (76 screenshots, 38 pages × desktop and phone, named by workflow) | How it looks today, and the content for the deep-blue palette explorations' dashboard and inventory table; the full capture of 127 pages is in `var/design/handoff/parity/` |

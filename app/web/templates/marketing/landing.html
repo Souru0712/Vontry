@@ -1,5 +1,6 @@
-{#- The landing page keeps its own header and stylesheet until the redesign replaces it
-    (step 6, C-90 B-3); FE-6 wave B took its inline styles out (plan §4.2). -#}
+{#- The landing page keeps its own header and stylesheet (plan §4.2) and today's layout (C-124).
+    `data-motion` says how a part arrives and `data-before` what a figure read earlier (ADR-0114):
+    css/surfaces/landing-motion.css and js/landing-motion.js. Without them the page is whole. -#}
 {% extends "layouts/marketing.html" %}
 {% block meta %}<title>{{ title or "Vontry" }} &mdash; stock that counts itself</title>
 <meta name="description" content="Vontry connects to Square and keeps inventory current by count, weight and volume. Photograph a delivery invoice and the counts update themselves.">
@@ -11,11 +12,14 @@
 <meta name="twitter:card" content="summary_large_image">
 {% endblock %}
 {% block stylesheets %}
+{# Before the sheets and not deferred: it must run before the first paint (ADR-0114). #}
+<script src="{{ asset_url('js/landing-motion.js') }}"></script>
 <link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/tokens/fonts.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/tokens/semantic.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/public.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/marketing.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/surfaces/landing-motion.css') }}">
 {% endblock %}
 {% block skip_class %}mk-skip{% endblock %}
 {% block header %}
@@ -42,7 +46,7 @@
     <div class="mk-wrap">
       <div class="hero-lede">
         <div class="mk-eyebrow"><s></s><span class="lbl">For small businesses on Square</span></div>
-        <h1 class="d1">Stock that<br>counts itself.</h1>
+        <h1 class="d1"><span>Stock that</span><br><span>counts itself.</span></h1>
         <p class="mk-body">Connect Square once. Bags, grams and millilitres stay current &mdash; and you
           are told what runs out next.</p>
         <div class="hero-cta">
@@ -52,7 +56,7 @@
         <p class="mk-small hero-note">30 days free, on the full product. No card required.</p>
       </div>
 
-      <div class="mk-panel" aria-hidden="true">
+      <div class="mk-panel" data-motion="stock" aria-hidden="true">
         <div class="mk-card">
           <div class="card-head">
             <div>
@@ -65,9 +69,9 @@
             <span>Item</span><span>Track</span><span>On hand</span>
             <span class="mk-end">Cover</span>
           </div>
-          <div class="stock-row">
+          <div class="stock-row" data-sells>
             <div class="it"><i class="dot low"></i>Oat milk 1L</div>
-            <div class="mode">Volume</div><div class="mk-qty">18.4 L</div><div class="cov low">2.1</div>
+            <div class="mode">Volume</div><div class="mk-qty" data-before="18.8 L|18.6 L">18.4 L</div><div class="cov low" data-before="2.2">2.1</div>
           </div>
           <div class="stock-row">
             <div class="it"><i class="dot"></i>House blend beans</div>
@@ -97,10 +101,10 @@
 
   {# ---- 2. trust --------------------------------------------------- #}
   <section class="trust mk-on-dark" id="trust">
-    <div class="mk-wrap">
+    <div class="mk-wrap" data-motion="group">
       <div class="lbl">Works with the Square account you already have</div>
       <p class="trust-lead">Square stays the source of truth. <br>Vontry keeps it honest.</p>
-      <div class="facts">
+      <div class="facts" data-motion="line">
         <div class="f">
           <div class="k">Read</div>
           <p class="v">Catalog, inventory and orders, pulled on a sync cadence you set.</p>
@@ -124,11 +128,11 @@
   {# ---- 3. dimensions ---------------------------------------------- #}
   <section class="dims" id="dimensions">
     <div class="mk-wrap">
-      <div class="dims-head">
+      <div class="dims-head" data-motion="group">
         <div class="lbl">01 &mdash; How quantity stays true</div>
         <h2 class="h2">Businesses do not hold stock <br>one way. So we don't count it one way.</h2>
       </div>
-      <div class="bento">
+      <div class="bento" data-motion="frame">
         <div class="cell">
           <div class="glyph">each</div>
           <h3 class="h3">Count</h3>
@@ -151,7 +155,7 @@
           <p class="how">One latte takes 220 ml of milk out of stock. Automatically.</p>
         </div>
       </div>
-      <p class="mk-small dims-support">Stock is shown in whatever unit you actually think in. Every
+      <p class="mk-small dims-support" data-motion="self">Stock is shown in whatever unit you actually think in. Every
         physical count and every delivery re-anchors the item, so error cannot accumulate.</p>
     </div>
   </section>
@@ -159,7 +163,7 @@
   {# ---- 4. receiving ----------------------------------------------- #}
   <section class="recv" id="receiving">
     <div class="mk-wrap">
-      <div class="shot" aria-hidden="true">
+      <div class="shot" data-motion="note" aria-hidden="true">
         <div class="doc">
           <div class="doc-head"><b>Harbour Dairy Co.</b><em>Delivery note 40118</em></div>
           <div class="doc-line"><span>Semi-skimmed 2L</span><span>12 x 2L</span></div>
@@ -167,7 +171,7 @@
           <div class="callout">
             <span class="src">&ldquo;4 cases of 6 x 1L&rdquo;</span>
             <span class="arw">&rarr;</span>
-            <span class="res">24&nbsp;000 ml</span>
+            <span class="res" data-before="&nbsp;6&nbsp;000 ml|12&nbsp;000 ml|18&nbsp;000 ml">24&nbsp;000 ml</span>
           </div>
           <div class="doc-line"><span>Double cream</span><span>6 x 1L</span></div>
           <div class="doc-line"><span>Salted butter</span><span>2 kg</span></div>
@@ -176,7 +180,7 @@
           <div class="doc-foot">Delivered 06 Sep</div>
         </div>
       </div>
-      <div class="recv-side">
+      <div class="recv-side" data-motion="group">
         <div class="lbl">02 &mdash; Receiving</div>
         <h2 class="h2">Photograph the delivery note. Do not type it.</h2>
         <p class="mk-body">The job that actually hurts is re-typing a delivery note into the POS. So don't.</p>
@@ -205,13 +209,13 @@
   {# ---- 5. the loop ------------------------------------------------ #}
   <section class="loop" id="loop">
     <div class="mk-wrap">
-      <div class="loop-head">
+      <div class="loop-head" data-motion="group">
         <div class="lbl">03 &mdash; The loop</div>
         <h2 class="h2">It runs whether you <br>look at it or not.</h2>
         <p class="mk-body">Nobody opens an inventory tool every morning. So the work happens on a schedule,
           the alerts come to you, and the only thing you are asked to do is photograph a delivery.</p>
       </div>
-      <div class="scale">
+      <div class="scale" data-motion="loop">
         <div class="mk">
           <div class="k">Sync</div>
           <p class="c">Catalog, counts and orders, on the cadence you set.</p>
@@ -235,11 +239,11 @@
   {# ---- 6. pricing ------------------------------------------------- #}
   <section class="price" id="pricing">
     <div class="mk-wrap">
-      <div class="price-head">
+      <div class="price-head" data-motion="group">
         <div class="lbl">04 &mdash; Pricing</div>
         <h2 class="h2">One product, <br>two ways to feed it sales.</h2>
       </div>
-      <div class="plans">
+      <div class="plans" data-motion="cards">
         {% for plan in plans %}
         <div class="plan">
           <div class="pn">{{ plan.name }}</div>
@@ -258,7 +262,7 @@
         </div>
         {% endfor %}
       </div>
-      <div class="price-close">
+      <div class="price-close" data-motion="self">
         <p class="mk-small">30 days free on the plan you pick, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
         <div class="cluster">
           <a class="link" href="/pricing">See what each plan includes</a>

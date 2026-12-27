@@ -145,11 +145,13 @@ app/web/static/
 │   ├── utilities.css              small, muted, num, visually-hidden, a short list of spacing helpers
 │   ├── surfaces/
 │   │   ├── marketing.css          from landing.css, on shared tokens
+│   │   ├── landing-motion.css     how the landing page's parts arrive (ADR-0114)
 │   │   ├── app.css                app header, nav, switcher, floor tiles
 │   │   ├── auth.css               narrow form column
 │   │   └── founder.css
 │   └── pages/
 │       └── scan.css               from the <style> block in app/scan.html
+├── js/landing-motion.js           when each part of the landing page plays (ADR-0114)
 ├── vendor/zxing.min.js            unchanged
 └── landing.css                    kept until FE-6 wave B, removed in FE-7 with approval
 ```
@@ -406,7 +408,7 @@ brand.css (primitives)      semantic.css (roles)              component use
 | Measure | `--measure-xs` 440, `--measure-sm` 620, `--measure-md` 680, `--measure-lg` 760, `--measure-xl` 860 px (FE-6 wave A: the founder's health table); `--container-app` 1280 (RD-1; 1180 before), `--container-marketing` 1680 px | inline `max-width` (N-10), `.wrap` |
 | Shape | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill`; `--border-width` | `--r-sm`, `--r`, `--r-lg`, `--r-pill`, `--r-chip`, `--r-panel` |
 | Depth | `--shadow-sm`, `--shadow-md`, `--shadow-lg`; `--z-header`, `--z-overlay` | `--shadow*`, `--z-head` |
-| Motion | `--duration-fast`, `--duration-base`, `--easing-standard` (zero under reduced motion) | literals |
+| Motion | `--duration-fast`, `-base`, `-reveal`, `-draw`; `--easing-standard`, `--easing-enter`; `--stagger`, `--reveal-distance` (C-124: the landing page's, whose rules sit in a `prefers-reduced-motion: no-preference` query) | literals |
 | Control | `--control-height` (44 px on coarse pointers) | the UX-03 media rule |
 
 Component tokens (for example `--btn-radius`) are added only when a component needs a value

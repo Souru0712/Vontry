@@ -215,7 +215,8 @@ console is never seen by a customer, so it is restyled last (B-8).
 
 ### 4.2 Marketing site
 
-The v3 sections, with their copy rewritten against today's product (B-3):
+The sections the page is to cover, with copy that matches today's product (B-3). Since C-124
+(2026-12-27) they go on today's layout, not v3's:
 
 1. Hero.
 2. How stock is held: the ledger.
@@ -380,7 +381,7 @@ it is a visual change or product scope that needs its own decision.
 |---|---|---|
 | B-1 | Keep the locked visual system (palette, Inter Tight / Inter / IBM Plex Mono, the mark, the precision-instrument theme) and refine it, or commission a new brand first | Keep: the app and the landing page already share it, and a new brand would hold every screen until it is done. **Approved (C-90); colour reopened 2026-12-15 by C-94 (PD-88); deep blue chosen by C-96, its palette approved under PD-89; the mark changed 2026-12-24 by C-117** |
 | B-2 | The hero and dates frames: real photographs (shot on a phone against a dark wall, at the comps' crop and grade) or the CSS-composed versions | Composed now; photographs swapped in whenever they exist, since nothing else waits on them |
-| B-3 | The v3 comps replace the live landing page, with the copy rewritten against today's product ([§2.2](#22-the-v3-comps-copy-is-out-of-date-code-doc)) | Yes: the layout stands, and the copy must change anyway |
+| B-3 | The v3 comps replace the live landing page, with the copy rewritten against today's product ([§2.2](#22-the-v3-comps-copy-is-out-of-date-code-doc)) | Yes: the layout stands, and the copy must change anyway. **Amended 2026-12-27 by C-124:** today's layout stays; the copy still changes |
 | B-4 | Navigation by role: groups as in [§4.3](#43-application-navigation-by-role-b-4), a bottom bar on phones (Today, Receive, Count, Waste, More), grouped navigation on desktops | Yes: same routes and checks; the 15 to 20 links stop being one strip |
 | B-5 | The receiving area ([§4.4](#44-receiving-area)): Pending, Receive, Suppliers; the received-value arc for those who see costs; rows marked in colour and words; unmatched lines first | Yes: all over today's records and pages |
 | B-6 | The owner's ideas that are product scope ([§7](#7-the-owners-notes-mapped-to-r1)): (a) purchase orders (rows 4, 5, 11's "Ordered"); (b) vendor-website import by cookies; (c) a "Paid" status; (d) a business-wide movement log | (a) stays in R1.1 (C-29), unless the owner moves WF-06 by its own decision; (b) and (c) not planned; (d) a separate small task beside the redesign, not inside it |

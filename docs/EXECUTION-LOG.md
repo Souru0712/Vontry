@@ -5,6 +5,68 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — The landing page moves, on today's layout (C-124)
+
+Owner, on the motion proposal: "Approve, keep layout". Their brief asked for motion that enhances the
+approved design and never changes it. A new decision record: ADR-0114.
+
+**Implemented**
+
+| Where | What happens, once |
+|---|---|
+| Hero | The words arrive in reading order and the stock card with them; its rows fill in; two lattes sell (oat milk 18.8, 18.6, 18.4 L, cover 2.2 to 2.1); its dot turns, and "2 items below reorder point" slides into the card's foot |
+| Delivery note | A band of light passes down it and each line sharpens; "4 cases of 6 x 1L" is outlined and becomes 24 000 ml; the butter line is flagged. Steps 01, 02 and 03 light as each happens |
+| Four facts, the loop | One line is drawn from the left and each column follows it; then a dot goes along the loop and each step's own dot answers |
+| Three ways to count, plans, every heading | Arrive as they are reached: the cards' frame first, then their contents; the plans one after the other |
+| Buttons, links, header | Buttons settle to 98 % when pressed; an underline is drawn again on hover; a plan's border darkens; the header marks the section being read; links within the page scroll smoothly |
+
+- `surfaces/landing-motion.css` holds all the timing, `js/landing-motion.js` only starts each part, and
+  the page's markup says what a part does (`data-motion`) and what a figure read earlier (`data-before`).
+  No library. About 18 KB before compression.
+- Someone who asked for less motion, or whose browser did not load the script, sees the finished page
+  at once.
+
+**Different from the proposal**
+- The headline starts faint, not invisible: invisible, it counted as shown about 600 ms later than before.
+- The stock card's frame arrives as the page opens on every screen. On a phone its top is on the first
+  screen, which would have had an empty strip there; its rows still wait to be reached.
+- Each fact follows the line as it reaches that column (200 ms), not 70 ms after the one before, which
+  would have put the text ahead of the line.
+- The loop's dot moves at an even speed, or it would not meet the steps' dots. It, and the lit step
+  numbers, show from 1081 px: below that the loop is on two rows, and the steps are under the note.
+- The conversion counts case by case (6 000, 12 000, 18 000, 24 000 ml), and the lines below each note
+  make room for it, so the paper never shows a gap.
+
+**Verified**
+- The finished page is the still page to the pixel at 320, 375, 768, 1081, 1280 and 1920 px, and the
+  still page is the one approved before this change at the last five.
+- `tests/test_browser_motion.py`, 12 passed; its picture test fails when one part is moved by 1 px. It
+  also holds: nothing moves five seconds after the last part starts, no layout shift, no console errors,
+  axe clean, nothing hidden under the keyboard, and the page whole without motion or script.
+- The largest item on the first screen appears when it did before (124 to 184 ms, against 140 to 168).
+  At a quarter of the processor's speed, no frame took longer than 34 ms while scrolling the page.
+- In WebKit, Safari's engine: the same pixels at the end at 375 and 1280 px, no errors.
+- Full suite on SQLite: 1859 passed, 37 skipped (PostgreSQL only, run in CI). The other `-m browser`
+  tests: 9 passed. `ruff`, `mypy` and `scripts/check_docs.py` clean.
+- Not checked: Firefox (its installed build does not start here), Safari itself, a real phone, a screen
+  reader.
+
+**Files changed**
+- New: `surfaces/landing-motion.css`, `static/js/landing-motion.js`, `tests/test_browser_motion.py`,
+  `tests/test_landing_motion.py`, ADR-0114.
+- `marketing/landing.html`, `tokens/semantic.css`, `test_style_rules.py`; `test_browser_accessibility.py`
+  opens pages with reduced motion, so it judges a page that stands still; `ci.yml` runs the new browser
+  test. Docs: C-124, DESIGN_SCREEN_SPECS §6.1, DESIGN_HANDOFF, REDESIGN_BRIEF, the RD-6 row,
+  FRONTEND_ARCHITECTURE_PLAN, WORKFLOW_UX_AUDIT D-4, CLAUDE.md.
+
+**Open issues**
+- RD-6 still has this page's wording (MKT-01, MKT-02) and the sections it lacks, such as dates.
+- No contract notice is owed (C-84): no legal text, price or sub-processor changes.
+
+**Decisions for the owner:** none.
+
+**Next task:** RD-2, or what is left of RD-6 if the marketing pages go first.
+
 ## 2026-12-27 — One public footer, none when signing in, and a sign-up button on the landing page
 
 Owner: "sign up button on landing page"; "sign up/login page should not have the footer portion";
