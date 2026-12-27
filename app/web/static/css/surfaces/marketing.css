@@ -172,7 +172,7 @@ ul{margin:0;padding:0;list-style:none}
 /* ---- 5. dates --------------------------------------------------------- */
 /* The receiving section turned round: the words first, then the card. */
 .dates .mk-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.16fr)}
-.batch-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:1rem;
+.batch-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.6fr);align-items:center;gap:1rem;
   padding:1.25rem 1.8rem;border-bottom:1px solid var(--color-border-faint)}
 .batch-row .by{display:flex;align-items:center;gap:.7rem;font-weight:500}
 .batch-row .in{font-size:.92rem;color:var(--color-text-muted)}
