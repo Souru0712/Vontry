@@ -366,6 +366,16 @@ CASES = [
         [{"request": _at("/app/waste")}],
     ),
     Case(
+        "structure.page_header",
+        "app/counts.html",
+        '<div class="page-head"><div class="titles"><span class="eyebrow">Stock · Counts</span>'
+        '<h1>Counts</h1></div><div class="actions">'
+        '<a class="btn secondary" href="/app/scan">Scan</a></div></div>',
+        '{% call structure.page_header(request, "Counts") %}'
+        '{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}',
+        [{"request": _at("/app/counts")}],
+    ),
+    Case(
         "structure.plain_header",
         "auth/login.html",
         "<h1>Log in</h1>",

@@ -4,7 +4,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 {{ feedback.flash(message) }}
-{{ structure.page_header(request, "Counts") }}
+{% call structure.page_header(request, "Counts") %}{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}
 <p class="lede">Count what is on the shelf. Each item is compared with what the stock should have been at
 the moment you counted it, and the differences are posted as count variances.</p>
 

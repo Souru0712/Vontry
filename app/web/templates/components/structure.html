@@ -7,14 +7,17 @@
     Writes: div.page-head > div.titles holding a link back (a.back, an arrow then `back_label`) when
     `back_href` is given, else where the page is in the navigation (span.eyebrow, "Stock · Items");
     then the page's one h1; then p.where when `lede` is given. Words that need markup or
-    conditions are set first with a set block and passed in. -#}
+    conditions are set first with a set block and passed in. Called as a block, its contents are the
+    page's actions, in div.actions beside the title; one primary at most. -#}
 {% macro page_header(request, title, lede=none, back_href=none, back_label=none) -%}
 {% set group = navigation(request).group -%}
+{% set actions = caller()|trim if caller else none -%}
 <div class="page-head"><div class="titles">
 {%- if back_href %}<a class="back" href="{{ back_href }}">{{ icons.icon("back", 16) }}{{ back_label }}</a>
 {%- elif group %}<span class="eyebrow">{{ group.where }}</span>
 {%- endif %}<h1>{{ title }}</h1>
-{%- if lede %}<p class="where">{{ lede }}</p>{% endif %}</div></div>
+{%- if lede %}<p class="where">{{ lede }}</p>{% endif %}</div>
+{%- if actions %}<div class="actions">{{ actions }}</div>{% endif %}</div>
 {%- endmacro %}
 
 {#- plain_header(title, lede=none)

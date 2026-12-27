@@ -176,3 +176,20 @@ def test_an_employee_counts_without_seeing_money_and_read_only_only_reads(
     listing = reader.get("/app/counts").text
     assert "Start counting" not in listing
     assert reader.post("/app/counts", data={"location_id": location.id}).status_code == 403
+
+
+def test_scan_is_an_action_of_receiving_counts_and_a_count_in_progress(db, tenant, location, bar):
+    """C-110: a secondary action beside the page's title, gone once the count is posted."""
+    action = '<div class="actions"><a class="btn secondary" href="/app/scan">Scan</a></div>'
+    owner = signed_in(db, tenant)
+    url = started(owner, location)
+    for path in ("/app/receiving", "/app/deliveries", "/app/suppliers", "/app/counts", url):
+        assert action in owner.get(path).text, path
+
+    owner.post(
+        f"{url}/lines",
+        data={"item_id": bar["ale"].inventory_item_id, "quantity": "10", "unit": "each"},
+    )
+    posted = owner.post(f"{url}/post").text
+    assert "Posted" in posted
+    assert 'class="actions"' not in posted

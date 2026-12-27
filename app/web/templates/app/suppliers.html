@@ -4,7 +4,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 {{ feedback.flash(message) }}
-{{ structure.page_header(request, "Suppliers") }}
+{% call structure.page_header(request, "Suppliers") %}{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}
 <p class="small">{% if show == "all" %}<a href="/app/suppliers">Active only</a>{% else %}<a href="/app/suppliers?show=all">Show deactivated too</a>{% endif %}</p>
 {% if not suppliers %}
   <div class="card"><p class="u-m-0">No suppliers yet.</p></div>

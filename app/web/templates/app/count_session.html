@@ -2,13 +2,14 @@
 {% import "components/actions.html" as actions %}
 {% import "components/data.html" as data %}
 {% import "components/feedback.html" as feedback %}
+{% import "components/structure.html" as structure %}
 {% block content %}
 {{ feedback.flash(message) }}
-<p class="small"><a href="/app/counts">&larr; Counts</a></p>
-<h1>Count {{ count.id }}</h1>
-<p class="lede">{{ scopes[count.scope] }} at {{ location.name if location else "" }}.
+{% set where %}{{ scopes[count.scope] }} at {{ location.name if location else "" }}.
 {% if count.status == "open" %}Started {{ count.started_at|local("%d %b %H:%M %Z") }} by {{ people.get(count.started_by_user_id, "Vontry") }}.
-{% else %}Posted {{ count.posted_at|local("%d %b %Y %H:%M %Z") }} by {{ people.get(count.posted_by_user_id, "Vontry") }}.{% endif %}</p>
+{% else %}Posted {{ count.posted_at|local("%d %b %Y %H:%M %Z") }} by {{ people.get(count.posted_by_user_id, "Vontry") }}.{% endif %}{% endset %}
+{% call structure.page_header(request, "Count %d"|format(count.id), where, "/app/counts", "Counts") %}
+  {%- if count.status == "open" %}{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endif %}{% endcall %}
 
 {% if count.status == "open" %}
   {% if not entries %}
