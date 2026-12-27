@@ -5,6 +5,40 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — RD-1 completed: approved and merged (docs only)
+
+**Implemented**
+- Documentation only; no code, template, stylesheet or test changes.
+- **Approval.** The owner asked to see it running first, was given the customer demo built from the
+  branch, and answered "Merge it" when asked whether they approve the look and wording and want PR #106
+  merged. That approves the visual and wording changes listed in the next entry.
+- RD-1 is Completed (PR #106, merge commit `64fed66`).
+- **Left for RD-5:** on the dashboard the "Incomplete" notice touches the header's buttons. The same
+  markup and margins were on `main` before RD-1, so it is not part of that change; it is on the
+  dashboard's sheet (DESIGN_SCREEN_SPECS §5.1).
+
+**Verified**
+- PR #106's eight checks green before the merge; `main`'s files identical to the branch's.
+- In the demo built from the branch: signed in as Rosewood's Owner, one of its Employees and Juniper's
+  Owner, every page linked from the first screen opened; a page outside the Employee's role answered 403
+  and a missing item 404, each with its page.
+- `python scripts/check_docs.py`: clean.
+
+**Files changed**
+- `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF, DESIGN_SCREEN_SPECS), this log.
+
+**Open issues**
+- As before: RD-1 in Safari, on a real phone and with a screen reader.
+- No contract notice is owed (C-84).
+
+**Decisions for the owner**
+- None open.
+
+**Next task**
+- RD-2 to RD-6, in any order, each from its own approved round.
+
+---
+
 ## 2026-12-27 — RD-1: the redesign's foundation built
 
 **Implemented** (from the approved round 1; owner: "Build after merge", all of it as one pull request)

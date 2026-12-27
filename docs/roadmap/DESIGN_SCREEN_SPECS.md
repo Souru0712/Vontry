@@ -623,6 +623,8 @@ for the owner to confirm with step 2].
   per day, Value, Order, Status, Record count).
 - **Primary action:** the first needs-attention row's fix [OBS]; the header's actions today are
   Sync now, Receive delivery and Add item.
+- **To fix (owner, 2026-12-27):** the "Incomplete" notice touches the header's actions, with no space
+  between them. It did before RD-1 too; the owner left it for this step.
 - **States:** first run; nothing needs attention; more than shown; incomplete sales; connected,
   stale, failing, revoked; Square messages (`?connected`, sync failed, first sync failed); a
   period error; several locations.

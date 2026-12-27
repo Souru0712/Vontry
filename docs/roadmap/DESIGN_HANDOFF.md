@@ -140,7 +140,7 @@ prompt on Today to set a PIN shows only in a business with an active Employee ac
 | Element | Status |
 |---|---|
 | Type | **Kept.** **Inter Tight** for headings and display; **Inter** for body; **IBM Plex Mono** with tabular figures for anything machine-printed or counted (quantities, dates, codes, invoice numbers) |
-| Mark | **The counted o** (C-117): the o of "Vontry" is a solid dot; the small form is a V with a smaller dot. Until RD-1 the application shows the square with a dot (`partials/shared/brand_mark.html`). No filing or printed use until an attorney's search of the word is done |
+| Mark | **The counted o** (C-117): the o of "Vontry" is a solid dot; the small form is a V with a smaller dot. Since RD-1 (2026-12-27) the application shows it (`partials/shared/brand_mark.html`). No filing or printed use until an attorney's search of the word is done |
 | Brand direction | **Decided:** deep blue, with a deep-slate / blue-grey character. Do not reopen warm orange/red, vermilion, olive or an unrelated brand direction as competing options |
 | Conventions | **Retained as principles, not fixed styling:** calibrated readings, clear evidence, legible hierarchy, status in colour and words. **Hairline rules** are the preferred convention, tied to Vontry's precise, restrained identity, but not mandatory: borders, surface separation, whitespace and other treatments may be explored where they improve usability. **One clearly identifiable primary action** on every screen (§6.5). Specific border, surface, density and action treatments remain open unless explicitly required elsewhere (C-96) |
 | Exact palette | **Open for RD-6a:** exact primary blue, supporting/secondary/accent colours, neutral scale, surface hierarchy, link and focus colours, and logo treatment |
@@ -600,7 +600,7 @@ proposal instead of designing around it.
    as one pull request.
    *RD-1: round 1 reviewed 2026-12-25; its proposals and the review's ten changes are decided (C-120 to
    C-122). The seven component changes in its `NOTES.md` §4 were approved 2026-12-26.
-   Met 2026-12-27: the corrected round approved.*
+   Met 2026-12-27: the corrected round approved, then built and merged (PR #106).*
 
 ### 7.4 What comes back, and where
 
