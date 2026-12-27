@@ -2,7 +2,7 @@
 {#- The business at the header's right, and Log out. With several businesses the switcher's list names
     the current one; a phone shows the name alone, with the switcher in More. -#}
 {% set businesses = request.state.businesses or [] %}
-{% set current_name = business_name(request, tenant|default(none)) %}
+{% set current_name = current_business(request, tenant|default(none)) %}
 <div class="meta{% if businesses|length > 1 %} several{% endif %}">
   {% if current_name %}<span class="business" title="{{ current_name }}">{{ current_name }}</span>{% endif %}
   {% if businesses|length > 1 %}

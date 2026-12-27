@@ -6,7 +6,7 @@
     page, and the bar's More is a link to it. -#}
 {% set nav = navigation(request, mark=nav_mark|default(true)) %}
 {% set businesses = request.state.businesses or [] %}
-{% set current_name = business_name(request, tenant|default(none)) %}
+{% set current_name = current_business(request, tenant|default(none)) %}
 <nav class="phone-bar" aria-label="Main">
   {% for link in nav.bar %}
   <a href="{{ link.href }}"{% if link.current %} aria-current="{{ link.current }}"{% endif %}>{{ icons.icon(link.icon, 22) }}<span>{{ link.label }}</span></a>

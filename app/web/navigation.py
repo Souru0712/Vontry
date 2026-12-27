@@ -191,7 +191,7 @@ def build(path: str | None, permissions: Collection[str]) -> Navigation:
     )
 
 
-def business_name(request: Request, tenant: Tenant | None = None) -> str:
+def current_business(request: Request, tenant: Tenant | None = None) -> str:
     """The business the person is in, for the header and More: the switcher's current one, or the
     page's own on a support visit, which has no switcher."""
     current = [name for _id, name, on in getattr(request.state, "businesses", None) or () if on]

@@ -29,7 +29,7 @@ from app.units import (
     to_base,
 )
 from app.web.csrf import csrf_field, csrf_token
-from app.web.navigation import business_name, navigation
+from app.web.navigation import current_business, navigation
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -158,7 +158,7 @@ def can(request, key: str) -> bool:
 
 templates.env.globals.update(
     asset_url=asset_url,
-    business_name=business_name,
+    current_business=current_business,
     can=can,
     csrf_field=csrf_field,
     csrf_token=csrf_token,
