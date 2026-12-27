@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/layout.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/app.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/surfaces/legacy.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/utilities.css') }}">
 {% endblock %}
 {% block head %}{% endblock %}
@@ -29,7 +30,7 @@
 <body data-surface="{% block surface %}{% endblock %}">
 <a class="{% block skip_class %}skip{% endblock %}" href="#content">Skip to content</a>
 {% block header %}{% endblock %}
-<main{% block main_class %} class="wrap"{% endblock %} id="content">
+<main{% block main_class %} class="wrap legacy"{% endblock %} id="content">
 {% block notices %}{% endblock %}
 {% block content %}{% endblock %}
 </main>

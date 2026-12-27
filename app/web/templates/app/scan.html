@@ -32,7 +32,7 @@
     </form>
   </div>
 
-  <div id="panel" class="steps u-mt-4"></div>
+  <div id="panel" class="scan-result u-mt-4"></div>
 </div>
 
 {# Deferred: the 336 KB library must not hold up the script that makes the buttons work. #}
@@ -219,7 +219,7 @@
             (it.location ? '<div class="small muted">' + esc(it.location) + '</div>' : "") +
           '</div>' +
           '<div class="u-text-right">' +
-            '<div class="qty">' + esc(it.qty_label) + '</div>' +
+            '<div class="on-hand">' + esc(it.qty_label) + '</div>' +
             '<div class="small muted">on hand' +
               (it.cover_days ? " &middot; " + esc(it.cover_days) + " d cover" : "") + '</div>' +
           '</div>' +
