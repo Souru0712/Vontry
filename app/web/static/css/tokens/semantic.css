@@ -36,6 +36,7 @@
   --color-border-faint: var(--steel-100);  /* Barely there: grouped rows */
   --color-border-strong: var(--steel-800);  /* A rule that must read as a line (totals) */
   --color-border-hover: var(--steel-300);
+  --color-border-on-dark: var(--steel-450);  /* A rule that must read as a line on the dark frame (4:1) */
   --color-control-outline: var(--steel-450);  /* Field, select, checkbox and secondary-button boundary, 3:1 or more (F2) */
   --color-control-outline-hover: var(--prussian-600);  /* The same boundary under the pointer */
 

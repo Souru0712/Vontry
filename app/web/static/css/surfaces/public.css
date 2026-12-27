@@ -1,0 +1,21 @@
+/* What the landing page and the other public pages share (/pricing, /terms, /privacy, /subprocessors,
+   /support): the mark and the footer. It stands alone, on the tokens: the landing page links neither
+   the shared sheets nor surfaces/app.css. */
+@layer surface {
+/* The counted o (C-117), as partials/shared/brand_mark.html. */
+.mk-mark{display:inline-flex;align-items:baseline;font:600 19px/1 var(--font-display);
+  letter-spacing:var(--tracking-display);color:var(--color-text);white-space:nowrap}
+.mk-mark i{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--color-chrome-mark);
+  margin:0 .0049em 0 -.0227em;translate:0 .006em}
+
+.site-foot{background:var(--color-text);padding:clamp(3rem,5vw,5rem) clamp(1.25rem,5vw,6rem)}
+/* The landing page's own margins: 1680px less its padding on either side. */
+.site-foot .foot-row{max-width:calc(1680px - 2 * clamp(1.25rem,5vw,6rem));margin:0 auto;display:flex;
+  align-items:flex-start;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.site-foot .mk-mark{color:var(--color-text-on-dark)}
+.site-foot .mk-mark i{background:var(--color-mark-on-dark)}
+.site-foot nav{display:flex;flex-wrap:wrap;gap:2rem;font:400 .9rem/1.55 var(--font-body)}
+.site-foot nav a{color:var(--color-text-on-dark-muted);text-decoration:none}
+.site-foot nav a:hover{color:var(--color-text-on-dark)}
+.site-foot nav a:focus-visible{outline:2px solid var(--color-focus-on-dark);outline-offset:3px;border-radius:3px}
+}

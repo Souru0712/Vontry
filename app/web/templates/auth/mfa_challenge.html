@@ -11,6 +11,6 @@
     {{ forms.field("Code", "code", required=true, autofocus=true, attrs={"autocomplete": "one-time-code", "inputmode": "text", "spellcheck": "false"}) }}
     {{ actions.button("Sign in") }}
   {% endcall %}
-  <p class="small muted">No phone and no recovery codes? Contact support from your account email.</p>
+  <p class="small muted">No phone and no recovery codes? <a href="mailto:{{ public.support_email }}">Contact support</a> from your account email.</p>
 </div>
 {% endblock %}

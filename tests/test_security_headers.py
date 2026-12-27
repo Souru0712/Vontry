@@ -125,4 +125,4 @@ def test_templates_see_only_public_settings(client):
     for secret in ("secret_key", "encryption_key", "stripe_secret_key", "database_url"):
         assert not hasattr(exposed, secret)
     # Still enough for the pages that use it.
-    assert exposed.support_email in client.get("/login").text
+    assert exposed.support_email in client.get("/pricing").text

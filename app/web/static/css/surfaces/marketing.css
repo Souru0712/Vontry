@@ -28,13 +28,6 @@ ul{margin:0;padding:0;list-style:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---- brand + CTA family ---------------------------------------------- */
-/* The counted o (C-117), as partials/shared/brand_mark.html: this page links its own sheet. */
-.mk-mark{display:inline-flex;align-items:baseline;font:600 19px/1 var(--font-display);
-  letter-spacing:var(--tracking-display);color:var(--color-text);white-space:nowrap}
-.mk-mark i{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--color-chrome-mark);
-  margin:0 .0049em 0 -.0227em;translate:0 .006em}
-.mk-on-dark .mk-mark{color:var(--color-text-on-dark)}
-.mk-on-dark .mk-mark i{background:var(--color-mark-on-dark)}
 .mk-pill{display:inline-flex;align-items:center;justify-content:center;background:var(--color-accent);
   color:var(--color-text-on-accent);border-radius:var(--radius-pill);padding:.95rem 1.85rem;font-size:1rem;
   font-weight:500;letter-spacing:-.01em;border:1px solid var(--color-accent);cursor:pointer;
@@ -42,7 +35,7 @@ ul{margin:0;padding:0;list-style:none}
 .mk-pill:hover{background:var(--color-accent-hover)}
 .mk-pill:active{transform:translateY(1px)}
 .ghost{display:inline-flex;align-items:center;border:1px solid var(--color-border);border-radius:var(--radius-pill);
-  padding:.62rem 1.25rem;font-size:.94rem;font-weight:500;transition:border-color .18s ease}
+  padding:.62rem 1.25rem;font-size:.94rem;font-weight:500;transition:border-color .18s ease,background .18s ease,color .18s ease}
 .ghost:hover{border-color:var(--color-text)}
 .link{display:inline-flex;align-items:center;gap:.4rem;font-size:1rem;font-weight:500;
   border-bottom:1px solid currentColor;padding-bottom:.15rem;transition:opacity .18s ease}
@@ -55,7 +48,12 @@ ul{margin:0;padding:0;list-style:none}
 .site-head .mk-wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
   gap:1.5rem;padding-block:1.35rem}
 .site-head .mk-mark{justify-self:start}
-.site-head .ghost{grid-column:3;justify-self:end}
+.site-head .head-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:.4rem;white-space:nowrap}
+/* "Start free" is the outlined button: a page with a dark section keeps one filled one (RD-1). */
+.site-head .ghost{border-color:var(--color-text)}
+.site-head .ghost:hover{background:var(--color-text);color:var(--color-bg)}
+.log-in{padding:.62rem .8rem;font-size:.94rem;font-weight:500}
+.log-in:hover{color:var(--color-accent)}
 .site-nav{display:flex;gap:2.2rem;font-size:.94rem;color:var(--color-text-muted)}
 .site-nav a:hover{color:var(--color-text)}
 /* A link in the header brings its section to rest below the header, not under it. */
@@ -116,10 +114,10 @@ ul{margin:0;padding:0;list-style:none}
 /* Four facts, and the loop's four steps, on the same columns: one rule above, one left edge. */
 .facts,.scale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:2.4rem;
   margin-top:clamp(2.5rem,5vw,5rem)}
-.facts .f,.mk{border-top:1px solid var(--color-border-strong);padding:1.6rem 2.4rem 0 0}
-.facts .k{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.2em;
-  text-transform:uppercase;color:var(--color-accent-on-dark);margin-bottom:1rem}
-.facts .v{font-size:.94rem;line-height:1.55;color:var(--color-text-on-dark-secondary)}
+.facts .f,.mk{border-top:1px solid var(--color-border-on-dark);padding:1.6rem 2.4rem 0 0}
+.facts .k,.mk .k{font:600 1.2rem/1.3 var(--font-display);letter-spacing:-.01em;margin-bottom:.6rem}
+.facts .v,.mk .c{font-size:1.0625rem;line-height:1.6}
+.facts .v{color:var(--color-text-on-dark-secondary)}
 
 /* ---- 3. dimensions ---------------------------------------------------- */
 .dims{padding-block:var(--sec)}
@@ -193,12 +191,10 @@ ul{margin:0;padding:0;list-style:none}
 .loop-head .lbl{margin-bottom:1.5rem}
 .loop-head .h2{margin-bottom:1.5rem}
 .loop-head .mk-body{max-width:47rem}
-.mk{position:relative}
+.mk{position:relative;border-top-color:var(--color-border-strong)}
 .mk::before{content:"";position:absolute;left:0;top:calc(-.3rem - .5px);width:.6rem;height:.6rem;
   border-radius:50%;background:var(--color-accent)}
-.mk .k{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.19em;
-  text-transform:uppercase;margin-bottom:.65rem}
-.mk .c{font-size:.9rem;line-height:1.5;color:var(--color-text-muted)}
+.mk .c{color:var(--color-text-muted)}
 
 /* ---- 6. pricing ------------------------------------------------------- */
 .price{padding-block:var(--sec)}
@@ -228,21 +224,19 @@ ul{margin:0;padding:0;list-style:none}
   flex-wrap:wrap;margin-top:clamp(2.5rem,4.5vw,4.5rem)}
 .price-close .cluster{display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
 
-/* ---- footer ----------------------------------------------------------- */
-.site-foot{background:var(--color-text);padding-block:clamp(3rem,5vw,5rem)}
-.site-foot .mk-wrap{display:flex;align-items:flex-start;justify-content:space-between;
-  gap:2rem;flex-wrap:wrap}
-.site-foot nav{display:flex;gap:2rem;font-size:.9rem;color:var(--color-text-on-dark-muted);flex-wrap:wrap}
-.site-foot nav a:hover{color:var(--color-bg)}
-
 /* ---- responsive ------------------------------------------------------- */
 @media (max-width:1080px){
   .hero .mk-wrap,.recv .mk-wrap{grid-template-columns:minmax(0,1fr);gap:3.5rem}
   .hero-lede{max-width:38rem}
   .facts,.scale{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (max-width:900px){
+  .site-nav{gap:1.4rem}
+}
 @media (max-width:760px){
   .site-nav{display:none}
+  .site-head .mk-wrap{grid-template-columns:auto 1fr;gap:1rem}
+  .site-head .head-actions{grid-column:2}
   .facts,.scale,.bento{grid-template-columns:minmax(0,1fr)}
   .cell{display:block}
   .h2 br,.trust-lead br{display:none}

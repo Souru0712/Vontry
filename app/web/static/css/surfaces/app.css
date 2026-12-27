@@ -9,7 +9,7 @@ body[data-surface="app"] { position: relative; min-height: 100vh; display: flex;
 .app-main > .wrap:not(.legacy) > * + * { margin-top: var(--space-6); }
 .app-main > .wrap:not(.legacy) > .notice + .notice { margin-top: var(--space-2); }
 
-/* ---- The footer: the same on all four frames ---- */
+/* ---- The footer of the application and the founder console ---- */
 footer.site { padding: var(--space-5) var(--space-7); border-top: var(--hairline) solid var(--color-border); background: var(--color-bg);
   color: var(--color-text-muted); font-size: var(--text-sm); }
 footer.site .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); }

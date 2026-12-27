@@ -31,13 +31,34 @@ def links(html: str, inside: str) -> set[str]:
     return {href for href in re.findall(r'href="([^"]+)"', block.group(0))}
 
 
-@pytest.mark.parametrize("page", ["/", "/pricing", "/login"])
-def test_every_footer_link_opens_signed_out(db, page):
+def footer(html: str) -> str | None:
+    found = re.search(r"<footer\b.*?</footer>", html, re.S)
+    return found and found.group(0)
+
+
+def test_every_public_page_has_the_landing_pages_footer_and_its_links_open(db):
+    """One footer for the public site (owner, 2026-12-27), and each of its links opens signed out."""
     with TestClient(app) as client:
-        found = links(client.get(page).text, "footer")
-        assert set(PAGES) - {"/terms", "/privacy"} <= found and {"/terms", "/privacy"} <= found
+        shown = {page: footer(client.get(page).text) for page in ("/", "/pricing", *PAGES)}
+        assert shown["/"] and set(shown.values()) == {shown["/"]}
+        found = links(shown["/"], "footer")
+        assert {"/pricing", "/login", *PAGES} <= found
         for href in found - {h for h in found if h.startswith("mailto:")}:
             assert client.get(href).status_code == 200, href
+
+
+@pytest.mark.parametrize("page", ["/login", "/signup", "/password/forgot"])
+def test_signing_in_has_no_footer(db, page):
+    """Owner, 2026-12-27. What the form needs it links itself: the Terms and Privacy Policy here
+    below, and the support address on the two-step code's page (tests/test_mfa.py)."""
+    with TestClient(app) as client:
+        response = client.get(page)
+    assert response.status_code == 200 and footer(response.text) is None
+
+
+def test_the_landing_page_offers_signing_up_in_its_header(db):
+    with TestClient(app) as client:
+        assert {"/signup", "/login"} <= links(client.get("/").text, "header")
 
 
 def test_signing_up_names_the_terms_and_the_privacy_policy(db):
