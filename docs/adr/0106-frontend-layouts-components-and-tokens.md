@@ -98,3 +98,5 @@ services, models, permissions or behaviour:
     components and tokens, and is merged before the first customer is onboarded (C-89).
   - FE-7 comes only after the migration, once the legacy references are verified, and before the
     redesign's step 1 (C-92).
+  - RD-1, 2026-12-27: the redesign's first step, on these layouts, components and tokens. What it
+    added is in the plan's §4.7.

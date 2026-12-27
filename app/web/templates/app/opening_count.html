@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Count your stock", back_href="/app", back_label="Dashboard") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Count your stock", back_href="/app", back_label="Dashboard") }}
 <p class="small muted">Walk the shelves and type what you find. Leave anything blank to skip it. Items you have not counted before start from this number; the rest are corrected to it.</p>
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if place and p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/onboarding/count?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>

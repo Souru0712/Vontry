@@ -3,7 +3,7 @@
 {% import "components/data.html" as data %}
 {% import "components/feedback.html" as feedback %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 {% if step0 %}
 {% call actions.post_form(request, "/app/onboarding/payments", "card u-mb-4") %}
   <p class="u-mt-0 u-mb-2"><strong>How do you take payments today?</strong> <span class="small muted">It decides how your sales reach your stock.</span></p>
@@ -69,7 +69,7 @@
   {% if not attention %}
     <p class="small muted u-m-0">Nothing needs attention right now.</p>
   {% else %}
-  <ul class="attention u-list-none u-p-0 u-m-0">
+  <ul class="attention-list u-list-none u-p-0 u-m-0">
     {% for v in attention %}
     <li class="attention-item{% if v.severity == 'info' %} quiet{% endif %}">
       <span class="pill {{ v.severity }}">{{ v.severity }}</span>
@@ -156,7 +156,7 @@
   {% endif %}
   {% for name, bucket in by_dimension.items() %}
   <div class="card">
-    <div class="stat-label"><span class="pill {{ name }}">{{ name }}</span></div>
+    <div class="stat-label"><span class="chip {{ name }}">{{ name }}</span></div>
     <div class="stat">{{ bucket.count }}</div>
     <div class="small muted">{% if costs %}{{ bucket.value_cents|money(currency) }} &middot; {% endif %}{{ bucket.at_risk }} at risk</div>
   </div>
@@ -202,7 +202,7 @@
         {% endif %}
         {% if row.alert %}<div class="small muted">{{ row.alert.message }}</div>{% endif %}
       </td>
-      <td><span class="pill {{ item.dimension.value }}">{{ item.dimension.value }}</span></td>
+      <td><span class="chip {{ item.dimension.value }}">{{ item.dimension.value }}</span></td>
       <td>{{ item.qty_base|qty(item.stock_unit) }}</td>
       <td>{{ item.reorder_point_base|qty(item.stock_unit) }}</td>
       <td>{% if row.cover is not none %}{{ row.cover }} d{% else %}<span class="muted">&ndash;</span>{% endif %}</td>

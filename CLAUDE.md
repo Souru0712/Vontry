@@ -252,6 +252,14 @@ implementation sessions; the detail lives in `docs/`.
   - Spacing, widths and type sizes come from the token scales, through `l-` primitives and `u-`
     utilities. Every such class needs a rule (a test checks).
   - A script writes its own markup and never calls a macro.
+  - The application's links are data (`app/web/navigation.py`, RD-1): the header, the phone bar and
+    More read it, and a page with no link of its own is listed under the link it marks (a test
+    fails for a page that marks nothing).
+  - A page not yet redesigned keeps its old spacing inside `.legacy` (`surfaces/legacy.css`);
+    `NOT_REDESIGNED` in `tests/test_style_rules.py` lists them and only shrinks (RD-7 deletes both).
+  - A person's page load that is refused, missing or failed gets a page (`app/web/errors.py`,
+    C-122), a script JSON, with the same status. Refuse a role with `NotInRole`; an error page
+    reads only what the request already holds, never the database.
 - Personal data that need not leave does not (ADR-0111). A page loads nothing from another host:
   a typeface is a file in `app/web/static/fonts/` with its licence, declared in `tokens/fonts.css`.
   Error reports carry no local variables, and every string passes `redact()`. A photo is stored or
@@ -267,7 +275,7 @@ implementation sessions; the detail lives in `docs/`.
   family's files are); every other sheet uses the roles
   in `tokens/semantic.css` (FE-3), and every token it uses must be defined (a test enforces both).
   A page extends the layout of its area in `templates/layouts/` (app, auth, marketing, founder),
-  whose chrome lives in `templates/partials/`; every rule sits in its cascade layer (FE-4; tests
+  or `standalone.html` for an error with no session, whose chrome lives in `templates/partials/`; every rule sits in its cascade layer (FE-4; tests
   enforce both).
 - Routes are plain `def` (FastAPI runs them in its threadpool); a route that needs the raw
   body or a dynamic form takes it from `app/web/inputs.py`. `async def` routes would run the
@@ -375,7 +383,8 @@ implementation sessions; the detail lives in `docs/`.
   server, as 16 workers exhaust its lock table.
 - Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
   `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
-  The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
+  It reads each page as an Owner and an Employee, at 1280 and 375 px, and fails one wider than
+  the screen. The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
 - UI parity (FE-1, ADR-0106): `UI_PARITY_LABEL=<label> uv run pytest -m parity tests/test_ui_parity.py
   -k capture` saves every page's HTML and screenshots under `var/parity/<label>/`; capture the
   base commit, then the change, then `UI_PARITY_BASE=<a> UI_PARITY_HEAD=<b> uv run pytest -m parity

@@ -3,9 +3,18 @@
     Requires: request; request.state.permissions, set by require_org().
     Reads: tenant (absent only on the "Not on your plan" page, where the business notices stay
     hidden), request.state.businesses, email_verified, mfa_prompt, support, tz; subscription(),
-    can(). Must not read: settings beyond PublicSettings. -#}
+    can(). Must not read: settings beyond PublicSettings.
+    A page keeps the look it was laid out for until its redesign step, which sets `wrap_class` to
+    "wrap" (surfaces/legacy.css; tests/test_style_rules.py lists the pages still to do). -#}
 {% extends "layouts/_document.html" %}
 {% block surface %}app{% endblock %}
 {% block header %}{% include "partials/app/header.html" %}{% endblock %}
-{% block notices %}{% include "partials/shared/session_notices.html" %}{% include "partials/app/business_notices.html" %}{% endblock %}
-{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}
+{% block main %}<main class="app-main" id="content" tabindex="-1">
+{% set banners %}{% include "partials/app/business_notices.html" %}{% include "partials/shared/session_notices.html" %}{% endset %}
+{% if banners|trim %}<div class="banners">{{ banners }}</div>{% endif %}
+<div class="{% block wrap_class %}wrap legacy{% endblock %}">
+{% include "partials/shared/email_confirmed.html" %}
+{% block content %}{% endblock %}
+</div>
+</main>{% endblock %}
+{% block footer %}{% include "partials/shared/footer.html" %}{% include "partials/app/phone_nav.html" %}{% endblock %}

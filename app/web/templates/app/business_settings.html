@@ -1,10 +1,11 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 <p class="small"><a href="/app/settings">← Your settings</a></p>
-{{ structure.page_header("Business settings") }}
+{{ structure.page_header(request, "Business settings") }}
 <p class="small muted">Every change here is kept in the business's history.</p>
 
 <p class="small">The business name, address and contact email are on <a href="/app/settings">your settings page</a>.</p>

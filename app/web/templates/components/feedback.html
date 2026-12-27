@@ -2,20 +2,30 @@
     states. Import without context. A status is always written in words beside its colour
     (UX-06). -#}
 
-{#- notice(kind=none, role=none), called as a block for its contents.
-    Writes: div.notice with " ok", " error" or " warn" for `kind`, and `role` when given:
-    "alert" for something that went wrong, "status" for something that went right, so a screen
-    reader announces it. -#}
-{% macro notice(kind=none, role=none) -%}
-<div class="notice{% if kind %} {{ kind }}{% endif %}"{{ {"role": role}|xmlattr }}>{{ caller() }}</div>
+{% import "components/icons.html" as icons %}
+
+{#- notice(kind=none, role=none, attrs=none), called as a block for its contents.
+    Writes: div.notice with " ok", " error" or " warn" for `kind`, `role` when given ("alert" for
+    something that went wrong, "status" for something that went right, so a screen reader
+    announces it), then `attrs`; inside it the kind's icon and div.body, which holds every word, so
+    a link inside a sentence stays in the sentence. -#}
+{% macro notice(kind=none, role=none, attrs=none) -%}
+<div class="notice{% if kind %} {{ kind }}{% endif %}"{{ {"role": role}|xmlattr }}{{ (attrs or {})|xmlattr }}>{{ icons.icon(kind or "info") }}<div class="body">{{ caller() }}</div></div>
 {%- endmacro %}
 
 {#- flash(message)
-    Writes: the block pages repeat for the message after a redirect: nothing when there is no
-    message; otherwise div.notice.error with role alert for an error, div.notice.ok with role
-    status for anything else, holding message.message. -#}
+    Writes: the message after a redirect: nothing when there is none; otherwise a notice, an error
+    with role alert or an ok with role status, holding message.message. -#}
 {% macro flash(message) -%}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{% if message %}{% call notice("error" if message.kind == "error" else "ok", "alert" if message.kind == "error" else "status") %}{{ message.message }}{% endcall %}{% endif %}
+{%- endmacro %}
+
+{#- banner(kind=none, action=none), called as a block for its words.
+    Writes: a notice across the page under the header (div.notice.banner), then div.act holding
+    `action`: one small secondary button, or the form that posts it. The page decides whether the
+    person gets the action. A banner has no close button: it leaves when its cause is fixed. -#}
+{% macro banner(kind=none, action=none) -%}
+<div class="notice{% if kind %} {{ kind }}{% endif %} banner">{{ icons.icon(kind or "info") }}<div class="body">{{ caller() }}</div>{% if action %}<div class="act">{{ action }}</div>{% endif %}</div>
 {%- endmacro %}
 
 {#- status_pill(status, label)

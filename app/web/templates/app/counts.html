@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Counts") }}
+{{ feedback.flash(message) }}
+{% call structure.page_header(request, "Counts") %}{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}
 <p class="lede">Count what is on the shelf. Each item is compared with what the stock should have been at
 the moment you counted it, and the differences are posted as count variances.</p>
 

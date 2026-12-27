@@ -1,4 +1,4 @@
 {% import "components/actions.html" as actions %}
-{% call actions.post_form(request, "/logout", "u-inline u-m-0") %}
-  {{ actions.button("Log out", "secondary") }}
+{% call actions.post_form(request, "/logout", "logout") %}
+  <button class="link-button" type="submit">Log out</button>
 {% endcall %}

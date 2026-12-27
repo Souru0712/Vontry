@@ -1,11 +1,12 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 {% set edit = can(request, "product.edit") %}
 {% set costs = can(request, "inventory.view_costs") %}
-{{ structure.page_header("Products") }}
+{{ structure.page_header(request, "Products") }}
 <p class="lede">What the business sells, in each size, with the modifiers that change what it
 uses. This list is yours: a POS catalog is matched to it, never the other way round.</p>
 

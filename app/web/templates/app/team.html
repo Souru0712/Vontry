@@ -18,9 +18,9 @@
   {% if all_locations %}All locations{% else %}{% for link in links %}{{ location_names.get(link.location_id, "Archived location") }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
 {% endmacro %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 
-{{ structure.page_header("Team") }}
+{{ structure.page_header(request, "Team") }}
 <p class="lede">Invite the people who work here. Each person gets a role, which decides what they
 can see and change, and the locations they work at.</p>
 

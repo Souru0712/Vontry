@@ -4,7 +4,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 <p class="small"><a href="/app/settings">&larr; Settings</a></p>
-{{ structure.page_header("Two-step sign-in") }}
+{{ structure.page_header(request, "Two-step sign-in") }}
 <p class="lede">After your password, Vontry also asks for a code from an authenticator app on
 your phone, so a stolen password alone can't open your account.</p>
 

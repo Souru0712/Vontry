@@ -18,8 +18,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import exists, select
+from sqlalchemy.orm import object_session
+
 from app.config import get_settings
-from app.models import SubscriptionStatus, Tenant
+from app.models import ProviderConnection, SubscriptionStatus, Tenant
 from app.plans import plan_of
 
 log = logging.getLogger(__name__)
@@ -172,13 +175,18 @@ def usage_limit(tenant: Tenant, name: str) -> int | None:
     return entitlements(tenant).limits.get(name)
 
 
-def state(tenant: Tenant, now: datetime | None = None) -> dict:
-    """Everything a page needs to say where the account stands, in one call."""
+def state(tenant: Tenant, now: datetime | None = None, *, owner: bool = True) -> dict:
+    """Everything a page needs to say where the account stands, in one call.
+
+    `owner` is whether the reader manages the subscription: the message then tells them what to do
+    and `action` is the page that does it; anyone else reads who can, with no action (C-121).
+    """
     now = now or datetime.now(UTC)
     current = access(tenant, now)
     days_left = trial_days_left(tenant, now)
     status = tenant.subscription_status
     granted = entitlements(tenant)
+    message, action = _message(status, current, days_left, tenant, now, owner)
     return {
         "status": status.value,
         "plan": granted.plan,
@@ -188,8 +196,30 @@ def state(tenant: Tenant, now: datetime | None = None) -> dict:
         "read_only": current is Access.READ_ONLY,
         "trial_days_left": days_left,
         "grace_ends_at": grace_ends(tenant),
-        "message": _message(status, current, days_left, tenant, now),
+        "message": message,
+        "action": action if owner else None,
     }
+
+
+SEE_THE_PLANS = {"label": "See the plans", "href": "/pricing"}
+SUBSCRIBE = {"label": "Subscribe", "href": "/pricing"}
+UPDATE_CARD = {"label": "Update your card", "href": "/app/subscription"}
+SEE_YOUR_PLAN = {"label": "See your plan", "href": "/app/subscription"}
+
+
+def _pos_connected(tenant: Tenant) -> bool:
+    """Whether a POS still feeds this business, so "still syncing" is true of it (C-121)."""
+    db = object_session(tenant)
+    return db is not None and bool(
+        db.scalar(
+            select(
+                exists().where(
+                    ProviderConnection.tenant_id == tenant.id,
+                    ProviderConnection.status == "active",
+                )
+            )
+        )
+    )
 
 
 def _message(
@@ -198,32 +228,41 @@ def _message(
     days_left: int | None,
     tenant: Tenant,
     now: datetime,
-) -> str | None:
-    """What to say at the top of the page, or nothing when everything is in order."""
+    owner: bool,
+) -> tuple[str | None, dict[str, str] | None]:
+    """What to say at the top of the page and the page that puts it right, or nothing when
+    everything is in order. The words are DESIGN_SCREEN_SPECS §1.3's."""
     if status is SubscriptionStatus.TRIALING and current is Access.FULL:
-        if days_left is None:
-            return None
-        if days_left <= 7:
-            return f"{days_left} day{'s' if days_left != 1 else ''} left of your trial."
-        return None
+        if days_left is None or days_left > 7:
+            return None, None
+        return f"{days_left} day{'s' if days_left != 1 else ''} left of your trial.", SEE_THE_PLANS
     if status is SubscriptionStatus.PAST_DUE and current is Access.FULL:
         until = grace_ends(tenant)
         days = max(0, (until - now).days) if until else grace_days()
-        return (
-            f"Your last payment did not go through. Update your card within {days} "
-            f"day{'s' if days != 1 else ''} to keep receiving and counting stock."
+        within = (
+            f"within {days} day{'s' if days != 1 else ''} to keep receiving and counting stock."
         )
-    if current is Access.READ_ONLY:
-        if status is SubscriptionStatus.TRIALING:
-            return "Your trial has ended. Your inventory is still here and still syncing; subscribe to change it again."
-        if status is SubscriptionStatus.PAST_DUE:
-            return (
-                "We could not take payment. Update your card to start receiving and counting again."
-            )
-        if status is SubscriptionStatus.PAUSED:
-            return "Your subscription is paused. Your inventory is still here and still syncing."
-        return "Your subscription has ended. Your inventory is still here and still syncing; subscribe to change it again."
-    return None
+        if owner:
+            return f"Your last payment did not go through. Update your card {within}", UPDATE_CARD
+        return (
+            f"The last payment did not go through. An Owner needs to update the card {within}",
+            None,
+        )
+    if current is not Access.READ_ONLY:
+        return None, None
+    if status is SubscriptionStatus.PAST_DUE:
+        who = "Update your" if owner else "An Owner needs to update the"
+        return (
+            f"We could not take payment. {who} card to start receiving and counting again.",
+            UPDATE_CARD,
+        )
+    here = f"Your inventory is still here{' and still syncing' if _pos_connected(tenant) else ''}"
+    if status is SubscriptionStatus.PAUSED:
+        ask = "" if owner else " Ask an Owner about it."
+        return f"Your subscription is paused. {here}.{ask}", SEE_YOUR_PLAN
+    over = "trial" if status is SubscriptionStatus.TRIALING else "subscription"
+    who = "subscribe" if owner else "an Owner can subscribe"
+    return f"Your {over} has ended. {here}; {who} to change it again.", SUBSCRIBE
 
 
 def start_trial(tenant: Tenant, now: datetime | None = None) -> Tenant:

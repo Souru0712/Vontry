@@ -1,0 +1,52 @@
+{% import "components/actions.html" as actions %}
+{% import "components/icons.html" as icons %}
+{#- The phone's navigation, below 720 px (RD-1; DESIGN_SCREEN_SPECS §1.1): a bar of up to five, and
+    More, which holds every other page the person may open, the business and Log out. More is a
+    popover, so it needs no script; a browser without popovers shows the same list at the foot of the
+    page, and the bar's More is a link to it. -#}
+{% set nav = navigation(request, mark=nav_mark|default(true)) %}
+{% set businesses = request.state.businesses or [] %}
+{% set current_name = current_business(request, tenant|default(none)) %}
+<nav class="phone-bar" aria-label="Main">
+  {% for link in nav.bar %}
+  <a href="{{ link.href }}"{% if link.current %} aria-current="{{ link.current }}"{% endif %}>{{ icons.icon(link.icon, 22) }}<span>{{ link.label }}</span></a>
+  {% endfor %}
+  <a class="more-link" href="#more"{% if nav.more_current %} aria-current="true"{% endif %}>{{ icons.icon("more", 22) }}<span>More</span></a>
+  <button class="more-button" type="button" popovertarget="more"{% if nav.more_current %} aria-current="true"{% endif %}>{{ icons.icon("more", 22) }}<span>More</span></button>
+</nav>
+<div class="more-sheet" popover id="more" aria-labelledby="more-title">
+  <div class="sheet-head">
+    <h2 id="more-title">More</h2>
+    <button class="close" type="button" popovertarget="more" popovertargetaction="hide" aria-label="Close">{{ icons.icon("close", 20) }}</button>
+  </div>
+  <nav aria-labelledby="more-title">
+    {% for group in nav.more %}
+    <h3 class="group-label">{{ group.label }}</h3>
+    <ul>
+      {% for link in group.links %}
+      <li><a href="{{ link.href }}"{% if link.current %} aria-current="{{ link.current }}"{% endif %}>{{ link.label }}{{ icons.icon("chevron", 16) }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </nav>
+  <div class="foot">
+    {% if businesses|length > 1 %}
+    {% call actions.post_form(request, "/app/organizations/switch", "more-switch") %}
+      <label for="switch-business-more">Business</label>
+      <div class="pick">
+        <select class="input select" id="switch-business-more" name="membership_id">
+          {% for id, name, current in businesses %}
+          <option value="{{ id }}"{% if current %} selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+        {{ actions.button("Switch", "secondary") }}
+      </div>
+    {% endcall %}
+    {% elif current_name %}
+    <div class="more-business"><span class="label">Business</span><span class="name">{{ current_name }}</span></div>
+    {% endif %}
+    {% call actions.post_form(request, "/logout") %}
+      <button class="btn secondary block" type="submit">Log out</button>
+    {% endcall %}
+  </div>
+</div>

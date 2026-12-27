@@ -59,7 +59,7 @@ Designed once in step 1 and present on every sheet that follows:
   the two-step reminder (not on the two-step page); support access in progress. Plus the one-off
   "Your email is confirmed".
 - **A read-only business** keeps every page and figure. A write is refused with the
-  "Not on your plan" page (§1.5).
+  page "Your change was not saved" (§1.5).
 - **Several locations:** most pages show a location picker (`?location=`); with one location
   it is absent.
 - **Messages after a post** come back as a flash message or a query flag (`?saved=1`,
@@ -70,6 +70,10 @@ Designed once in step 1 and present on every sheet that follows:
 ---
 
 ## 1. Step 1 — Foundation (RD-1)
+
+**Built 2026-12-27.** "Shows today" below is the application before it. The navigation's list is
+`app/web/navigation.py` (`nav.html` is gone), the phone bar `partials/app/phone_nav.html`, and the
+error pages `templates/errors/`.
 
 ### 1.1 Application shell and navigation
 - **Route · template:** every `/app` page · `layouts/app.html`, `partials/app/header.html`,

@@ -3,17 +3,15 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/forms.html" as forms %}
 {% import "components/structure.html" as structure %}
-{% block content %}
-<div class="l-measure-xs l-center u-my-5">
-  {{ structure.page_header("Log in") }}
-  {% if request.query_params.get("reset") %}{% call feedback.notice("ok") %}Your password is changed. Log in with the new one.{% endcall %}{% endif %}
-  {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
-  {% call actions.post_form(request, "/login", "card") %}
-    {{ forms.field("Email", "email", type="email", value=email or '', required=true, autofocus=true) }}
-    {{ forms.field("Password", "password", type="password", required=true) }}
-    {{ actions.button("Log in") }}
-  {% endcall %}
-  <p class="small muted"><a href="/password/forgot">Forgot your password?</a> &middot;
-  New here? <a href="/signup">Create a workspace</a>.</p>
-</div>
+{% block page %}
+{% if request.query_params.get("reset") %}{% call feedback.notice("ok", "status") %}Your password is changed. Log in with the new one.{% endcall %}{% endif %}
+{{ structure.plain_header("Log in") }}
+{% if error %}{% call feedback.notice("error", "alert") %}{{ error }}{% endcall %}{% endif %}
+{% set input = {"class": "input", "aria-invalid": "true" if error else none} %}
+{% call actions.post_form(request, "/login", "auth-form") %}
+  {{ forms.field("Email", "email", type="email", value=email or '', required=true, autofocus=true, attrs=dict(input, autocomplete="email")) }}
+  {{ forms.field("Password", "password", type="password", required=true, attrs=dict(input, autocomplete="current-password")) }}
+  {{ actions.button("Log in") }}
+{% endcall %}
+<p class="auth-links"><a href="/password/forgot">Forgot your password?</a> &middot; New here? <a href="/signup">Create a workspace</a>.</p>
 {% endblock %}

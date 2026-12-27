@@ -3,7 +3,7 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Receiving") }}
+{% call structure.page_header(request, "Receiving") %}{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}
 <p class="lede">Photograph the delivery note. We read the lines, match them to your stock, and you
 confirm.</p>
 {% if request.query_params.get("error") %}

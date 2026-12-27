@@ -1,16 +1,18 @@
-{#- Notices about the business itself: none without one (the "Not on your plan" page). -#}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{#- Banners about the business itself, the most serious first (C-109): its deletion, then its
+    subscription. None without a business (the page of a refused change). Only an Owner gets the
+    action; everyone else reads who can act (C-121). -#}
 {% if tenant is defined and tenant and tenant.deletion_due_at and not tenant.deleted_at %}
-  <div class="notice error u-mb-4">
-    This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.
-    <a href="/app/settings/deletion" class="u-ml-2">Keep it</a>
-  </div>
+{% set owner = can(request, "account.delete") %}
+{% call feedback.banner("error", actions.link_button("/app/settings/deletion", "Keep it", "secondary", "small") if owner) -%}
+This business will be deleted on {{ tenant.deletion_due_at|local("%d %b %Y") }}.{% if not owner %} Ask an Owner if it should be kept.{% endif %}
+{%- endcall %}
 {% endif %}
 {% if tenant is defined and tenant %}
-  {% set account = subscription(tenant) %}
-  {% if account.message %}
-    <div class="notice {{ 'error' if account.read_only else '' }} u-mb-4">
-      {{ account.message }}
-      <a href="/pricing" class="u-ml-2">{{ "Subscribe" if account.read_only else "See the plans" }}</a>
-    </div>
-  {% endif %}
+{% set account = subscription(tenant, owner=can(request, "subscription.manage")) %}
+{% if account.message %}
+{% set kind = none if account.trial_days_left is not none and not account.read_only else "warn" %}
+{% call feedback.banner(kind, actions.link_button(account.action.href, account.action.label, "secondary", "small") if account.action) %}{{ account.message }}{% endcall %}
+{% endif %}
 {% endif %}

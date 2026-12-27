@@ -120,7 +120,7 @@ def screens(client) -> dict[str, str]:
     """The list of exceptions on each of the two screens that show one."""
     home, page = client.get("/app"), client.get("/app/exceptions")
     assert (home.status_code, page.status_code) == (200, 200)
-    attention = home.text[home.text.index('<ul class="attention') :]
+    attention = home.text[home.text.index('<ul class="attention-list') :]
     return {
         "dashboard": attention[: attention.index("</ul>")],
         "exceptions": page.text[page.text.index("<tbody>") : page.text.index("</tbody>")],

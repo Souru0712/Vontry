@@ -1,8 +1,9 @@
 {#- The document every layout extends (FE-4, ADR-0106; FRONTEND_ARCHITECTURE_PLAN §4.3).
     Requires: request. Reads: title (optional, else "Vontry"), request.state.csp_nonce.
     Must not read: the session, a membership or a business; the layouts and their partials do.
-    A layout sets `surface` (body data-surface) and fills header, notices and footer. The
-    stylesheets block holds the set every surface links today, until a surface has its own. -#}
+    A layout sets `surface` (body data-surface) and fills header, main and footer; `main` holds the
+    page's one <main id="content"> and, inside it, the content block. The stylesheets block holds
+    the set every surface links today, until a surface has its own. -#}
 <!doctype html>
 <html lang="en">
 <head>
@@ -12,7 +13,7 @@
 <title>{{ title or "Vontry" }}</title>
 {% endblock %}
 {# The product wears the same face as the marketing site: one brand, one palette, one type scale. #}
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315140F'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23C24326'/%3E%3C/svg%3E">
+<link rel="icon" href="{{ asset_url('mark/favicon.svg') }}" type="image/svg+xml">
 {% block social %}{% endblock %}
 {% block stylesheets %}
 <link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
@@ -22,18 +23,19 @@
 <link rel="stylesheet" href="{{ asset_url('css/layout.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/app.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/surfaces/legacy.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/utilities.css') }}">
 {% endblock %}
 {% block head %}{% endblock %}
 </head>
 <body data-surface="{% block surface %}{% endblock %}">
-<a class="{% block skip_class %}skip{% endblock %}" href="#content">Skip to content</a>
+{% block skip %}<a class="{% block skip_class %}skip{% endblock %}" href="#content">Skip to content</a>{% endblock %}
 {% block header %}{% endblock %}
-<main{% block main_class %} class="wrap"{% endblock %} id="content">
-{% block notices %}{% endblock %}
+{% block main %}<main id="content" tabindex="-1">
 {% block content %}{% endblock %}
-</main>
+</main>{% endblock %}
 {% block footer %}{% endblock %}
 {% include "partials/shared/confirm_script.html" %}
+{% include "partials/shared/scroll_script.html" %}
 </body>
 </html>

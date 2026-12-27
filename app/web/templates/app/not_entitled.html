@@ -1,12 +1,21 @@
+{#- A change that was refused because the subscription does not cover it (402; C-122). Reads: message,
+    from NotEntitled; request.state.permissions. Only an Owner is shown the plans. -#}
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% set nav_mark = false %}
+{% block wrap_class %}wrap{% endblock %}
 {% block content %}
-<div class="card l-measure-sm u-my-8 u-mx-auto u-text-center">
-  <h1 class="u-mt-0 u-mb-3">Not on your plan</h1>
-  <p class="lede refusal-message u-mt-0 u-mb-5">{{ message }}</p>
-  <p class="u-m-0">
+<section class="refusal">
+  <h1>Your change was not saved</h1>
+  <p>{{ message }}</p>
+  {% if can(request, "subscription.manage") %}
+  <div class="actions">
     {{ actions.link_button("/pricing", "See the plans") }}
     {{ actions.link_button("/app", "Back to inventory", "secondary") }}
-  </p>
-</div>
+  </div>
+  {% else %}
+  <p>Ask an Owner to subscribe.</p>
+  <div class="actions">{{ actions.link_button("/app", "Back to inventory", "secondary") }}</div>
+  {% endif %}
+</section>
 {% endblock %}

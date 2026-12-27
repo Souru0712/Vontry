@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Daily sales") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Daily sales") }}
 <p class="small muted">Entered by hand. How many of each size sold on the day; saving takes what they used out of stock.</p>
 {% if places|length > 1 %}
 <p class="small">{% for p in places %}{% if p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/sales/daily?location={{ p.id }}&day={{ day.isoformat() }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>

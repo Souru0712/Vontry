@@ -11,7 +11,7 @@
 {% endmacro %}
 {% block content %}
 <div class="l-measure-lg">
-{{ structure.page_header("Add an item", "Anything Square does not count for you: the milk, the flour, the beans in the hopper.", back_href="/app/catalog", back_label="Items") }}
+{{ structure.page_header(request, "Add an item", "Anything Square does not count for you: the milk, the flour, the beans in the hopper.", back_href="/app/catalog", back_label="Items") }}
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 {% if not locations %}
 {% call feedback.notice("error") %}Stock lives at a location. <a href="/app/locations/new">Add a location</a> first.{% endcall %}

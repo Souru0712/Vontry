@@ -7,10 +7,10 @@
 <div class="l-measure-xs l-center u-my-5">
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 {% if state == "gone" %}
-  {{ structure.page_header("That invitation has expired", "Invitation links work once and for 7 days. Ask whoever invited you to send a new one.") }}
+  {{ structure.plain_header("That invitation has expired", "Invitation links work once and for 7 days. Ask whoever invited you to send a new one.") }}
 {% else %}
   {% set lede %}You're invited as <strong>{{ role }}</strong>. This invitation is for {{ email }}.{% endset %}
-  {{ structure.page_header("Join " ~ business, lede) }}
+  {{ structure.plain_header("Join " ~ business, lede) }}
   {% if state == "log_in_first" %}
     {% call structure.card() %}
       <p class="u-mt-0 u-mb-3">Your account uses two-step sign-in. Log in first, then open the link from the email again.</p>

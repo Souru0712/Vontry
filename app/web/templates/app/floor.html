@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Today") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Today") }}
 
 {% if shared %}
 {% call actions.post_form(request, "/app/floor/person", "card floor-person") %}

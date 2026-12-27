@@ -1,8 +1,9 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/forms.html" as forms %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 <p class="small"><a href="/app/suppliers">← Suppliers</a></p>
 <h1>{{ supplier.name }}{% if not supplier.is_active %} <span class="small muted">deactivated</span>{% endif %}</h1>
 {% set manage = can(request, "supplier.manage") %}

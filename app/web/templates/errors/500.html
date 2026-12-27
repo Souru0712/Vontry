@@ -1,0 +1,12 @@
+{#- Something failed (C-122). `reference` is the start of the request's id, which finds it in the logs
+    (docs/RUNBOOKS.md). -#}
+{% extends "layouts/standalone.html" %}
+{% block content %}
+<div class="page-error">
+  <span class="code">Error 500</span>
+  <h1>Something went wrong.</h1>
+  <p>Check whether it was saved before trying again.</p>
+  {% if reference %}<p class="ref">Reference <span>{{ reference }}</span></p>{% endif %}
+  <a class="go" href="/">Go to Vontry</a>
+</div>
+{% endblock %}

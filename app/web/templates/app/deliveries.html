@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Deliveries") }}
+{{ feedback.flash(message) }}
+{% call structure.page_header(request, "Deliveries") %}{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}
 <p class="small muted">Receive a delivery by hand. For an invoice photo, use <a href="/app/receiving">Receiving</a>.</p>
 {% call actions.post_form(request, "/app/deliveries", "card") %}
   <div class="row">

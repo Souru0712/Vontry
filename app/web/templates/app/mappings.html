@@ -1,10 +1,11 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 <p class="small"><a href="/app/connection">&larr; {{ provider }} connection</a></p>
-{{ structure.page_header("Product mapping") }}
+{{ structure.page_header(request, "Product mapping") }}
 {% if not connection %}
   <p>Connect {{ provider }} to map its products to yours.</p>
 {% else %}

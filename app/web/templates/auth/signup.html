@@ -5,7 +5,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 <div class="l-measure-xs l-center u-my-5">
-  {{ structure.page_header("Start free", "Create your workspace, then connect Square.") }}
+  {{ structure.plain_header("Start free", "Create your workspace, then connect Square.") }}
   {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
   {% call actions.post_form(request, "/signup", "card") %}
     {% if plan %}<input type="hidden" name="plan" value="{{ plan }}">{% endif %}

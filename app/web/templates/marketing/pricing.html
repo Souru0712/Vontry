@@ -1,8 +1,9 @@
 {% extends "layouts/marketing.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/structure.html" as structure %}
+{% block column %}wrap legacy{% endblock %}
 {% block content %}
-{{ structure.page_header("Pricing", "One product, two ways to feed it sales. 30 days free, no card; cancel any time.") }}
+{{ structure.plain_header("Pricing", "One product, two ways to feed it sales. 30 days free, no card; cancel any time.") }}
 
 <div class="grid cols-2">
   {% for plan in plans %}

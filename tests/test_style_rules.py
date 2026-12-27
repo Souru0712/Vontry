@@ -97,6 +97,7 @@ LINKED = {
         "layout.css",
         "components.css",
         "surfaces/app.css",
+        "surfaces/legacy.css",
         "utilities.css",
         "pages/scan.css",
     ),
@@ -205,6 +206,7 @@ LAYERS = {
     "layout.css": ["layout"],
     "components.css": ["components"],
     "surfaces/app.css": ["surface"],
+    "surfaces/legacy.css": ["surface"],
     "surfaces/marketing.css": ["surface"],
     "pages/scan.css": ["page"],
     "utilities.css": ["utilities"],
@@ -237,3 +239,53 @@ def test_every_rule_sits_in_its_cascade_layer():
         statements = [s.strip() for s in re.findall(r"@layer\s+([^{;]+);", text)]
         assert statements == ([ORDER] if name == "tokens/brand.css" else []), name
         assert top_level_blocks(text) == [f"@layer {layer}" for layer in LAYERS[name]], name
+
+
+# Pages still laid out for the look before the redesign (RD-1, C-90): their content sits in
+# `.legacy`, which gives it back the spacing the new components leave to a page. A page leaves this
+# list in the step that redesigns it, and RD-7 deletes the sheet with the last of them.
+NOT_REDESIGNED = {
+    "app": """
+        alert_settings audit batch billing_success business_settings catalog catalog_item
+        categories connection count_session counts dashboard deletion deliveries delivery
+        exceptions expiring exports floor health item_form item_import item_import_rows
+        item_quick_add item_recipes location_form locations mapping_reprocess mappings mfa
+        opening_count product product_form production products promotions receiving
+        receiving_review recipe recipe_apply recipe_edit reorder report reports sales_daily
+        sales_import sales_import_review sales_source scan settings stock_adjust stock_history
+        subscription supplier suppliers sync_history team usage valuation waste waste_log
+    """,
+    "auth": """
+        accept_invitation forgot_password mfa_challenge reset_password signup to_checkout
+        verify_email
+    """,
+    "founder": """
+        console health tenant verify
+    """,
+    "marketing": """
+        pricing
+    """,
+}
+
+
+def is_legacy(text: str) -> bool:
+    """Whether the page's content sits in `.legacy`, by its layout's own default or its own word."""
+    if '"layouts/app.html"' in text:
+        return "block wrap_class" not in text or "legacy" in text
+    if '"layouts/auth.html"' in text:
+        return "block page" not in text
+    return '"layouts/founder.html"' in text or "legacy" in text
+
+
+def test_only_the_pages_not_redesigned_yet_keep_the_old_spacing():
+    """The list only shrinks: a new page, or one already redesigned, never takes the old sheet."""
+    listed = {
+        f"{area}/{page}.html" for area, names in NOT_REDESIGNED.items() for page in names.split()
+    }
+    found = {
+        name
+        for name, text in pages().items()
+        if not name.startswith(("layouts/", "partials/", "components/")) and is_legacy(text)
+    }
+    assert found - listed == set(), "redesign the page instead of adding it here"
+    assert listed - found == set(), "redesigned: take it off the list"

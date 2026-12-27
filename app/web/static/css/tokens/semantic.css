@@ -1,125 +1,187 @@
-/* Semantic tokens (FE-3, ADR-0106): roles pointing at brand.css. Rules use these names (the
-   older aliases went in FE-7); a surface may adjust a role, never a raw value. Breakpoints cannot be custom properties; today's are 480, 720, 760, 1080 and
-   1240 px. */
+/* Semantic tokens (FE-3, ADR-0106): what each value is for. Rules use these names; a surface may
+   adjust a role, never a raw value. Breakpoints cannot be custom properties. There are three
+   sizes (P-7, built in RD-1): a phone below 720 px, a tablet from 720 to 1079, a desktop from
+   1080. Old pages keep 480, 760 and 1240 until their own redesign step. */
 @layer tokens {
 :root {
   /* Text */
-  --color-text: var(--ink-950);
-  --color-text-secondary: var(--ink-850);
-  --color-text-muted: var(--ink-500);
-  --color-text-on-accent: var(--vermilion-25);
-  --color-text-inverse: var(--pure-white);
-  --color-surface-qr: var(--pure-white);  /* a QR code is read off white */
-  --color-text-on-dark: var(--paper-100);
-  --color-text-on-dark-secondary: var(--ink-300);
-  --color-text-on-dark-muted: var(--ink-400);
+  --color-text: var(--steel-950);  /* Body text, titles, figures */
+  --color-text-secondary: var(--steel-850);  /* Secondary text that must stay strong */
+  --color-text-muted: var(--steel-550);  /* Help text, meta, column headers (5.3:1 on sunken) */
+  --color-text-disabled: var(--steel-450);  /* A disabled control’s label (exempt from 4.5:1; kept at 3:1 or more) */
+  --color-text-on-accent: var(--steel-0);  /* Text on the primary action */
+  --color-text-on-accent-dark: var(--prussian-900);  /* Text on the light primary used on dark frames (P-4) */
+  --color-text-inverse: var(--steel-0);  /* Text on any dark fill */
+  --color-surface-qr: var(--steel-0);  /* A QR code is read off white */
+  --color-text-on-dark: var(--steel-50);  /* Text on the dark frame */
+  --color-text-on-dark-secondary: var(--steel-200);
+  --color-text-on-dark-muted: var(--steel-300);
 
   /* Surfaces */
-  --color-bg: var(--paper-100);
-  --color-bg-alt: var(--stone-100);
-  --color-bg-glass: var(--paper-100-a88);
-  --color-surface: var(--paper-0);
-  --color-surface-sunken: var(--stone-50);
-  --color-surface-hover: var(--paper-50);
-  --color-surface-glass: var(--paper-0-a86);
+  --color-bg: var(--steel-50);  /* The page */
+  --color-bg-alt: var(--steel-75);  /* An alternate band */
+  --color-bg-glass: var(--steel-50-a88);  /* Sticky header over content (marketing) */
+  --color-surface: var(--steel-0);  /* Cards, tables, sheets */
+  --color-surface-sunken: var(--steel-75);  /* Fields, wells, table headers */
+  --color-surface-hover: var(--steel-25);  /* A row or card under the pointer */
+  --color-surface-selected: var(--prussian-50);  /* A selected row, the current segment */
+  --color-surface-disabled: var(--steel-75);  /* A disabled field or button */
+  --color-surface-dark: var(--prussian-900);  /* The dark frame (marketing, sign-in panel) */
+  --color-surface-glass: var(--white-a86);
+  --color-scrim: var(--steel-950-a38);  /* Behind the More sheet on a phone */
 
   /* Lines */
-  --color-border: var(--stone-200);
-  --color-border-subtle: var(--stone-150);
-  --color-border-faint: var(--stone-25);
-  --color-border-strong: var(--ink-750);
-  --color-border-hover: var(--stone-300);
+  --color-border: var(--steel-200);  /* Card edges, dividers: the hairline */
+  --color-border-subtle: var(--steel-150);  /* Row rules inside a table */
+  --color-border-faint: var(--steel-100);  /* Barely there: grouped rows */
+  --color-border-strong: var(--steel-800);  /* A rule that must read as a line (totals) */
+  --color-border-hover: var(--steel-300);
+  --color-control-outline: var(--steel-450);  /* Field, select, checkbox and secondary-button boundary, 3:1 or more (F2) */
+  --color-control-outline-hover: var(--prussian-600);  /* The same boundary under the pointer */
 
-  /* Brand */
-  --color-accent: var(--vermilion-600);
-  --color-accent-hover: var(--vermilion-700);
-  --color-accent-wash: var(--vermilion-50);
-  --color-accent-glow: var(--vermilion-600-a10);
-  --color-accent-glow-end: var(--vermilion-600-a00);
-  --color-focus: var(--vermilion-600);
-  --color-focus-glow: var(--vermilion-600-a12);
+  /* Action, links and focus */
+  --color-accent: var(--prussian-600);  /* The primary action, current navigation */
+  --color-accent-hover: var(--prussian-700);
+  --color-accent-pressed: var(--prussian-800);  /* The primary action while pressed */
+  --color-accent-wash: var(--prussian-50);  /* Behind a selected or current item */
+  --color-accent-glow: var(--prussian-600-a10);  /* Marketing only */
+  --color-accent-glow-end: var(--prussian-600-a00);  /* Marketing only */
+  --color-accent-on-dark: var(--ice-200);  /* The primary action on a dark frame (P-4) */
+  --color-link: var(--prussian-600);  /* Links in text (underlined) */
+  --color-link-hover: var(--prussian-800);
+  --color-focus: var(--prussian-500);  /* The focus ring, 2 px, offset 2 px */
+  --color-focus-glow: var(--prussian-500-a14);  /* A soft halo inside fields only */
+  --color-focus-on-dark: var(--ice-200);  /* The focus ring on a dark frame */
 
-  /* Status, each with a wash behind it and a line around it */
-  --color-success: var(--forest-600);
+  /* Application chrome */
+  --color-chrome: var(--steel-0);  /* The header and the phone bar */
+  --color-chrome-text: var(--steel-950);
+  --color-chrome-muted: var(--steel-550);  /* Navigation items not current */
+  --color-chrome-border: var(--steel-200);
+  --color-chrome-focus: var(--prussian-500);
+  --color-nav-current: var(--prussian-700);  /* The current item’s text */
+  --color-nav-current-bg: var(--prussian-50);  /* Behind the current item */
+  --color-nav-current-mark: var(--prussian-600);  /* The bar under (desktop) or over (phone) the current item */
+
+  /* The mark (the counted o) */
+  --color-mark: var(--prussian-600);  /* The dot (the counted o) on the page and on cards */
+  --color-chrome-mark: var(--prussian-600);  /* The dot in the header */
+  --color-mark-on-dark: var(--ice-200);  /* The dot on the dark frame and on the action blue */
+
+  /* Status: colour and words */
+  --color-success: var(--forest-700);  /* Healthy: text and icons */
+  --color-success-strong: var(--forest-700);  /* Text on the success wash (F3) */
   --color-success-wash: var(--forest-50);
-  --color-success-tint: var(--forest-600-a09);
-  --color-success-line: var(--forest-600-a18);
-  --color-warning: var(--ochre-600);
-  --color-warning-wash: var(--ochre-50);
-  --color-warning-line: var(--ochre-600-a20);
-  --color-danger: var(--brick-600);
-  --color-danger-wash: var(--brick-50);
-  --color-danger-line: var(--brick-600-a18);
-  --color-info: var(--ink-500);
-  --color-info-wash: var(--stone-50);
+  --color-success-tint: var(--forest-700-a09);
+  --color-success-line: var(--forest-line);
+  --color-warning: var(--amber-600);  /* Attention (“look at this”): text under 24 px */
+  --color-warning-strong: var(--amber-700);  /* Text on the warning wash (F3) */
+  --color-warning-figure: var(--amber-500);  /* Figures 24 px and up, 18.66 px bold (W1) */
+  --color-warning-mark: var(--amber-500);  /* Icons and pill marks (3:1) */
+  --color-warning-wash: var(--amber-50);
+  --color-warning-line: var(--amber-line);
+  --color-danger: var(--crimson-700);  /* Critical: expired, out of stock, failed */
+  --color-danger-strong: var(--crimson-700);  /* Text on the danger wash (F3) */
+  --color-danger-mark: var(--crimson-600);  /* Icons and pill marks */
+  --color-danger-wash: var(--crimson-50);
+  --color-danger-line: var(--crimson-line);
+  --color-info: var(--steel-550);  /* Pending, processing, info: neutral, no hue (F5) */
+  --color-info-wash: var(--steel-75);
 
   /* How stock is held */
-  --color-dimension-count: var(--iris-700);
-  --color-dimension-count-wash: var(--iris-50);
-  --color-dimension-weight: var(--clay-700);
-  --color-dimension-weight-wash: var(--clay-50);
+  --color-dimension-count: var(--plum-700);  /* Count chip text and edge */
+  --color-dimension-count-wash: var(--plum-50);
+  --color-dimension-weight: var(--umber-700);
+  --color-dimension-weight-wash: var(--umber-50);
   --color-dimension-volume: var(--teal-700);
   --color-dimension-volume-wash: var(--teal-50);
 
-  /* The barcode scanner's camera view */
-  --color-camera-bg: var(--pine-950);
-  --color-camera-text: var(--sage-400);
-  --color-camera-frame: var(--pure-white-a90);
+  /* The barcode scanner’s camera view */
+  --color-camera-bg: var(--steel-950);
+  --color-camera-text: var(--steel-300);
+  --color-camera-frame: var(--white-a90);
   --color-camera-shade: var(--black-a28);
-  --color-camera-beam: var(--coral-400-a95);
+  --color-camera-beam: var(--ice-200-a95);  /* Was coral; a pale blue line keeps it off the warm hues (P-5) */
 
-  /* The landing page's invoice scene */
-  --color-scene-light: var(--ink-800);
-  --color-scene-dark: var(--ink-925);
-  --color-scene-vignette-clear: var(--black-a00);
-  --color-scene-vignette: var(--black-a55);
-  --color-scene-tint-accent: var(--vermilion-600-a50);
-  --color-scene-tint-ink: var(--ink-950-a90);
-  --color-scene-shadow: var(--black-a50);
-  --color-scene-shadow-soft: var(--black-a42);
-  --color-invoice-paper: var(--stone-75);
-  --color-invoice-rule: var(--ink-900);
-  --color-invoice-title: var(--ink-925);
-  --color-invoice-text: var(--ink-875);
-  --color-invoice-figure: var(--ink-650);
-  --color-invoice-meta: var(--ink-600);
-  --color-invoice-line: var(--stone-250);
-  --color-invoice-highlight: var(--vermilion-600-a16);
-  --color-flag-bg: var(--vermilion-600-a14);
-  --color-flag-border: var(--vermilion-600-a50);
-  --color-flag-text: var(--vermilion-200);
+  /* The landing page’s invoice scene (interim until RD-6) */
+  --color-scene-light: var(--steel-800);  /* interim until RD-6 */
+  --color-scene-dark: var(--steel-950);  /* interim until RD-6 */
+  --color-scene-vignette-clear: var(--black-a00);  /* interim until RD-6 */
+  --color-scene-vignette: var(--black-a55);  /* interim until RD-6 */
+  --color-scene-tint-accent: var(--prussian-600-a50);  /* interim until RD-6; Was vermilion */
+  --color-scene-tint-ink: var(--steel-950-a90);  /* interim until RD-6 */
+  --color-scene-shadow: var(--black-a50);  /* interim until RD-6 */
+  --color-scene-shadow-soft: var(--black-a42);  /* interim until RD-6 */
+  --color-invoice-paper: var(--stone-75);  /* interim until RD-6; A depicted paper invoice keeps its paper tone */
+  --color-invoice-rule: var(--ink-900);  /* interim until RD-6 */
+  --color-invoice-title: var(--ink-925);  /* interim until RD-6 */
+  --color-invoice-text: var(--ink-875);  /* interim until RD-6 */
+  --color-invoice-figure: var(--ink-650);  /* interim until RD-6 */
+  --color-invoice-meta: var(--ink-600);  /* interim until RD-6 */
+  --color-invoice-line: var(--stone-250);  /* interim until RD-6 */
+  --color-invoice-highlight: var(--amber-600-a16);  /* interim until RD-6; Was vermilion: a flagged line is a discrepancy, so amber */
+  --color-flag-bg: var(--amber-600-a14);  /* interim until RD-6; Was vermilion */
+  --color-flag-border: var(--amber-600-a50);  /* interim until RD-6; Was vermilion */
+  --color-flag-text: var(--amber-50);  /* interim until RD-6; Was vermilion-200; on the dark scene */
 
   /* Type */
   --font-body: var(--font-inter);
   --font-display: var(--font-inter-tight);
-  /* The brand name, figures and the landing page's display lines fall back to the system
-     sans-serif, not Inter, as before FE-3; the redesign can merge the two. */
-  --font-display-plain: var(--font-inter-tight-plain);
+  --font-display-plain: var(--font-inter-tight);  /* merged with --font-display (P-6) */
   --font-mono: var(--font-plex-mono);
   --font-code: var(--font-system-mono);
-  /* FE-6: the sizes pages set by hand, as a scale (body 15px and .small 13px stay in base) */
-  --text-md: 16px;
-  --text-lg: 17px;
-  --text-xl: 18px;
-  --text-figure: 1.25em;
+  --text-xs: 12px;  /* label: mono eyebrows and column headers (was 11 px in places; 12 reads on a phone) */
+  --text-sm: 13px;  /* small: help text, meta; field labels at weight 600 */
+  --text-base: 15px;  /* body (today set in base; now a token) */
+  --text-md: 16px;  /* title-3; every input on a phone (16 px stops iOS zooming into a field) */
+  --text-lg: 17px;  /* lead paragraphs */
+  --text-xl: 18px;  /* title-2: section headings */
+  --text-2xl: 24px;  /* title-1 on a phone; a figure card’s lead figure on a phone */
+  --text-3xl: 28px;  /* title-1: the page title */
+  --text-figure: 1.25em;  /* a figure inside running text */
+  --text-figure-sm: 22px;  /* secondary figure cards */
+  --text-figure-lg: 32px;  /* the lead figure card */
+  --text-display: 40px;  /* marketing section titles */
+  --text-display-xl: 56px;  /* the marketing hero */
+  --leading-tight: 1.1;  /* figures and display */
+  --leading-title: 1.25;  /* titles */
+  --leading-body: 1.5;  /* body and small */
+  --tracking-display: -0.03em;  /* display and the wordmark */
+  --tracking-title: -0.015em;  /* titles */
+  --tracking-label: 0.08em;  /* mono labels in capitals */
 
-  /* Depth */
-  --shadow-sm: 0 1px 2px var(--umber-a06);
-  --shadow-md: 0 6px 18px -8px var(--umber-a28);
-  --shadow-lg: 0 18px 40px -20px var(--umber-a38);
-  --color-shadow-ink-soft: var(--ink-950-a09);
-  --color-shadow-ink: var(--ink-950-a22);
-  --color-shadow-accent: var(--vermilion-600-a11);
+  /* Depth: the application is flat (hairlines); shadows are for what floats and for marketing */
+  --shadow-sm: 0 1px 2px var(--steel-950-a06);  /* Marketing cards; the app uses hairlines instead */
+  --shadow-md: 0 8px 24px -12px var(--steel-950-a28);  /* Anything that floats over the page: the More sheet, a menu */
+  --shadow-lg: 0 18px 40px -20px var(--steel-950-a38);  /* Marketing only */
+  --color-shadow-ink-soft: var(--steel-950-a09);
+  --color-shadow-ink: var(--steel-950-a22);
+  --color-shadow-accent: var(--prussian-600-a11);
   --z-header: 40;
+  --z-sheet: 50;  /* The More sheet and its scrim */
 
   /* Shape */
-  --radius-chip: 2px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 999px;
+  --radius-chip: 2px;  /* Dimension chips: square-cornered (P-1) */
+  --radius-sm: 6px;  /* Buttons, fields, segmented controls */
+  --radius-md: 8px;  /* changed: Cards, notices, tables (was 10 px) */
+  --radius-lg: 12px;  /* changed: The More sheet, dialogs, marketing panels (was 14 px) */
+  --radius-pill: 999px;  /* Status pills */
 
-  /* Space and measure: defined in FE-3, applied from FE-6 */
+  /* Density (new) */
+  --hairline: 1px;  /* Every rule and card edge */
+  --target-min: 44px;  /* Least tap target anywhere an Employee works (UX-03) */
+  --control-height: 44px;  /* Buttons, fields, selects, segmented controls */
+  --control-height-sm: 36px;  /* Small buttons in desktop tables only; never the primary action, never on a phone */
+  --row-height: 44px;  /* A desktop table row */
+  --row-height-head: 36px;  /* A desktop table’s header row */
+  --row-height-phone: 56px;  /* A phone list row (two lines: name, then reading) */
+  --header-height: 56px;  /* The application header */
+  --header-height-phone: 52px;  /* The header below 720 px, on every frame */
+  --bar-height: 64px;  /* The phone bar (plus the safe area) */
+  --target-floor: 48px;  /* Pickers, PIN keys and choices on a shared floor device */
+  --tile-min: 88px;  /* A task tile on Today */
+
+  /* Space and measure: unchanged */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -135,18 +197,16 @@
   --measure-sm: 620px;
   --measure-md: 680px;
   --measure-lg: 760px;
-  --measure-xl: 860px;  /* FE-6: the founder's health table */
-  /* FE-6: the least width a table column or control keeps (from style=""), 40 px steps */
+  --measure-xl: 860px;
   --column-sm: 140px;
   --column-md: 180px;
   --column-lg: 220px;
   --column-xl: 260px;
-  /* FE-6: fixed widths of short controls (quantities, prices, codes) */
   --control-xs: 64px;
   --control-sm: 96px;
   --control-md: 120px;
   --control-lg: 140px;
-  --container-app: 1180px;
+  --container-app: 1280px;
   --container-marketing: 1680px;
 }
 }

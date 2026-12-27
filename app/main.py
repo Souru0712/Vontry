@@ -70,6 +70,7 @@ from app.web import (
 from app.web.admission import Admission
 from app.web.body_limit import BodyLimit
 from app.web.csrf import CSRFProtect
+from app.web.errors import ServerErrorPage, page_for
 from app.web.headers import SecurityHeaders
 from app.web.templating import templates
 
@@ -107,6 +108,8 @@ app.add_middleware(
 app.add_middleware(BodyLimit)
 # Outside everything that reads the database or the body: a request waits here holding nothing.
 app.add_middleware(Admission)
+# Outside what may fail, inside what gives its page the security headers and the request id.
+app.add_middleware(ServerErrorPage)
 app.add_middleware(SecurityHeaders)
 # Added last, so it wraps everything else: every line of a request, including the security
 # headers' and the access line, carries its request id.
@@ -168,15 +171,16 @@ async def show_what_this_needs(request: Request, exc: NotEntitled):
     return templates.TemplateResponse(
         request,
         "app/not_entitled.html",
-        {"title": "Not on your plan", "message": str(exc), "capability": exc.capability},
+        {"title": "Your change was not saved", "message": str(exc)},
         status_code=402,
     )
 
 
 @app.exception_handler(StarletteHTTPException)
-async def redirect_to_login(request: Request, exc: StarletteHTTPException):
-    """Auth failures send people to the login page instead of a JSON error."""
+async def answer_a_refusal(request: Request, exc: StarletteHTTPException):
+    """Auth failures send people to the login page, and a page that does not open says why, instead
+    of a JSON error."""
     location = (exc.headers or {}).get("Location")
     if exc.status_code == 303 and location:
         return RedirectResponse(location, status_code=303)
-    return await http_exception_handler(request, exc)
+    return page_for(request, exc) or await http_exception_handler(request, exc)

@@ -139,7 +139,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | FE-7 | Retire legacy assets, ratchets to zero | P2 | S | Track F | FE-6 | Completed (2026-12-15, merged with PR #84: `base.html`, `landing.css`, `_health_block.html`, the token aliases, the snack-box pill rules and `.is-disabled` are gone, each confirmed unused (D-9); the style rules are at zero) |
 | RD-6a | Deep-blue palette (redesign Phase 6a) | P2 | S | Track R | FE-7, C-96 | Completed (2026-12-15: the owner approved 2 · Prussian with the W1 amber, PD-89 → C-116; recorded 2026-12-24) |
 | RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-89 | Completed (2026-12-24: round 1 approved by the owner and reviewed for feasibility; PD-98 and PD-99 decided as C-117 and C-118, the six named changes approved as C-119) |
-| RD-1 | Redesign step 1: foundation | P2 | M | Track R | RD-6b | Ready (2026-12-27: its corrected round 1 approved by the owner; its proposals and the review's ten changes are C-120 to C-122) |
+| RD-1 | Redesign step 1: foundation | P2 | M | Track R | RD-6b | In review (2026-12-27: built as one pull request from the approved round 1; its visual and wording changes await the owner's approval) |
 | RD-2 | Redesign step 2: first run | P2 | M | Track R | RD-1 | Not started |
 | RD-3 | Redesign step 3: floor | P2 | L | Track R | RD-1 | Not started |
 | RD-4 | Redesign step 4: receiving | P2 | M | Track R | RD-1 | Not started |

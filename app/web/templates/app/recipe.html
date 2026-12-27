@@ -1,15 +1,16 @@
 {% extends "layouts/app.html" %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 <p class="small"><a href="{{ back }}">&larr; {{ back_label }}</a></p>
 <h1>{{ name }}</h1>
-{% if waiting and waiting.sales %}<div class="notice" id="apply-waiting">Version {{ waiting.version.version_no }} starts before it was saved. {{ waiting.sales }} past sale{{ "" if waiting.sales == 1 else "s" }} still took what the earlier recipe said. <a href="/app/recipes/{{ kind }}/{{ owner.id }}/apply">Review applying it to them</a></div>{% endif %}
+{% if waiting and waiting.sales %}{% call feedback.notice(attrs={"id": "apply-waiting"}) %}Version {{ waiting.version.version_no }} starts before it was saved. {{ waiting.sales }} past sale{{ "" if waiting.sales == 1 else "s" }} still took what the earlier recipe said. <a href="/app/recipes/{{ kind }}/{{ owner.id }}/apply">Review applying it to them</a>{% endcall %}{% endif %}
 <p class="lede">{{ kind_label }}{% if current %} &middot; version {{ current.version_no }}{% if current.effective_from > from_the_start %}, since {{ current.effective_from.astimezone(zone).strftime("%d %b %Y %H:%M") }}{% endif %} &middot; makes {{ yield_text(current) }}{% endif %}</p>
 
 {% if can_edit %}<p><a class="btn small" href="/app/recipes/{{ kind }}/{{ owner.id }}/edit">{% if current or upcoming %}Edit recipe{% else %}Write the recipe{% endif %}</a></p>{% endif %}
 
 {% for v in upcoming %}
-<div class="notice">Version {{ v.version_no }} starts {{ v.effective_from.astimezone(zone).strftime("%d %b %Y %H:%M") }}; until then the version below is used.</div>
+{% call feedback.notice() %}Version {{ v.version_no }} starts {{ v.effective_from.astimezone(zone).strftime("%d %b %Y %H:%M") }}; until then the version below is used.{% endcall %}
 {% endfor %}
 
 {% if not current %}
@@ -59,7 +60,7 @@
   </div>
   <p class="small u-mt-3 u-mb-0">Ingredients {{ cost.ingredient_cents|money(currency) }} &middot; packaging {{ cost.packaging_cents|money(currency) }}
   &middot; <strong>{% if kind == "item" %}a batch of {{ current.yield_quantity|num }} {{ current.yield_unit|unit }} costs {{ cost.total_cents|money(currency) }}{% else %}{{ cost.per_yield_cents|money(currency) }} a serving{% endif %}</strong>{% if not cost.complete %} (at least){% endif %}</p>
-  {% if not cost.complete %}<div class="notice warn u-mt-3 u-mb-0">No cost yet for {% for i in cost.missing %}{{ cost_items[i].name }}{% if not loop.last %}, {% endif %}{% endfor %}: the cost above leaves {{ "it" if cost.missing|length == 1 else "them" }} out. Receive a delivery or set a cost on the item.</div>{% endif %}
+  {% if not cost.complete %}<div class="u-mt-3">{% call feedback.notice("warn") %}No cost yet for {% for i in cost.missing %}{{ cost_items[i].name }}{% if not loop.last %}, {% endif %}{% endfor %}: the cost above leaves {{ "it" if cost.missing|length == 1 else "them" }} out. Receive a delivery or set a cost on the item.{% endcall %}</div>{% endif %}
   {% if margin %}
   <p class="u-mt-3 u-mb-0">
     {% if margin.price_cents is none %}No price set for this size, so no margin.

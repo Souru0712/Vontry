@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Quick add", back_href="/app/items/import", back_label="Add items") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Quick add", back_href="/app/items/import", back_label="Add items") }}
 <p class="small muted">One item per row; only the name is needed. Empty rows are skipped.</p>
 {% if not places %}
 <div class="card"><p class="u-m-0">Set up a location first. <a href="/app/locations">Add a location →</a></p></div>

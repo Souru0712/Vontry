@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Waste log", back_href="/app/waste", back_label="Log waste") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Waste log", back_href="/app/waste", back_label="Log waste") }}
 {% if can(request, "data.export") %}<p class="small"><a href="/app/reports.csv?table=waste&range=custom&from={{ filters.since.isoformat() }}&to={{ filters.until.isoformat() }}{% if filters.location %}&location={{ filters.location }}{% endif %}">Waste by reason, item, product and person as CSV</a></p>{% endif %}
 <p class="muted">Every figure here comes from the stock records, so each loss counts once. A voided entry is left out.</p>
 

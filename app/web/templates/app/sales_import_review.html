@@ -2,7 +2,7 @@
 {% import "components/actions.html" as actions %}
 {% import "components/feedback.html" as feedback %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 <p class="small"><a href="/app/sales/import">← Import sales</a></p>
 <h1>{{ row.filename }}</h1>
 

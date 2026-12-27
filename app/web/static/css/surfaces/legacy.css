@@ -1,0 +1,8 @@
+/* What pages not redesigned yet still need of the look they were laid out for (RD-1): their fields,
+   notices and page headers keep their own space around them, where the new components leave it to the page. A layout puts
+   .legacy on the content of such a page; tests/test_style_rules.py lists them, and RD-7 deletes this sheet. */
+@layer surface {
+.legacy .field { display: block; margin-bottom: 16px; }
+.legacy .notice, .legacy .page-head { margin-bottom: 20px; }
+.auth-main .legacy h1 { margin-bottom: 8px; }
+}

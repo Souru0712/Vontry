@@ -237,3 +237,13 @@ def test_a_password_change_it_cannot_make_is_refused(client, current, new, outco
     assert response.headers["location"].endswith(f"password={outcome}")
     client.post("/logout")
     assert client.post("/login", data=OWNER, follow_redirects=False).status_code == 303
+
+
+def test_the_sign_up_form_starts_empty(db):
+    """A template global named like a form's field once filled it (RD-1): an unset name in a page
+    reads as empty only while nothing else has it."""
+    with TestClient(app) as visitor:
+        page = visitor.get("/signup").text
+    for field in ("business_name", "email"):
+        tag = re.search(rf'<input id="{field}"[^>]*>', page).group(0)
+        assert re.search(r'value="([^"]*)"', tag).group(1) == ""

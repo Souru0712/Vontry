@@ -3,7 +3,7 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Export your data") }}
+{{ structure.page_header(request, "Export your data") }}
 {% if message %}{% call feedback.notice(role="status") %}{{ message }}{% endcall %}{% endif %}
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 

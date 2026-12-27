@@ -1,12 +1,26 @@
-{#- The header's buttons take their size from `header.site .btn` alone: a `small` here would win
-    from the utilities layer (FE-3's finding, plan §6.1). -#}
-<header class="site">
-  <div class="inner">
+{#- The application's header (RD-1; DESIGN_SCREEN_SPECS §1.1): the mark, the groups, the business and
+    Log out, then the pages of the group the person is in. On a phone the bar and More
+    (partials/app/phone_nav.html) take the place of the groups, their pages, the switcher and Log out. -#}
+{% set nav = navigation(request, mark=nav_mark|default(true)) %}
+<header class="app-header">
+  <div class="top">
     {% include "partials/shared/brand_mark.html" %}
-    <nav>
-      {% include "partials/app/nav.html" %}
-      {% include "partials/app/business_switcher.html" %}
-      {% include "partials/shared/log_out.html" %}
+    <nav class="groups-nav" aria-label="Main">
+      <ul class="groups">
+        {% for group in nav.groups %}
+        <li><a href="{{ group.href }}"{% if group.current %} aria-current="true"{% endif %}>{{ group.label }}</a></li>
+        {% endfor %}
+      </ul>
     </nav>
+    {% include "partials/app/business_switcher.html" %}
   </div>
+  {% if nav.group %}
+  <nav class="sub" aria-label="{{ nav.group.label }}">
+    <ul class="subnav">
+      {% for link in nav.group.links %}
+      <li><a href="{{ link.href }}"{% if link.current %} aria-current="{{ link.current }}"{% endif %}>{{ link.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
 </header>

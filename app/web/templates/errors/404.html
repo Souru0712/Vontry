@@ -1,0 +1,15 @@
+{#- An address inside the application that finds nothing (C-122). Requires: request.state.permissions,
+    set by require_org(); without them errors/404_alone.html answers. The words name no record: one
+    in another business is answered the same as one that never was (C-33). -#}
+{% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% set nav_mark = false %}
+{% block wrap_class %}wrap{% endblock %}
+{% block content %}
+<div class="page-error">
+  <span class="code">Page not found &middot; 404</span>
+  <h1>We can&rsquo;t find that page</h1>
+  <p>It may have been removed, or it belongs to a business you are not signed in to.</p>
+  <div>{{ actions.link_button(home, "Back to Today", "secondary") }}</div>
+</div>
+{% endblock %}

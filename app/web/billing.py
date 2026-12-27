@@ -26,7 +26,7 @@ from app.plans import plan_of, sellable
 from app.security import require_permission, require_tenant, require_user
 from app.transform.billing import MODE_WORDS
 from app.web.inputs import raw_body
-from app.web.templating import money, templates
+from app.web.templating import can, money, templates
 
 # Beside Checkout's button (C-85): the renewal and refund terms, with no amount (DR-36), since
 # Checkout shows the price itself.
@@ -79,7 +79,7 @@ def subscription_page(
         {
             "title": "Your plan",
             "tenant": tenant,
-            "account": state(tenant),
+            "account": state(tenant, owner=can(request, "subscription.manage")),
             "plan": plan,
             "granted": entitlements(tenant),
             "use": use_of(db, org),

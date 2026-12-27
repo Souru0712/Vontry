@@ -285,7 +285,8 @@ def test_the_history_pages_back_through_older_changes(corner, monkeypatch):
     first = owner.get("/app/audit").text
     assert "Corner 2" in first and "Corner 0 &rarr; Corner 1" in first and "Older changes" in first
     older_link = first.split('href="/app/audit?', 1)[1].split('"', 1)[0].replace("&amp;", "&")
-    older = owner.get("/app/audit?" + older_link).text
+    page = owner.get("/app/audit?" + older_link).text
+    older = page.split("<main", 1)[1].split("</main>", 1)[0]  # the header names the business
     assert "Corner Cafe &rarr; Corner 0" in older and "Corner 2" not in older
 
 

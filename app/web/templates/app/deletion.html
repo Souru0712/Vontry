@@ -3,7 +3,7 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Delete the business") }}
+{{ structure.page_header(request, "Delete the business") }}
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 
 {% if tenant.deletion_due_at %}

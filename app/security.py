@@ -309,6 +309,14 @@ def landing(db: Session, user: User) -> str:
     return "/app/floor" if first is not None and first[0].role == "employee" else "/app"
 
 
+class NotInRole(HTTPException):
+    """The member's role does not include this page: a browser gets a page that says so (C-122),
+    a script `detail`."""
+
+    def __init__(self, detail: str = "Your role does not allow this.") -> None:
+        super().__init__(status_code=403, detail=detail)
+
+
 def require_permission(key: str):
     """A dependency that admits only members whose role holds key, and gives the route its
     OrgContext. Every product route declares one (a test enforces it); deny by default."""
@@ -316,7 +324,7 @@ def require_permission(key: str):
 
     def check(org: OrgContext = Depends(require_org)) -> OrgContext:
         if not org.can(key):
-            raise HTTPException(status_code=403, detail="Your role does not allow this.")
+            raise NotInRole()
         return org
 
     check.permission = key  # type: ignore[attr-defined]  # read by the declaration test

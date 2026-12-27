@@ -1,98 +1,103 @@
 /* Brand primitives (FE-3, ADR-0106): the only file with literal colours and font families.
    A new brand changes these values; rules use the roles in semantic.css, never these names.
-   Near-duplicates (#15140F/#16150F, #EFEADD/#EFEBE0, #CEC5B0/#CFC8B6) are today's values kept
-   exact, so that FE-3 changes no pixel; the redesign can merge them. */
+   The deep-blue palette (C-116; built in RD-1). The few warm tones kept below draw the
+   landing page's invoice until RD-6 redesigns it. */
 /* The cascade's order (FE-4, ADR-0106; plan §6.1): stated in the first sheet every page links.
    A later layer wins over an earlier one whatever their selectors, so utilities need no
    !important. Every rule in static/css/ sits in one of these (a test checks it). */
 @layer reset, tokens, base, layout, components, surface, page, utilities;
 @layer tokens {
 :root {
-  /* Warm neutrals, dark to light. */
-  --ink-950: #15140F;
+  /* Steel: cool neutrals, light to dark. */
+  --steel-0: #FFFFFF;  /* oklch(1.000 0.000 250) */
+  --steel-25: #F8FAFC;  /* oklch(0.984 0.003 250) */
+  --steel-50: #F2F5F8;  /* oklch(0.969 0.005 250) */
+  --steel-75: #EBEFF2;  /* oklch(0.950 0.006 250) */
+  --steel-100: #E5E9ED;  /* oklch(0.931 0.007 250) */
+  --steel-150: #DCE1E6;  /* oklch(0.906 0.009 250) */
+  --steel-200: #CFD4DA;  /* oklch(0.868 0.010 250) */
+  --steel-300: #B4BBC3;  /* oklch(0.790 0.013 250) */
+  --steel-450: #747D86;  /* oklch(0.585 0.018 252) */
+  --steel-550: #59636E;  /* oklch(0.495 0.022 254) */
+  --steel-800: #262E3A;  /* oklch(0.300 0.024 256) */
+  --steel-850: #1F2732;  /* oklch(0.270 0.024 256) */
+  --steel-950: #101620;  /* oklch(0.200 0.022 258) */
+
+  /* Prussian: the brand and the action. */
+  --prussian-50: #E7F1FC;  /* oklch(0.955 0.018 250) */
+  --prussian-100: #D4E6FA;  /* oklch(0.918 0.034 250) */
+  --prussian-500: #3267A2;  /* oklch(0.505 0.110 253) */
+  --prussian-600: #224F7E;  /* oklch(0.420 0.093 252) */
+  --prussian-700: #1A4069;  /* oklch(0.365 0.084 253) */
+  --prussian-800: #133256;  /* oklch(0.315 0.074 254) */
+  --prussian-900: #0D233F;  /* oklch(0.255 0.060 256) */
+  --ice-200: #C2DEF1;  /* oklch(0.885 0.040 238) */
+
+  /* Signals: healthy, attention (W1), critical. */
+  --forest-50: #E6F6E9;  /* oklch(0.958 0.024 152) */
+  --forest-600: #3A714B;  /* oklch(0.500 0.085 152) */
+  --forest-700: #2B5A3A;  /* oklch(0.425 0.075 152) */
+  --amber-50: #FFEDCB;  /* oklch(0.955 0.050 80) */
+  --amber-500: #BB7012;  /* oklch(0.615 0.138 64) */
+  --amber-600: #9B5C0E;  /* oklch(0.535 0.116 64) */
+  --amber-700: #8D540D;  /* oklch(0.500 0.108 64) */
+  --crimson-50: #FFECED;  /* oklch(0.958 0.022 14) */
+  --crimson-600: #A22F41;  /* oklch(0.485 0.150 16) */
+  --crimson-700: #882436;  /* oklch(0.425 0.135 15) */
+
+  /* How stock is held: count, weight, volume. */
+  --plum-50: #F7EDFA;  /* oklch(0.958 0.020 318) */
+  --plum-700: #65446F;  /* oklch(0.440 0.080 318) */
+  --umber-50: #F7F0E9;  /* oklch(0.958 0.012 62) */
+  --umber-700: #674C3B;  /* oklch(0.440 0.045 52) */
+  --teal-50: #E3F6F6;  /* oklch(0.958 0.020 200) */
+  --teal-700: #1E6063;  /* oklch(0.450 0.065 200) */
+
+  /* Signal lines: solid, a quiet edge around a wash. */
+  --forest-line: #B5C5BA;
+  --amber-line: #E7CDAC;
+  --crimson-line: #DEB6BC;
+
+  /* Translucent tints. */
+  --steel-950-a06: rgba(16, 22, 32, .06);
+  --steel-950-a09: rgba(16, 22, 32, .09);
+  --steel-950-a22: rgba(16, 22, 32, .22);
+  --steel-950-a28: rgba(16, 22, 32, .28);
+  --steel-950-a38: rgba(16, 22, 32, .38);
+  --steel-950-a90: rgba(16, 22, 32, .9);
+  --steel-50-a88: rgba(242, 245, 248, .88);
+  --white-a86: rgba(255, 255, 255, .86);
+  --white-a90: rgba(255, 255, 255, .9);
+  --prussian-600-a00: rgba(34, 79, 126, 0);
+  --prussian-600-a10: rgba(34, 79, 126, .10);
+  --prussian-600-a11: rgba(34, 79, 126, .11);
+  --prussian-600-a50: rgba(34, 79, 126, .5);
+  --prussian-500-a14: rgba(50, 103, 162, .14);
+  --ice-200-a95: rgba(194, 222, 241, .95);
+  --forest-700-a09: rgba(43, 90, 58, .09);
+  --amber-600-a14: rgba(155, 92, 14, .14);
+  --amber-600-a16: rgba(155, 92, 14, .16);
+  --amber-600-a50: rgba(155, 92, 14, .5);
+  --black-a00: rgba(0, 0, 0, 0);
+  --black-a28: rgba(0, 0, 0, .28);
+  --black-a42: rgba(0, 0, 0, .42);
+  --black-a50: rgba(0, 0, 0, .5);
+  --black-a55: rgba(0, 0, 0, .55);
+
+  /* Kept from today for the landing page's invoice scene only (a depicted paper invoice);
+     RD-6 redesigns the scene and removes them. */
   --ink-925: #16150F;
   --ink-900: #211F19;
   --ink-875: #22201A;
-  --ink-850: #26241D;
-  --ink-800: #2E2B24;
-  --ink-750: #37342C;
   --ink-650: #443F34;
   --ink-600: #5C5748;
-  --ink-500: #6C6757;
-  --ink-400: #9C9683;
-  --ink-300: #B6B0A0;
-  --stone-300: #CEC5B0;
   --stone-250: #CFC8B6;
-  --stone-200: #DCD5C5;
-  --stone-150: #E7E1D3;
-  --stone-100: #EBE6DA;
   --stone-75: #EDE8DC;
-  --stone-50: #EFEADD;
-  --stone-25: #EFEBE0;
-  --paper-100: #F5F2EB;
-  --paper-50: #FBF8F0;
-  --paper-0: #FFFDF8;
-  --pure-white: #fff;
 
-  /* Vermilion, the brand colour. */
-  --vermilion-700: #A9381F;
-  --vermilion-600: #C24326;
-  --vermilion-200: #F0CDC2;
-  --vermilion-50: #FBF1EC;
-  --vermilion-25: #FFF6F2;
-  --coral-400-a95: rgba(255,110,90,.95);
-
-  /* Signal colours: healthy, attention, problem. */
-  --forest-600: #3B5D4A;
-  --forest-50: #E8EFE9;
-  --ochre-600: #96601B;
-  --ochre-50: #F6EEDF;
-  --brick-600: #A33422;
-  --brick-50: #F9E9E4;
-
-  /* The three ways stock is held: count, weight, volume. */
-  --iris-700: #4A4570;
-  --iris-50: #E8E6F0;
-  --clay-700: #7A5240;
-  --clay-50: #EFE7E2;
-  --teal-700: #3B5F68;
-  --teal-50: #E2ECEE;
-
-  /* The camera behind the barcode scanner. */
-  --pine-950: #0d1613;
-  --sage-400: #9fb3ac;
-
-  /* Translucent tints, written as today's values. */
-  --umber-a06: rgba(58, 48, 30, .06);
-  --umber-a28: rgba(58, 48, 30, .28);
-  --umber-a38: rgba(58, 48, 30, .38);
-  --ink-950-a09: rgba(21,20,15,.09);
-  --ink-950-a22: rgba(21,20,15,.22);
-  --ink-950-a90: rgba(21,20,15,.9);
-  --paper-0-a86: rgba(255,253,248,.86);
-  --paper-100-a88: rgba(245,242,235,.88);
-  --vermilion-600-a00: rgba(194,67,38,0);
-  --vermilion-600-a10: rgba(194,67,38,.10);
-  --vermilion-600-a11: rgba(194,67,38,.11);
-  --vermilion-600-a12: rgba(194,67,38,.12);
-  --vermilion-600-a14: rgba(194,67,38,.14);
-  --vermilion-600-a16: rgba(194,67,38,.16);
-  --vermilion-600-a50: rgba(194,67,38,.5);
-  --forest-600-a09: rgba(59,93,74,.09);
-  --forest-600-a18: rgba(59,93,74,.18);
-  --ochre-600-a20: rgba(150,96,27,.2);
-  --brick-600-a18: rgba(163,52,34,.18);
-  --black-a00: rgba(0,0,0,0);
-  --black-a28: rgba(0,0,0,.28);
-  --black-a42: rgba(0,0,0,.42);
-  --black-a50: rgba(0,0,0,.5);
-  --black-a55: rgba(0,0,0,.55);
-  --pure-white-a90: rgba(255,255,255,.9);
-
-  /* Font stacks. The families are loaded in fonts.css. */
+  /* Font stacks. The families load from Google Fonts (R-18 decides self-hosting).
+     --font-inter-tight-plain is merged into --font-inter-tight (P-6). */
   --font-inter: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-inter-tight: 'Inter Tight', 'Inter', sans-serif;
-  --font-inter-tight-plain: 'Inter Tight', sans-serif;
   --font-plex-mono: 'IBM Plex Mono', monospace;
   --font-system-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }

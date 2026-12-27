@@ -10,20 +10,21 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace as NS
 
 import pytest
 from jinja2 import nodes
 
+from app.access.permissions import PERMISSIONS
 from app.web.templating import templates
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "app" / "web" / "templates"
 STATIC_CSS = ROOT / "app" / "web" / "static" / "css"
 COMPONENTS = TEMPLATES / "components"
-MODULES = ("actions", "forms", "feedback", "data", "structure")
+MODULES = ("actions", "forms", "feedback", "data", "structure", "icons")
 IMPORTS = "".join(f'{{% import "components/{m}.html" as {m} %}}' for m in MODULES)
 TOKEN = "a-session-form-token"
 REQUEST = NS(session={"csrf": TOKEN})
@@ -35,7 +36,36 @@ def squeeze(html: str) -> str:
 
 
 def render(source: str, values: dict) -> str:
-    return templates.env.from_string(source).render(request=REQUEST, **values)
+    return templates.env.from_string(source).render({"request": REQUEST, **values})
+
+
+DRAWINGS = {
+    "info": '<circle cx="10" cy="10" r="7.2"/><path d="M10 9v4.6"/>'
+    '<circle cx="10" cy="6.6" r=".6" fill="currentColor"/>',
+    "ok": '<path d="M4.5 10.5l3.5 3.5L15.5 6"/>',
+    "error": '<path d="M10 2.2L17.8 10 10 17.8 2.2 10Z"/><path d="M10 6.6v4.2"/>'
+    '<circle cx="10" cy="13.3" r=".6" fill="currentColor"/>',
+    "back": '<path d="M16 10H4.5"/><path d="M9 5.5L4.5 10 9 14.5"/>',
+    "close": '<path d="M5.5 5.5l9 9"/><path d="M14.5 5.5l-9 9"/>',
+}
+
+
+def icon_markup(name: str, size: int = 18) -> str:
+    return (
+        f'<svg class="icon" width="{size}" height="{size}" viewBox="0 0 20 20" aria-hidden="true"'
+        ' focusable="false" fill="none" stroke="currentColor" stroke-width="1.5"'
+        f' stroke-linecap="round" stroke-linejoin="round">{DRAWINGS[name]}</svg>'
+    )
+
+
+def _at(path: str) -> NS:
+    """A request for this page by someone whose role allows everything."""
+    return NS(session={"csrf": TOKEN}, url=NS(path=path), state=NS(permissions=set(PERMISSIONS)))
+
+
+def _supporting() -> NS:
+    until = datetime(2026, 12, 27, 20, 40, tzinfo=UTC)
+    return NS(session={"csrf": TOKEN}, state=NS(support=NS(expires_at=until)))
 
 
 @dataclass(frozen=True)
@@ -137,13 +167,12 @@ CASES = [
     ),
     Case(
         "forms.field",
-        "auth/login.html",
+        "auth/signup.html",
         """<div class="field">
       <label for="email">Email</label>
-      <input id="email" name="email" type="email" value="{{ email or '' }}" required autofocus>
+      <input id="email" name="email" type="email" value="{{ email or '' }}" required>
     </div>""",
-        """{{ forms.field("Email", "email", type="email", value=email or '', required=true,
-              autofocus=true) }}""",
+        """{{ forms.field("Email", "email", type="email", value=email or "", required=true) }}""",
         [{"email": None}, {"email": 'a"b@example.test'}],
     ),
     Case(
@@ -207,7 +236,9 @@ CASES = [
     Case(
         "feedback.notice",
         "app/exports.html",
-        '{% if message %}<div class="notice" role="status">{{ message }}</div>{% endif %}',
+        '{% if message %}<div class="notice" role="status">'
+        + icon_markup("info")
+        + '<div class="body">{{ message }}</div></div>{% endif %}',
         '{% if message %}{% call feedback.notice(role="status") %}{{ message }}{% endcall %}'
         "{% endif %}",
         [{"message": "Your export is being prepared."}, {"message": None}],
@@ -215,22 +246,37 @@ CASES = [
     Case(
         "feedback.notice",
         "app/batch.html",
-        '<div class="notice error">Enter the quantity you counted, zero or more.</div>',
+        '<div class="notice error">'
+        + icon_markup("error")
+        + '<div class="body">Enter the quantity you counted, zero or more.</div></div>',
         '{% call feedback.notice("error") %}Enter the quantity you counted, zero or more.'
         "{% endcall %}",
     ),
     Case(
         "feedback.flash",
         "app/alert_settings.html",
-        "{% if message %}<div class=\"notice {{ 'error' if message.kind == 'error' else 'ok' }}\""
-        " role=\"{{ 'alert' if message.kind == 'error' else 'status' }}\">{{ message.message }}"
-        "</div>{% endif %}",
+        '{% if message %}{% if message.kind == \'error\' %}<div class="notice error" role="alert">'
+        + icon_markup("error")
+        + '{% else %}<div class="notice ok" role="status">'
+        + icon_markup("ok")
+        + '{% endif %}<div class="body">{{ message.message }}</div></div>{% endif %}',
         "{{ feedback.flash(message) }}",
         [
             {"message": None},
             {"message": NS(kind="ok", message="Saved.")},
             {"message": NS(kind="error", message="Enter <a> number.")},
         ],
+    ),
+    Case(
+        "feedback.banner",
+        "partials/shared/session_notices.html",
+        '<div class="notice banner">'
+        + icon_markup("info")
+        + '<div class="body">Vontry support, read-only, until {{ request.state.support.expires_at'
+        '|local("%H:%M %Z") }}.</div><div class="act">{{ leave }}</div></div>',
+        "{% call feedback.banner(action=leave) %}Vontry support, read-only, until"
+        ' {{ request.state.support.expires_at|local("%H:%M %Z") }}.{% endcall %}',
+        [{"leave": "a button", "request": _supporting()}],
     ),
     Case(
         "feedback.status_pill",
@@ -289,21 +335,57 @@ CASES = [
     Case(
         "structure.page_header",
         "app/audit.html",
-        """<p class="small"><a href="/app/settings">&larr; Settings</a></p>
-<h1>Business history</h1>
-<p class="lede">Every change to {% if business_wide %}the business settings, locations, team, connections and plan{% else %}your locations{% endif %}: who made it, when, and what it was before. Nothing here can be edited or removed.</p>""",
+        '<div class="page-head"><div class="titles"><a class="back" href="/app/settings">'
+        + icon_markup("back", 16)
+        + """Settings</a><h1>Business history</h1><p class="where">Every change to {% if business_wide %}the business settings, locations, team, connections and plan{% else %}your locations{% endif %}: who made it, when, and what it was before. Nothing here can be edited or removed.</p></div></div>""",
         """{% set lede %}Every change to {% if business_wide %}the business settings, locations, team, connections and plan{% else %}your locations{% endif %}: who made it, when, and what it was before. Nothing here can be edited or removed.{% endset %}
-{{ structure.page_header("Business history", lede, "/app/settings", "Settings") }}""",
-        [{"business_wide": True}, {"business_wide": False}],
+{{ structure.page_header(request, "Business history", lede, "/app/settings", "Settings") }}""",
+        [{"business_wide": wide, "request": _at("/app/audit")} for wide in (True, False)],
     ),
     Case(
         "structure.page_header",
         "app/product.html",
-        """<p class="small"><a href="/app/products">&larr; Products</a></p>
-<h1>{{ product.name }}{% if not product.is_active %} <span class="pill info">inactive</span>{% endif %}</h1>""",
+        '<div class="page-head"><div class="titles"><a class="back" href="/app/products">'
+        + icon_markup("back", 16)
+        + """Products</a><h1>{{ product.name }}{% if not product.is_active %} <span class="pill info">inactive</span>{% endif %}</h1></div></div>""",
         """{% set title %}{{ product.name }}{% if not product.is_active %} {{ feedback.status_pill("info", "inactive") }}{% endif %}{% endset %}
-{{ structure.page_header(title, back_href="/app/products", back_label="Products") }}""",
-        [{"product": NS(name="Flat <white>", is_active=False)}],
+{{ structure.page_header(request, title, back_href="/app/products", back_label="Products") }}""",
+        [
+            {
+                "product": NS(name="Flat <white>", is_active=False),
+                "request": _at("/app/products/7"),
+            }
+        ],
+    ),
+    Case(
+        "structure.page_header",
+        "app/waste.html",
+        '<div class="page-head"><div class="titles"><span class="eyebrow">Use · Waste</span>'
+        "<h1>Waste</h1></div></div>",
+        '{{ structure.page_header(request, "Waste") }}',
+        [{"request": _at("/app/waste")}],
+    ),
+    Case(
+        "structure.page_header",
+        "app/counts.html",
+        '<div class="page-head"><div class="titles"><span class="eyebrow">Stock · Counts</span>'
+        '<h1>Counts</h1></div><div class="actions">'
+        '<a class="btn secondary" href="/app/scan">Scan</a></div></div>',
+        '{% call structure.page_header(request, "Counts") %}'
+        '{{ actions.link_button("/app/scan", "Scan", "secondary") }}{% endcall %}',
+        [{"request": _at("/app/counts")}],
+    ),
+    Case(
+        "structure.plain_header",
+        "auth/login.html",
+        "<h1>Log in</h1>",
+        '{{ structure.plain_header("Log in") }}',
+    ),
+    Case(
+        "icons.icon",
+        "partials/app/phone_nav.html",
+        icon_markup("close", 20),
+        '{{ icons.icon("close", 20) }}',
     ),
     Case(
         "structure.card",
@@ -360,10 +442,10 @@ def test_components_hold_no_style_script_handler_or_access_check(module):
 
 
 def test_a_card_takes_the_classes_pages_give_it():
-    """The privacy page's cards are `card small`; their contents are long, so only the tag."""
-    made = render(IMPORTS + '{% call structure.card("small") %}x{% endcall %}', {})
-    assert made == '<div class="card small">x</div>'
-    assert '<div class="card small">' in (TEMPLATES / "marketing/privacy.html").read_text("utf-8")
+    made = render(IMPORTS + '{% call structure.card("l-measure-md") %}x{% endcall %}', {})
+    assert made == '<div class="card l-measure-md">x</div>'
+    call = '{% call structure.card("l-measure-md") %}'
+    assert call in (TEMPLATES / "founder/console.html").read_text("utf-8")
 
 
 def test_a_posted_form_carries_the_session_token_first():

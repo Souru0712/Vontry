@@ -3,7 +3,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 {% call structure.card("l-measure-xs l-center u-my-10 u-text-center") %}
-  {{ structure.page_header("Your workspace is ready", "Taking you to Stripe to set up " ~ plan|capitalize ~ ". Your 30 days are free either way.") }}
+  {{ structure.plain_header("Your workspace is ready", "Taking you to Stripe to set up " ~ plan|capitalize ~ ". Your 30 days are free either way.") }}
   <form method="post" action="/billing/checkout" id="to-checkout">{{ csrf_field(request) }}
     <input type="hidden" name="plan" value="{{ plan }}">
     {{ actions.button("Continue to payment") }}

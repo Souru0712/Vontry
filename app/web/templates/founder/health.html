@@ -2,7 +2,7 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Health", back_href="/founder", back_label="Founder console") }}
+{{ structure.page_header(request, "Health", back_href="/founder", back_label="Founder console") }}
 {% call structure.card("l-measure-xl") %}
   <p class="u-m-0">Scheduler: {% if scheduler %}{{ feedback.status_pill("critical", scheduler) }}{% else %}{{ feedback.status_pill("ok", "reporting") }}{% endif %}</p>
 {% endcall %}
