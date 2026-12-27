@@ -802,14 +802,18 @@ for the owner to confirm with step 2].
 ## 6. Step 6 — Marketing (RD-6)
 
 ### 6.1 Landing page
-- **Route · template:** `/` · `marketing/landing.html`, replaced by the v3 comps (B-3).
+- **Route · template:** `/` · `marketing/landing.html`, on today's layout: the v3 comps no longer replace
+  it (C-124, amending B-3).
 - **Sections (brief §4.2):** hero; how stock is held (the ledger); receiving (the invoice photo
   as a draft to check, C-71); dates (batches and expiry); with or without a POS (Connected and
-  Standalone); pricing from the catalogue.
+  Standalone); pricing from the catalogue. The page has no dates section yet.
+- **Motion** (C-124, ADR-0114): the stock card sells two lattes and falls below its reorder point; the
+  delivery note is read, converted and flagged; headings, facts, cards, the loop and the plans arrive as
+  they are reached. Each plays once and ends on the page as drawn.
 - **Primary action:** "Start free" (sign-up).
 - **Audit:** **MKT-01** (defect D-4 until replaced), MKT-02, MKT-04, MKT-05.
 - **Must not:** claim write-back (C-34); name a price or trial length in text; invent metrics,
-  logos or testimonials.
+  logos or testimonials; count a price up; move in a way that changes where anything ends.
 
 ### 6.2 Pricing
 - **Route · template:** `/pricing` · `marketing/pricing.html`.

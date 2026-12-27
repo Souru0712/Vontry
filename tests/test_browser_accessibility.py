@@ -133,7 +133,8 @@ def test_every_page_passes_axe_and_fits_the_screen(live, role, size):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
-            page = browser.new_context(viewport=size).new_page()
+            # Still: a page is judged as it stands, and tests/test_browser_motion.py has the motion.
+            page = browser.new_context(viewport=size, reduced_motion="reduce").new_page()
             sign_in(page, base, email, password)
             checked, found = audit(page, base, urls(mine))
             assert checked >= 10, f"only {checked} pages were checked"
@@ -177,7 +178,9 @@ def test_the_landing_page_lines_up_and_passes_axe(live):
         browser = playwright.chromium.launch()
         try:
             for width in (320, 375, 768, 1081, 1280, 1920):
-                page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+                page = browser.new_context(
+                    viewport={"width": width, "height": 900}, reduced_motion="reduce"
+                ).new_page()
                 checked, found = audit(page, base, ["/"])
                 assert (checked, found) == (1, []), f"{width} px: {found}"
                 assert page.evaluate(LANDING_LAYOUT) == {

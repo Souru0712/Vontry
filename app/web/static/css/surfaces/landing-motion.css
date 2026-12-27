@@ -1,0 +1,201 @@
+/* Motion on the landing page (C-124, ADR-0114). The page is finished without this sheet: a rule here
+   says how a part arrives, never where it ends, so nothing is left behind once it has played.
+   js/landing-motion.js gives a part its state ("armed", then "play"); every duration and delay is
+   here. Only opacity, position, scale and colour change, so nothing moves the layout. */
+@layer surface {
+@media screen and (prefers-reduced-motion:no-preference){
+:root{--i:0}
+
+/* ---- what the parts share --------------------------------------------- */
+@keyframes rise{from{opacity:0;translate:0 var(--reveal-distance)}}
+@keyframes appear{from{opacity:0}}
+/* A figure that has just changed. The script reads each start of it as one change. */
+@keyframes tick{from{opacity:.15;translate:0 .3em}}
+
+/* A part's turn among its siblings. */
+:is([data-motion],.mk-card) > :nth-child(1){--i:0}
+:is([data-motion],.mk-card) > :nth-child(2){--i:1}
+:is([data-motion],.mk-card) > :nth-child(3){--i:2}
+:is([data-motion],.mk-card) > :nth-child(4){--i:3}
+:is([data-motion],.mk-card) > :nth-child(5){--i:4}
+:is([data-motion],.mk-card) > :nth-child(6){--i:5}
+:is([data-motion],.mk-card) > :nth-child(7){--i:6}
+:is([data-motion],.mk-card) > :nth-child(8){--i:7}
+
+/* ---- 1. hero ---------------------------------------------------------- */
+/* The words arrive in reading order as the page opens. */
+.motion .hero-lede .d1 > span{display:inline-block}
+.motion .hero-lede > :not(.d1),.motion .hero-lede .d1 > span{
+  animation:rise var(--duration-reveal) var(--easing-enter) var(--at,0ms) backwards}
+/* The headline is there from the first paint, only fainter: nothing holds up the page. */
+.motion .hero-lede .d1 > span{animation-name:brighten}
+@keyframes brighten{from{opacity:.35;translate:0 var(--reveal-distance)}}
+.motion .hero-lede .d1 > :first-child{--at:60ms}
+.motion .hero-lede .d1 > :last-child{--at:130ms}
+.motion .hero-lede .mk-body{--at:220ms}
+.motion .hero-lede .hero-cta{--at:300ms}
+.motion .hero-lede .hero-note{--at:380ms}
+
+/* "Stock that counts itself": the card rises with them, its rows fill in, two lattes sell, and oat
+   milk falls below its reorder point. On a phone the card's top shows on the first screen, so the
+   card arrives as the page opens there too, and the rest waits to be reached. */
+.motion .hero .mk-card{animation:rise var(--duration-reveal) var(--easing-enter) 200ms backwards}
+[data-motion="stock"][data-state="armed"] :is(.stock-row:not(.head),.alert-card){opacity:0}
+[data-motion="stock"][data-state="play"]{
+  .stock-row:not(.head){animation:appear var(--duration-base) var(--easing-standard)
+    calc(var(--rows-at,450ms) + (var(--i) - 2) * var(--row-stagger,45ms)) backwards}
+  .mk-qty[data-before]{animation:tick var(--duration-base) var(--easing-standard) 1500ms,
+    tick var(--duration-base) var(--easing-standard) 2000ms}
+  .cov[data-before]{animation:tick var(--duration-base) var(--easing-standard) 2000ms,
+    run-low-figure var(--duration-base) var(--easing-standard) 2200ms backwards}
+  [data-sells] .dot{animation:run-low var(--duration-base) var(--easing-standard) 2200ms backwards}
+  .alert-card{animation:slide-in 400ms var(--easing-enter) 2400ms backwards}
+}
+@keyframes run-low{from{background-color:var(--color-success)}}
+@keyframes run-low-figure{from{color:var(--color-text-muted)}}
+@keyframes slide-in{from{translate:0 calc(100% + 2px)}}
+
+/* ---- 4. receiving ----------------------------------------------------- */
+/* "Do not type it": the note is read from the top down, one line becomes a quantity, and one is
+   flagged for a person. It ends there, because nothing is received until someone confirms it. */
+.doc > :nth-child(1){--line:0}
+.doc > :nth-child(2){--line:1}
+.doc > :nth-child(3){--line:2}
+.doc > :nth-child(5){--line:3}
+.doc > :nth-child(6){--line:4}
+.doc > :nth-child(8){--line:5}
+.doc > :nth-child(9){--line:6}
+[data-motion="note"]{--read:1200ms}
+[data-motion="note"][data-state="armed"] .doc{opacity:0}
+[data-motion="note"][data-state="play"]{
+  .doc{position:relative;overflow:clip;
+    animation:rise var(--duration-reveal) var(--easing-enter) backwards}
+  .doc::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:linear-gradient(to top,color-mix(in srgb,var(--color-surface) 75%,transparent),transparent 8rem);
+    border-bottom:1px solid var(--color-accent);
+    animation:pass var(--read) linear 300ms}
+  .doc > *{animation:read var(--duration-base) var(--easing-standard)
+    calc(300ms + var(--line) * var(--read) / 8) backwards}
+  .doc-line.hit{animation:read var(--duration-base) var(--easing-standard)
+      calc(300ms + var(--line) * var(--read) / 8) backwards,
+    outline-line var(--duration-base) var(--easing-standard) 1500ms backwards}
+  .callout{animation:slide-under 320ms var(--easing-enter) 1500ms backwards}
+  .res[data-before]{animation:tick var(--duration-base) var(--easing-standard) 1750ms,
+    tick var(--duration-base) var(--easing-standard) 1950ms,
+    tick var(--duration-base) var(--easing-standard) 2150ms}
+  .flag{animation:open 320ms var(--easing-enter) 2600ms backwards}
+  .flag i{animation:pulse 500ms var(--easing-standard) 2900ms}
+}
+@keyframes read{from{opacity:.22}}
+@keyframes pass{0%{translate:0 -100%;opacity:1} 85%{opacity:1} 100%{translate:0 0;opacity:0}}
+@keyframes outline-line{from{background-color:transparent;box-shadow:0 0 0 1.5px transparent}}
+/* The lines below move first (makeRoom() in the script), so neither note lies over one. */
+@keyframes slide-under{0%,30%{opacity:0;translate:0 -60%}}
+@keyframes open{0%,30%{opacity:0}}
+@keyframes pulse{50%{scale:2.1}}
+
+/* Beside it, each step's number lights as the step happens on the note. */
+@media (min-width:1081px){
+  .recv:has([data-motion="note"][data-state="armed"]) .mk-step .n{color:var(--color-text-muted)}
+  .recv:has([data-motion="note"][data-state="play"]) .mk-step .n{
+    animation:light var(--duration-base) var(--easing-standard) var(--at) backwards}
+  .mk-step:nth-child(1) .n{--at:300ms}
+  .mk-step:nth-child(2) .n{--at:1500ms}
+  .mk-step:nth-child(3) .n{--at:2600ms}
+}
+@keyframes light{from{color:var(--color-text-muted)}}
+
+/* ---- 2. the facts, and 5. the loop ------------------------------------ */
+/* One line over four columns, drawn from the left: each column's stretch lies under a cover in the
+   section's own colour, which is drawn back; what the line reaches arrives after it. */
+[data-motion="line"]{--cover:var(--color-text)}
+[data-motion="loop"]{--cover:var(--color-bg-alt)}
+:is([data-motion="line"],[data-motion="loop"]) > *{--reached:calc(var(--i) * var(--duration-draw) / 4)}
+:is(.f,.mk)[data-state]{position:relative}
+:is(.f,.mk)[data-state]::after{content:"";position:absolute;inset:-2px 0 auto;height:3px;
+  background:var(--cover);transform-origin:100% 50%}
+:is(.f,.mk)[data-state="armed"] > *{opacity:0}
+:is(.f,.mk)[data-state="play"]{
+  &::after{scale:0 1;animation:draw-back calc(var(--duration-draw) / 4) linear var(--reached) backwards}
+  > *{animation:rise var(--duration-reveal) var(--easing-enter) calc(var(--reached) + var(--then,0ms)) backwards}
+  > :nth-child(2){--then:var(--stagger)}
+}
+@keyframes draw-back{from{scale:1 1}}
+
+/* A step's mark appears as the line reaches it. */
+.mk[data-state]::before{z-index:1}
+.mk[data-state="armed"]::before{scale:0}
+.mk[data-state="play"]::before{
+  animation:mark var(--duration-base) var(--easing-standard) var(--reached) backwards}
+@keyframes mark{from{scale:0}}
+/* Then one mark goes round the loop, and each step's own answers as it passes: at an even speed,
+   or it would not meet them. */
+@media (min-width:1081px){
+  .loop{overflow-x:clip}  /* It leaves by the end of the line, never making the page wider */
+  .scale[data-state="play"]{position:relative}
+  .scale[data-state="play"]::after{content:"";position:absolute;inset:calc(-.3rem + .5px) 0 auto;height:.6rem;
+    opacity:0;background:radial-gradient(circle at .3rem 50%,var(--color-accent) .3rem,transparent calc(.3rem + .5px));
+    animation:go-round var(--round) linear 1200ms}
+  .scale{--round:1600ms}
+  .mk[data-state="play"]::before{
+    animation:mark var(--duration-base) var(--easing-standard) var(--reached) backwards,
+      answer 400ms var(--easing-standard) calc(1200ms + var(--i) * var(--round) / 4)}
+}
+@keyframes go-round{0%{translate:0 0;opacity:1} 92%{opacity:1} 100%{translate:100% 0;opacity:0}}
+@keyframes answer{40%{scale:1.7}}
+
+/* ---- 3. dimensions ---------------------------------------------------- */
+/* The three joined cards arrive as one frame, then fill card by card. */
+.bento[data-state="armed"],.cell[data-state="armed"] > *{opacity:0}
+.bento[data-state="play"]{animation:appear var(--duration-reveal) var(--easing-enter) backwards}
+.cell > :nth-child(1){--j:0}
+.cell > :nth-child(2){--j:1}
+.cell > :nth-child(3){--j:2}
+.cell > :nth-child(4){--j:3}
+.cell > :nth-child(5){--j:4}
+.cell[data-state="play"] > *{animation:rise var(--duration-reveal) var(--easing-enter)
+  calc((2 + var(--i) * 2 + var(--j)) * var(--stagger)) backwards}
+
+/* ---- every section ---------------------------------------------------- */
+/* A label, its heading and its text arrive as one group. */
+:is([data-motion="self"],[data-motion="group"] > *,[data-motion="cards"] > *)[data-state="armed"]{opacity:0}
+:is([data-motion="self"],[data-motion="group"] > *,[data-motion="cards"] > *)[data-state="play"]{
+  animation:rise var(--duration-reveal) var(--easing-enter) calc(var(--i) * var(--stagger)) backwards}
+[data-motion="cards"]{--stagger:90ms}
+
+/* ---- what the visitor touches ----------------------------------------- */
+html{scroll-behavior:smooth}
+
+.mk-pill,.ghost{transition-property:background-color,border-color,color,scale;
+  transition-duration:var(--duration-fast);transition-timing-function:var(--easing-standard)}
+:is(.mk-pill,.ghost):active{transform:none;scale:.98}
+
+@media (hover:hover){
+  /* The underline is drawn again from the left, in place of the fade. */
+  .link{position:relative;transition:none}
+  .link:hover{opacity:1;border-bottom-color:transparent}
+  .link:hover::after{content:"";position:absolute;inset:auto 0 -1px;height:1px;background:currentColor;
+    transform-origin:0 50%;animation:draw var(--duration-base) var(--easing-standard)}
+  @keyframes draw{from{scale:0 1}}
+  .plan{transition:border-color var(--duration-fast) var(--easing-standard)}
+  .plan:hover{border-color:var(--color-border-hover)}
+}
+
+/* The header says which section is being read (the script marks its link). */
+.site-nav a{position:relative;transition:color var(--duration-base) var(--easing-standard)}
+.site-nav a::after{content:"";position:absolute;inset:auto 0 -.4rem;height:1px;background:currentColor;
+  scale:0 1;transform-origin:0 50%;transition:scale var(--duration-base) var(--easing-standard)}
+.site-nav a[aria-current]{color:var(--color-text)}
+.site-nav a[aria-current]::after{scale:1 1}
+
+/* ---- on a phone ------------------------------------------------------- */
+@media (max-width:760px){
+  :root,[data-motion="cards"]{--reveal-distance:10px;--stagger:0ms;--row-stagger:0ms;--rows-at:100ms}
+  /* Stacked, each item draws its own line when it is reached. */
+  :is([data-motion="line"],[data-motion="loop"]) > *{--reached:0ms}
+  :is(.f,.mk)[data-state="play"]::after{animation-duration:calc(var(--duration-draw) / 2)}
+  [data-motion="note"]{--read:800ms}
+  [data-motion="note"][data-state="play"] .res[data-before]{animation:none}
+}
+}
+}

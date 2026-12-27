@@ -252,6 +252,9 @@ implementation sessions; the detail lives in `docs/`.
   - Spacing, widths and type sizes come from the token scales, through `l-` primitives and `u-`
     utilities. Every such class needs a rule (a test checks).
   - A script writes its own markup and never calls a macro.
+  - Only the landing page moves (C-124, ADR-0114): timing in `surfaces/landing-motion.css`, all of it
+    inside `prefers-reduced-motion: no-preference`; `js/landing-motion.js` only starts a part. Motion
+    says how a part arrives, never where it ends, and never counts up a price.
   - The application's links are data (`app/web/navigation.py`, RD-1): the header, the phone bar and
     More read it, and a page with no link of its own is listed under the link it marks (a test
     fails for a page that marks nothing).
@@ -383,6 +386,7 @@ implementation sessions; the detail lives in `docs/`.
   server, as 16 workers exhaust its lock table.
 - Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
   `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
+  The landing page's motion runs the same way: `tests/test_browser_motion.py`.
   It reads each page as an Owner and an Employee, at 1280 and 375 px, and fails one wider than
   the screen. The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
 - UI parity (FE-1, ADR-0106): `UI_PARITY_LABEL=<label> uv run pytest -m parity tests/test_ui_parity.py
