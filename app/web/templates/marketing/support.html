@@ -1,36 +1,80 @@
 {% extends "layouts/marketing.html" %}
-{% import "components/structure.html" as structure %}
+{% import "components/actions.html" as actions %}
 {% block content %}
-{% set lede %}Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
-with your business's name and what you were doing when something went wrong. A screenshot helps.{% endset %}
-{{ structure.plain_header("Support", lede) }}
+<div class="pub-head">
+  <p class="pub-label">Support</p>
+  <h1>Tell us what went wrong</h1>
+  <p class="pub-lede">Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
+with your business's name and what you were doing when something went wrong. A screenshot helps.</p>
+  <div class="pub-act">{{ actions.link_button("mailto:" ~ settings.support_email, "Email support") }}</div>
+</div>
 
-<h2>Never send a password</h2>
-<p>We never ask for your password, a two-step sign-in code or a card number, by email or any other
+<section class="pub-part">
+  <h2>Never send a password</h2>
+  <div>
+    <p>We never ask for your password, a two-step sign-in code or a card number, by email or any other
 way. If a message claiming to be from Vontry asks for one, do not answer it.</p>
+  </div>
+</section>
 
-<h2>What you can do yourself</h2>
-<ul>
-  <li><a href="/app/subscription">Your plan</a>: what it includes, and Manage or cancel
-    subscription to change your card, switch plan or cancel.</li>
-  <li><a href="/app/settings">Settings</a>: turn on two-step sign-in, export everything your
-    business holds, invite your team, or delete the business (Owners).</li>
-</ul>
+<section class="pub-part">
+  <h2>Common questions</h2>
+  <div>
+    <dl class="pub-questions">
+      <dt>I cannot sign in.</dt>
+      <dd><a href="/password/forgot">Set a new password</a> with the email address you use for Vontry.</dd>
+      <dt>A quantity looks wrong.</dt>
+      <dd>Open the item's history: it lists every change, what caused it and who made it. Then count the
+        shelf, and the count becomes the number.</dd>
+      <dt>Square's sales are not arriving.</dt>
+      <dd>The dashboard says when they last arrived. If Square stopped accepting the connection, it says so
+        and links to where you reconnect.</dd>
+      <dt>An invoice was misread.</dt>
+      <dd>Nothing is added to stock until you post it, so correct the line first. A line already posted is
+        corrected from its delivery.</dd>
+    </dl>
+  </div>
+</section>
 
-<h2>When we look inside your business</h2>
-<p>When you ask us to, we open it read-only, for a limited time, and that access is recorded in
+<section class="pub-part">
+  <h2>What you can do yourself</h2>
+  <div>
+    <p>These open once you are signed in.</p>
+    <ul>
+      <li><a href="/app/subscription">Your plan</a>: what it includes, and Manage or cancel
+        subscription to change your card, switch plan or cancel.</li>
+      <li><a href="/app/settings">Settings</a>: turn on two-step sign-in, export everything your
+        business holds, invite your team, or delete the business (Owners).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="pub-part">
+  <h2>When we look inside your business</h2>
+  <div>
+    <p>When you ask us to, we open it read-only, for a limited time, and that access is recorded in
 your business's history. Otherwise we look only when needed to fix a security problem or a fault
 in Vontry, and then we tell your Owners afterwards what we looked at and why, or when the law
 requires it.</p>
+  </div>
+</section>
 
-<h2>Accessibility</h2>
-<p>We want Vontry to be usable by everyone. We aim to meet the Web Content Accessibility
+<section class="pub-part">
+  <h2>Accessibility</h2>
+  <div>
+    <p>We want Vontry to be usable by everyone. We aim to meet the Web Content Accessibility
 Guidelines (WCAG) 2.1 at level AA, and every page is checked automatically. Automated checks do
 not catch everything, so if any part of Vontry is hard to use with your setup, email us and we
 will help you and work on a fix.</p>
+  </div>
+</section>
 
-<h2>Security problems</h2>
-<p class="u-mb-0">Write to the same address with &ldquo;Security&rdquo; in the subject.
+<section class="pub-part">
+  <h2>Security problems</h2>
+  <div>
+    <p>Write to the same address with &ldquo;Security&rdquo; in the subject.
 See also the <a href="/privacy">privacy policy</a> and the
 <a href="/subprocessors">sub-processors</a>.</p>
+  </div>
+</section>
 {% endblock %}

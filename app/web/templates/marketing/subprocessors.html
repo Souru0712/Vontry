@@ -1,38 +1,46 @@
 {% extends "layouts/marketing.html" %}
-{% import "components/structure.html" as structure %}
+{% import "components/legal.html" as legal_page %}
 {% block content %}
-{% set lede %}The outside services that handle your business's data for Vontry, what each does
+<div class="pub-head">
+  <p class="pub-label">Legal</p>
+  <h1>Sub-processors</h1>
+  <p class="pub-lede">The outside services that handle your business's data for Vontry, what each does
 and when. We email the Owners of every business at least {{ legal.subprocessor_notice_days }} days
-before we add a service to this list. Last updated {{ legal.updated }}.
-Draft &mdash; not in effect until it is published.{% endset %}
-{{ structure.plain_header("Sub-processors", lede) }}
+before we add a service to this list. Last updated {{ legal.updated }}.</p>
+</div>
+{{ legal_page.draft() }}
 
-<div class="table-wrap small">
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Service</th>
-        <th scope="col">What it does for Vontry</th>
-        <th scope="col">What it handles</th>
-        <th scope="col">Where</th>
-        <th scope="col">When</th>
+{# On a phone each row is an entry of its own, so the roles say again what the layout hides. #}
+<div class="pub-table">
+  <table role="table">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">Service</th>
+        <th scope="col" role="columnheader">What it does for Vontry</th>
+        <th scope="col" role="columnheader">What it handles</th>
+        <th scope="col" role="columnheader">Where</th>
+        <th scope="col" role="columnheader">When</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody role="rowgroup">
       {% for item in subprocessors %}
-      <tr>
-        <td><strong>{{ item.name }}</strong></td>
-        <td>{{ item.purpose }}</td>
-        <td>{{ item.data }}</td>
-        <td>{{ item.location }}</td>
-        <td>{{ item.when }}</td>
+      <tr role="row">
+        <th scope="row" role="rowheader">{{ item.name }}</th>
+        <td role="cell"><span class="name">What it does for Vontry</span>{{ item.purpose }}</td>
+        <td role="cell"><span class="name">What it handles</span>{{ item.data }}</td>
+        <td role="cell"><span class="name">Where</span>{{ item.location }}</td>
+        <td role="cell"><span class="name">When</span>{{ item.when }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<p class="small u-mt-4">Questions:
-<a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. See also the
+<section class="pub-part">
+  <h2>Questions</h2>
+  <div>
+    <p><a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. See also the
 <a href="/privacy">privacy policy</a>.</p>
+  </div>
+</section>
 {% endblock %}

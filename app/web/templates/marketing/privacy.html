@@ -1,11 +1,8 @@
 {% extends "layouts/marketing.html" %}
-{% import "components/structure.html" as structure %}
+{% import "components/legal.html" as legal_page %}
 {% block content %}
-{% set lede %}Last updated {{ legal.updated }}.
-Draft &mdash; not in effect until it is published.{% endset %}
-{{ structure.plain_header("Privacy Policy", lede) }}
-
-<h2>Who we are and what this policy covers</h2>
+{% set text %}
+<h2 id="who-we-are-and-what-this-policy-covers">Who we are and what this policy covers</h2>
 <p>Vontry is inventory software for food-service businesses in the United States, operated by
 {{ legal.company }} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). This policy covers personal information
 about:</p>
@@ -19,7 +16,7 @@ about:</p>
 <p>Vontry has no accounts for a business's own customers, and it does not store a shopper's name,
 email address or card from point-of-sale orders.</p>
 
-<h2>Our two roles</h2>
+<h2 id="our-two-roles">Our two roles</h2>
 <p><strong>For a business's records</strong> (its items, recipes, counts, deliveries, waste, sales,
 uploaded documents, and the history of who changed what) we act on the business's behalf, as its
 service provider. The business decides what it records and who can see it, and our
@@ -28,7 +25,7 @@ member and have a question about those records, ask your business's Owners.</p>
 <p><strong>For everything else</strong> (sign-in, billing, support, security and our website) we
 decide how information is used, as this policy describes.</p>
 
-<h2>What we collect</h2>
+<h2 id="what-we-collect">What we collect</h2>
 <ul>
   <li><strong>Account details:</strong> the business's name; each member's email address and role;
     the member's password, stored only as a salted hash; and, if two-step sign-in is on, an
@@ -58,7 +55,7 @@ decide how information is used, as this policy describes.</p>
 Square when a business connects it, from Stripe, and automatically when Vontry or our website is
 used.</p>
 
-<h2>How we use it</h2>
+<h2 id="how-we-use-it">How we use it</h2>
 <ul>
   <li>To run Vontry for the business: its stock and costs, the alerts and reports it sets up, and
     its records.</li>
@@ -79,7 +76,7 @@ de-identified, to train artificial-intelligence models.</p>
 include a one-click way to stop receiving it. Our emails contain no tracking pixels or tracked
 links.</p>
 
-<h2>Who else handles it</h2>
+<h2 id="who-else-handles-it">Who else handles it</h2>
 <ul>
   <li><strong>Our sub-processors:</strong> the services on our
     <a href="/subprocessors">sub-processor list</a>, each only for its listed purpose, under
@@ -101,20 +98,20 @@ links.</p>
     otherwise and given a choice.</li>
 </ul>
 
-<h2>When we look at a workspace</h2>
+<h2 id="when-we-look-at-a-workspace">When we look at a workspace</h2>
 <p>Only (1) when the business asks us to, read-only, for {{ support_minutes[0] }} to
 {{ support_minutes[1] }} minutes, and recorded in the workspace's history; (2) when needed to
 investigate or fix a security problem or a fault in Vontry, after which we tell the business's
 Owners what we looked at and why, unless the law forbids it; or (3) when the law requires it.
 Backups and other automated processes handle data without anyone viewing it.</p>
 
-<h2>Cookies</h2>
+<h2 id="cookies">Cookies</h2>
 <p>Vontry sets one cookie, to keep you signed in. It is strictly necessary. Vontry uses no
 advertising or analytics cookies. Stripe's checkout page, which Stripe runs on its own website,
 uses its own cookies to process payment and prevent fraud, under
 <a href="https://stripe.com/privacy">Stripe's privacy policy</a>.</p>
 
-<h2>How long we keep it</h2>
+<h2 id="how-long-we-keep-it">How long we keep it</h2>
 <ul>
   <li><strong>A business's records:</strong> while the business has an account, then deleted as
     described below.</li>
@@ -146,7 +143,7 @@ uses its own cookies to process payment and prevent fraud, under
     {{ legal.provider_log_days }} days.</li>
 </ul>
 
-<h2>Security</h2>
+<h2 id="security">Security</h2>
 <p>Connections to Vontry are encrypted. Passwords are stored only as salted hashes. Point-of-sale
 access tokens and two-step sign-in secrets are encrypted at rest. Every member can turn on two-step
 sign-in, and the accounts we use to run Vontry are protected with two-step sign-in<mark> [OWNER:
@@ -155,7 +152,7 @@ and automated tests check that. No system is perfectly secure: if a breach affec
 information, we will notify the affected business within {{ legal.breach_notice_hours }} hours of
 becoming aware of it, and notify affected people and authorities as the law requires.</p>
 
-<h2>Your rights and choices</h2>
+<h2 id="your-rights-and-choices">Your rights and choices</h2>
 <ul>
   <li><strong>Businesses</strong> can export everything they hold from Settings at any time,
     correct it in Vontry, or delete the business.</li>
@@ -176,26 +173,28 @@ becoming aware of it, and notify affected people and authorities as the law requ
 share personal information or use it for targeted advertising, an opt-out signal such as Global
 Privacy Control has nothing to turn off; if that ever changes, we will honor those signals.</p>
 
-<h2>Children and young workers</h2>
+<h2 id="children-and-young-workers">Children and young workers</h2>
 <p>Vontry is a tool for businesses and is not directed to children. Businesses must not invite
 anyone under {{ legal.min_member_age }}, and we do not knowingly collect personal information from
 children under {{ legal.min_member_age }}; if we learn we have, we delete it. A business that
 invites a member under 18 is responsible for any permission the law requires. We do not sell or
 share anyone's personal information, whatever their age.</p>
 
-<h2>Where information is kept</h2>
+<h2 id="where-information-is-kept">Where information is kept</h2>
 <p>In the United States, except where our <a href="/subprocessors">sub-processor list</a> says
 otherwise. Cloudflare, which runs our domain's DNS and forwards email sent to our support address,
 operates a global network.</p>
 
-<h2>Changes to this policy</h2>
+<h2 id="changes-to-this-policy">Changes to this policy</h2>
 <p>We will tell businesses by email at least {{ legal.terms_notice_days }} days
 before a material change takes effect. The date at the top of this page shows when it last
 changed.</p>
 
-<h2>Contact</h2>
+<h2 id="contact">Contact</h2>
 <p class="u-mb-0">{{ legal.company }},
 {{ legal.notice_address }}
 &middot; <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. For a
 security problem, write to the same address with &ldquo;Security&rdquo; in the subject.</p>
+{% endset %}
+{{ legal_page.document("Privacy Policy", legal.updated, text) }}
 {% endblock %}

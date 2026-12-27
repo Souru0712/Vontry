@@ -1,11 +1,8 @@
 {% extends "layouts/marketing.html" %}
-{% import "components/structure.html" as structure %}
+{% import "components/legal.html" as legal_page %}
 {% block content %}
-{% set lede %}Last updated {{ legal.updated }}.
-Draft &mdash; not in effect until it is published.{% endset %}
-{{ structure.plain_header("Terms of Service", lede) }}
-
-<h2>1. Who these terms are between</h2>
+{% set text %}
+<h2 id="section-1">1. Who these terms are between</h2>
 <p><strong>1.1</strong> These terms are a contract between {{ legal.company }}, {{ legal.entity }}
 that operates Vontry (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;), and the business that
 creates or uses a Vontry workspace (&ldquo;you&rdquo;, &ldquo;your&rdquo;).</p>
@@ -16,13 +13,13 @@ and have authority to bind the business to these terms.</p>
 information. Our <a href="/subprocessors">sub-processor list</a>, referred to in section 9, forms
 part of these terms.</p>
 
-<h2>2. Who may use Vontry</h2>
+<h2 id="section-2">2. Who may use Vontry</h2>
 <p><strong>2.1</strong> Vontry is for businesses in the United States, for use in running those
 businesses. It is not for personal, family or household use.</p>
 <p><strong>2.2</strong> You may not use Vontry if United States law prohibits us from providing it
 to you.</p>
 
-<h2>3. The service</h2>
+<h2 id="section-3">3. The service</h2>
 <p><strong>3.1</strong> Vontry is subscription software for food-service businesses. It keeps your
 inventory from the sales, deliveries, counts and waste you record, from documents you upload and,
 if you connect one, from the orders in your point-of-sale account. It also costs your recipes.</p>
@@ -32,7 +29,7 @@ It never writes to it.</p>
 to export your data. If we remove a feature that is a material part of your plan, we will tell
 your Owners by email at least {{ legal.feature_notice_days }} days before.</p>
 
-<h2>4. Your workspace and your team</h2>
+<h2 id="section-4">4. Your workspace and your team</h2>
 <p><strong>4.1</strong> You decide who joins your workspace and which role each person has: Owner,
 Administrator, Manager, Employee or Read-only. The people you invite (&ldquo;members&rdquo;) use
 Vontry on your behalf, and you are responsible for what they do in it.</p>
@@ -50,13 +47,13 @@ Owners, Administrators and Managers. You are
 responsible for telling your staff about this, and for giving any notice the law requires an
 employer to give about monitoring employees' electronic activity.</p>
 
-<h2>5. Free trial</h2>
+<h2 id="section-5">5. Free trial</h2>
 <p><strong>5.1</strong> A new business gets one {{ trial_days }}-day free trial. No payment card is
 needed, and nothing is charged when the trial ends.</p>
 <p><strong>5.2</strong> When the trial ends, your workspace becomes read-only unless you subscribe.
 You can still see and export your data, and section 7.4 applies.</p>
 
-<h2>6. Subscription, billing and taxes</h2>
+<h2 id="section-6">6. Subscription, billing and taxes</h2>
 <p><strong>6.1 Plans and prices.</strong> The &ldquo;Complete&rdquo; plan is priced per location
 connected to a point-of-sale system; the &ldquo;Standalone&rdquo; plan is priced per business. The
 price is the one shown on our <a href="/pricing">pricing page</a> when you subscribe. The
@@ -77,7 +74,7 @@ your first renewal after that date. If you do not accept it, cancel before then.
 {{ legal.charge_query_days }} days of it. Please contact us before disputing a charge with your
 card issuer; we will look into it and correct any mistake.</p>
 
-<h2>7. Cancelling, refunds and failed payments</h2>
+<h2 id="section-7">7. Cancelling, refunds and failed payments</h2>
 <p><strong>7.1 Cancelling.</strong> You can cancel at any time from your
 <a href="/app/subscription">plan page</a>. Your subscription stays active to the end of the period
 already paid and is not renewed. Your workspace then becomes read-only.</p>
@@ -95,7 +92,7 @@ unpaid, we may delete the business and everything it holds, as described in sect
 email its Owners at least {{ window_days }} days before. Subscribing again before then stops the
 deletion.</p>
 
-<h2>8. Your data</h2>
+<h2 id="section-8">8. Your data</h2>
 <p><strong>8.1 What it is.</strong> &ldquo;Customer Data&rdquo; means the information you and your
 members put into Vontry, the documents you upload, and the information Vontry imports from
 accounts you connect.</p>
@@ -130,7 +127,7 @@ it, whether or not de-identified, to train artificial-intelligence models. We ma
 about how Vontry is used, such as which features are used and how often, in aggregated form that
 identifies no business or person, to run and improve Vontry.</p>
 
-<h2>9. How we handle personal information for you</h2>
+<h2 id="section-9">9. How we handle personal information for you</h2>
 <p><strong>9.1 Our role.</strong> For personal information in Customer Data, we act as your
 service provider and processor under United States state privacy laws, and you are the business
 or controller. This section sets out our obligations for that information.</p>
@@ -185,14 +182,14 @@ forbids it, and disclose only what we are legally required to.</p>
 <p><strong>9.11 When the agreement ends.</strong> Customer Data is deleted as described in sections
 7.4 and 8.6, unless the law requires us to keep it.</p>
 
-<h2>10. Connected services</h2>
+<h2 id="section-10">10. Connected services</h2>
 <p><strong>10.1</strong> Your point-of-sale provider, our payment processor and the other services
 Vontry connects to are run by others under their own terms. Connecting Square requires a Square
 account and acceptance of Square's terms.</p>
 <p><strong>10.2</strong> We are not responsible for those services' availability, for the accuracy
 of the data they provide, or for what they do with information you give them directly.</p>
 
-<h2>11. Reading documents automatically</h2>
+<h2 id="section-11">11. Reading documents automatically</h2>
 <p><strong>11.1</strong> When you ask Vontry to read a photo of an invoice, delivery note or
 packaging, the photo is sent to Anthropic, our AI provider, to extract its contents. Under
 Anthropic's commercial terms, the photo is not used to train its models.</p>
@@ -201,7 +198,7 @@ what was read before you accept it. Records you accept are your records.</p>
 <p><strong>11.3</strong> Do not upload photos that show payment card numbers, government
 identification numbers or other personal information the document does not need.</p>
 
-<h2>12. Acceptable use</h2>
+<h2 id="section-12">12. Acceptable use</h2>
 <p>You and your members must not use Vontry to:</p>
 <ul>
   <li>(a) break the law or infringe anyone's rights;</li>
@@ -215,7 +212,7 @@ identification numbers or other personal information the document does not need.
   <li>(g) reach it by automated means other than the integrations it offers.</li>
 </ul>
 
-<h2>13. What Vontry's figures are, and are not</h2>
+<h2 id="section-13">13. What Vontry's figures are, and are not</h2>
 <p><strong>13.1</strong> Quantities, costs, margins and alerts in Vontry are calculated from the
 data your point-of-sale system provides, the documents you upload and the records you and your
 members enter. They are only as accurate as those inputs. They are an aid to running your
@@ -225,20 +222,20 @@ decisions with material consequences.</p>
 <p><strong>13.3</strong> Vontry is not a food-safety, allergen, expiry-date or labeling system, and
 it is not an accounting, tax or payroll system. Nothing in it is professional advice.</p>
 
-<h2>14. Availability and support</h2>
+<h2 id="section-14">14. Availability and support</h2>
 <p><strong>14.1</strong> We aim to keep Vontry available but do not promise uninterrupted or
 error-free access. We will announce scheduled maintenance where practical.</p>
 <p><strong>14.2</strong> Support is by email at
 <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
 
-<h2>15. Disclaimer of warranties</h2>
+<h2 id="section-15">15. Disclaimer of warranties</h2>
 <p><strong>Except for the promises these terms make, Vontry is provided &ldquo;as is&rdquo; and
 &ldquo;as available&rdquo;. To the extent the law allows, we disclaim all other warranties, express
 or implied, including warranties of merchantability, fitness for a particular purpose, title and
 non-infringement, and any warranty that Vontry or its figures will be accurate, uninterrupted or
 error-free.</strong></p>
 
-<h2>16. Limits on liability</h2>
+<h2 id="section-16">16. Limits on liability</h2>
 <p><strong>16.1 To the extent the law allows, neither of us is liable to the other for lost
 profits, lost revenue, lost business or goodwill, lost or spoiled stock, lost data, or any
 indirect, incidental, special, consequential or punitive damages, even if told they were
@@ -251,7 +248,7 @@ ${{ legal.liability_floor_usd }}.</strong></p>
 your obligations under section 17; liability for gross negligence, willful misconduct or fraud; or
 any other liability the law does not allow to be limited.</p>
 
-<h2>17. Your indemnity</h2>
+<h2 id="section-17">17. Your indemnity</h2>
 <p>If a third party makes a claim against us arising from Customer Data, from your or your members'
 breach of section 12, or from your violation of law, you will defend us against it and pay the
 resulting damages, settlements and reasonable legal fees, except to the extent the claim was caused
@@ -259,7 +256,7 @@ by our breach of these terms. We will tell you about the claim promptly, let you
 defense, and cooperate at your expense. You may not settle such a claim in a way that admits fault
 by us or binds us to act without our written consent.</p>
 
-<h2>18. Suspension and ending the agreement</h2>
+<h2 id="section-18">18. Suspension and ending the agreement</h2>
 <p><strong>18.1</strong> You may stop using Vontry and cancel at any time (section 7.1).</p>
 <p><strong>18.2</strong> We may suspend access for non-payment (section 7.3). We may also suspend
 access immediately, in whole or in part, if needed to stop a serious breach of section 12, to
@@ -275,7 +272,7 @@ unused part of the period you have paid for (section 7.2(a)).</p>
 Customer Data while your workspace remains read-only. Sections 7.2, 7.4, 8, 9 (for as long as we
 hold Customer Data), 15, 16, 17, 20 and 21 continue to apply, as does any amount owed.</p>
 
-<h2>19. Changes to these terms</h2>
+<h2 id="section-19">19. Changes to these terms</h2>
 <p><strong>19.1</strong> We may change these terms. We will tell your Owners by email at least
 {{ legal.terms_notice_days }} days before a material change takes effect, unless
 the change is required by law or needed to address a security risk, in which case we will tell you
@@ -285,7 +282,7 @@ do not accept it, cancel (section 7.1).</p>
 <p><strong>19.3</strong> A change does not apply to a dispute that arose before the change took
 effect.</p>
 
-<h2>20. Disputes</h2>
+<h2 id="section-20">20. Disputes</h2>
 <p><strong>20.1 Governing law.</strong> The laws of the State of {{ legal.governing_law }} govern
 these terms and any dispute about them or Vontry, without regard to conflict-of-laws rules.</p>
 <p><strong>20.2 Talk first.</strong> Before starting a court case, the party with the complaint will
@@ -306,7 +303,7 @@ Vontry must be started within {{ legal.claim_limit_years }}
 year{{ "" if legal.claim_limit_years == 1 else "s" }} after it arose, or it is barred. This does
 not apply to claims for unpaid fees.</p>
 
-<h2>21. General</h2>
+<h2 id="section-21">21. General</h2>
 <p><strong>21.1 Notices.</strong> We give notices by email to your workspace's Owners; a notice is
 given when sent. Keep your Owners' email
 addresses current. You give notices to us at
@@ -333,8 +330,10 @@ unenforceable, that part will be enforced to the greatest extent allowed and the
 effect. Not enforcing a right is not a waiver of it. &ldquo;Including&rdquo; means &ldquo;including
 without limitation&rdquo;.</p>
 
-<h2>22. Contact</h2>
+<h2 id="section-22">22. Contact</h2>
 <p class="u-mb-0">{{ legal.company }},
 {{ legal.notice_address }}
 &middot; <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></p>
+{% endset %}
+{{ legal_page.document("Terms of Service", legal.updated, text) }}
 {% endblock %}

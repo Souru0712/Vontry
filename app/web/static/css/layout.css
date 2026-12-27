@@ -6,10 +6,6 @@
 .grid { display: grid; gap: 18px; }
 /* FE-6 wave B: the pricing page's two plans side by side (R-06: the class was used, never defined). */
 .grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-/* FE-6 wave B: a card whose foot (its action) sits at its bottom, so the feet of the cards in a
-   grid row are level. The rest goes in one block above it, so its margins collapse as before. */
-.l-card-column { display: flex; flex-direction: column; }
-.l-card-column > .l-foot { margin-top: auto; }
 .grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 /* FE-6: rows of figures, whose cards may be narrower than a column */

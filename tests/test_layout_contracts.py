@@ -136,19 +136,17 @@ def surface(path: str) -> str:
 
 
 def chrome(html: str) -> str:
-    """Which header a page shows: the landing page's, signing in's, the founder's, the
-    application's or the public site's."""
+    """Which header a page shows: the public site's, signing in's, the founder's or the
+    application's."""
     head = html.split("</header>", 1)[0]
     if 'class="auth-header"' in head:
         return "auth"
     if 'class="site-head"' in head:
-        return "landing"
+        return "public"
     if 'href="/founder/health"' in head:
         return "founder"
     if 'action="/logout"' in head:
         return "app"
-    if 'href="/signup">Start free</a>' in head:
-        return "public"
     return "none"
 
 
@@ -156,7 +154,7 @@ HEADER = {"app": "app", "founder": "founder", "auth": "auth", "marketing": "publ
 
 
 def expected(path: str) -> tuple[str, str]:
-    return surface(path), "landing" if path == "/" else HEADER[surface(path)]
+    return surface(path), HEADER[surface(path)]
 
 
 def shown(html: str) -> tuple[str | None, str]:

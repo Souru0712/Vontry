@@ -1,0 +1,30 @@
+{#- A legal page (RD-6): its heading, the draft notice, its contents and its text. Import without
+    context. The text is the page's own (T4.12); this only lays it out. -#}
+
+{% import "components/feedback.html" as feedback %}
+{% import "components/icons.html" as icons %}
+
+{#- document(title, updated, text)
+    Writes: div.pub-head with the h1 and when it was last updated; the notice that it is a draft; then
+    the contents beside the text, or in a details above it below 1081 px. The contents are the text's
+    own h2 headings that carry an id, so the two cannot differ. -#}
+{% macro document(title, updated, text) -%}
+{% set index %}<ol class="pub-index">{% for id, name in text|headings %}<li><a href="#{{ id }}">{{ name }}</a></li>{% endfor %}</ol>{% endset -%}
+<div class="pub-head">
+  <p class="pub-label">Legal</p>
+  <h1>{{ title }}</h1>
+  <p class="pub-lede">Last updated {{ updated }}.</p>
+</div>
+{{ draft() }}
+<div class="pub-doc">
+  <nav class="pub-contents" aria-label="Contents"><p>Contents</p>{{ index }}</nav>
+  <details class="disclosure"><summary>Contents<span class="chev">{{ icons.icon("chevron", 16) }}</span></summary><nav aria-label="Contents">{{ index }}</nav></details>
+  <div class="pub-text">{{ text }}</div>
+</div>
+{%- endmacro %}
+
+{#- draft()
+    Writes: the notice that the page is not in effect, until the owner publishes it. -#}
+{% macro draft() -%}
+<div class="pub-draft">{% call feedback.notice("warn") %}Draft &mdash; not in effect until it is published.{% endcall %}</div>
+{%- endmacro %}
