@@ -34,6 +34,7 @@ from app.models import (
     Entitlement,
     ItemLocation,
     Location,
+    ProviderConnection,
     SubscriptionStatus,
     Tenant,
     TrackMode,
@@ -202,7 +203,80 @@ def test_a_failed_payment_says_how_long_is_left_to_fix_it():
 
 def test_a_lapsed_account_is_told_its_data_is_still_there():
     message = state(account(SubscriptionStatus.EXPIRED), NOW)["message"]
-    assert "still here" in message and "syncing" in message
+    assert "still here" in message and "syncing" not in message, "no POS, nothing syncs (C-121)"
+
+
+LAPSES = [
+    (
+        {"status": SubscriptionStatus.TRIALING, "trial_ends_at": NOW + timedelta(days=5)},
+        "5 days left of your trial.",
+        "/pricing",
+        "5 days left of your trial.",
+    ),
+    (
+        {"status": SubscriptionStatus.PAST_DUE, "past_due_since": NOW - timedelta(days=1)},
+        "Your last payment did not go through. Update your card within 6 days to keep receiving"
+        " and counting stock.",
+        "/app/subscription",
+        "The last payment did not go through. An Owner needs to update the card within 6 days to"
+        " keep receiving and counting stock.",
+    ),
+    (
+        {"status": SubscriptionStatus.TRIALING, "trial_ends_at": NOW - timedelta(days=1)},
+        "Your trial has ended. Your inventory is still here and still syncing; subscribe to"
+        " change it again.",
+        "/pricing",
+        "Your trial has ended. Your inventory is still here and still syncing; an Owner can"
+        " subscribe to change it again.",
+    ),
+    (
+        {"status": SubscriptionStatus.PAST_DUE, "past_due_since": NOW - timedelta(days=30)},
+        "We could not take payment. Update your card to start receiving and counting again.",
+        "/app/subscription",
+        "We could not take payment. An Owner needs to update the card to start receiving and"
+        " counting again.",
+    ),
+    (
+        {"status": SubscriptionStatus.PAUSED},
+        "Your subscription is paused. Your inventory is still here and still syncing.",
+        "/app/subscription",
+        "Your subscription is paused. Your inventory is still here and still syncing. Ask an"
+        " Owner about it.",
+    ),
+    (
+        {"status": SubscriptionStatus.CANCELED},
+        "Your subscription has ended. Your inventory is still here and still syncing; subscribe"
+        " to change it again.",
+        "/pricing",
+        "Your subscription has ended. Your inventory is still here and still syncing; an Owner"
+        " can subscribe to change it again.",
+    ),
+]
+
+
+@pytest.mark.parametrize("dates, owner, href, others", LAPSES)
+def test_the_banner_tells_an_owner_what_to_do_and_everyone_else_whom_to_ask(
+    db, tenant, dates, owner, href, others
+):
+    """C-121 and DESIGN_SCREEN_SPECS §1.3: the words, the page the action opens, and no action for
+    someone who cannot take it. Without a POS, nothing "still syncs"."""
+    tenant.subscription_status = dates["status"]
+    tenant.trial_ends_at = dates.get("trial_ends_at")
+    tenant.past_due_since = dates.get("past_due_since")
+    pos = ProviderConnection(
+        tenant_id=tenant.id, provider="square", merchant_id="M-1", access_token_enc="x"
+    )
+    db.add(pos)
+    db.commit()
+
+    told = state(tenant, NOW)
+    assert (told["message"], told["action"]["href"]) == (owner, href)
+    told = state(tenant, NOW, owner=False)
+    assert (told["message"], told["action"]) == (others, None)
+
+    pos.status = "disconnected"
+    db.commit()
+    assert state(tenant, NOW)["message"] == owner.replace(" and still syncing", "")
 
 
 # --- locations ------------------------------------------------------------------------------------
