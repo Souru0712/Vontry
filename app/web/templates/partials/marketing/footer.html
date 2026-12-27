@@ -1,0 +1,16 @@
+{#- The public site's footer, the same on the landing page and every other public page
+    (surfaces/public.css). The application and the founder console keep partials/shared/footer.html. -#}
+<footer class="site-foot">
+  <div class="foot-row">
+    <div class="mk-mark" role="img" aria-label="Vontry"><span aria-hidden="true">V</span><i aria-hidden="true"></i><span aria-hidden="true">ntry</span></div>
+    <nav aria-label="Footer">
+      <a href="/pricing">Pricing</a>
+      <a href="/login">Log in</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/subprocessors">Sub-processors</a>
+      <a href="/support">Support</a>
+      <a href="mailto:{{ public.support_email }}">{{ public.support_email }}</a>
+    </nav>
+  </div>
+</footer>

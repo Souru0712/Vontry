@@ -105,9 +105,12 @@ LINKED = {
         "tokens/brand.css",
         "tokens/fonts.css",
         "tokens/semantic.css",
+        "surfaces/public.css",
         "surfaces/marketing.css",
     ),
 }
+# The other public pages: the application's sheets, then the footer they share with the landing page.
+LINKED["public"] = (*LINKED["application"], "surfaces/public.css")
 # Every layout links these from FE-4, so a surface's classes must not collide with them (R-04).
 SHARED = ("base.css", "layout.css", "components.css", "utilities.css")
 GENERIC_FAMILY = re.compile(r"\b(?:sans-serif|serif|monospace|system-ui|ui-monospace|cursive)\b")
@@ -192,7 +195,8 @@ def test_the_marketing_surface_shares_no_class_with_the_shared_sheets():
     the shared ones (components.css among them) can load together."""
     texts = sheets()
     shared = set().union(*(selector_classes(texts[name]) for name in SHARED))
-    assert selector_classes(texts["surfaces/marketing.css"]) & shared == set()
+    for name in ("surfaces/marketing.css", "surfaces/public.css"):
+        assert selector_classes(texts[name]) & shared == set(), name
     assert {"pill", "card", "small", "num", "wrap"} <= shared  # still the application's
 
 
@@ -208,6 +212,7 @@ LAYERS = {
     "surfaces/app.css": ["surface"],
     "surfaces/legacy.css": ["surface"],
     "surfaces/marketing.css": ["surface"],
+    "surfaces/public.css": ["surface"],
     "pages/scan.css": ["page"],
     "utilities.css": ["utilities"],
 }

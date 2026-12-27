@@ -1,4 +1,4 @@
-{#- The landing page keeps its own header, footer and stylesheet until the redesign replaces it
+{#- The landing page keeps its own header and stylesheet until the redesign replaces it
     (step 6, C-90 B-3); FE-6 wave B took its inline styles out (plan §4.2). -#}
 {% extends "layouts/marketing.html" %}
 {% block meta %}<title>{{ title or "Vontry" }} &mdash; stock that counts itself</title>
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/tokens/brand.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/tokens/fonts.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/tokens/semantic.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/surfaces/public.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/marketing.css') }}">
 {% endblock %}
 {% block skip_class %}mk-skip{% endblock %}
@@ -26,7 +27,10 @@
       <a href="#receiving">Receiving</a>
       <a href="#pricing">Pricing</a>
     </nav>
-    <a class="ghost" href="/login">Sign in</a>
+    <div class="head-actions">
+      <a class="log-in" href="/login">Log in</a>
+      <a class="ghost" href="/signup">Start free</a>
+    </div>
   </div>
 </header>
 {% endblock %}
@@ -102,8 +106,8 @@
           <p class="v">Catalog, inventory and orders, pulled on a sync cadence you set.</p>
         </div>
         <div class="f">
-          <div class="k">Write back</div>
-          <p class="v">Corrected counts pushed to Square, so the storefront stops overselling.</p>
+          <div class="k">Read only</div>
+          <p class="v">Vontry reads your Square sales and catalog. It never changes anything in your Square account.</p>
         </div>
         <div class="f">
           <div class="k">At rest</div>
@@ -264,19 +268,3 @@
   </section>
 
 </main>{% endblock %}
-{% block footer %}
-<footer class="site-foot mk-on-dark">
-  <div class="mk-wrap">
-    <div class="mk-mark" role="img" aria-label="Vontry"><span aria-hidden="true">V</span><i aria-hidden="true"></i><span aria-hidden="true">ntry</span></div>
-    <nav>
-      <a href="/pricing">Pricing</a>
-      <a href="/login">Sign in</a>
-      <a href="/terms">Terms</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/subprocessors">Sub-processors</a>
-      <a href="/support">Support</a>
-      <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
-    </nav>
-  </div>
-</footer>
-{% endblock %}

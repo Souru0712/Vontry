@@ -2,6 +2,7 @@
     and the checkout hand-off (FE-4, plan §4.2; the frame, RD-1).
     Requires: request. Reads: public; the session banners (request.state.email_verified) and
     ?verified. Must not read: tenant or membership state.
+    There is no footer: a page that sends someone to support links the address itself.
     A page fills `page` with the drawn sign-in form (auth/login.html). One that still fills `content`
     keeps the look it was laid out for until RD-2 (surfaces/legacy.css). -#}
 {% extends "layouts/_document.html" %}
@@ -17,4 +18,3 @@
 </div>{% endblock %}
 </main>
 </div>{% endblock %}
-{% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

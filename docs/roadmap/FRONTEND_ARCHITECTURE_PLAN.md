@@ -201,8 +201,8 @@ flowchart TB
 | Layout | Serves | Chrome | Stylesheets | `data-surface` |
 |---|---|---|---|---|
 | `_document` | Every layout | `<html lang>`, head, skip link to `#content`, `<main id="content">` slot, the delegated `data-confirm` script (nonce) | Slot filled by each layout | Set by each layout |
-| `marketing` | `/`, `/pricing`, `/terms`, `/privacy`, `/subprocessors`, `/support` | Marketing header and nav, shared footer. The landing page overrides header and footer with its own until the redesign replaces it (step 6, C-90 B-3; kept in wave B) | tokens, then marketing surface (landing), or today's app set (the other five, until wave B) | `marketing` |
-| `auth` | `auth/*` | Today's public header (Pricing, Log in, Start free) and footer, kept for parity; the redesign may reduce it | tokens, base, layout, components, auth | `auth` |
+| `marketing` | `/`, `/pricing`, `/terms`, `/privacy`, `/subprocessors`, `/support` | Marketing header and nav, and the public footer (`partials/marketing/footer.html`), the same on all six since 2026-12-27. The landing page overrides the header with its own until the redesign replaces it (step 6, C-90 B-3; kept in wave B) | tokens, then the public and marketing surfaces (landing), or today's app set and the public surface (the other five) | `marketing` |
+| `auth` | `auth/*` | Today's public header (Pricing, Log in, Start free) and footer, kept for parity; the redesign may reduce it. RD-1 left the mark alone, and the footer went on 2026-12-27 (owner) | tokens, base, layout, components, auth | `auth` |
 | `app` | `app/*`, including the 402 page and `/billing/success` | App header, data-driven nav filtered by `can()`, business switcher, Log out, session and business notices, shared footer | tokens, base, layout, components, utilities, app; page stylesheets by block | `app` |
 | `founder` | `founder/*` | Founder header (Console, Health), Log out, session notices; **no** app nav and no business notices | tokens, base, layout, components, founder | `founder` |
 
@@ -233,7 +233,7 @@ Context keys keep their names (`title`, `tenant`, `message`, …), so routes do 
 | Nav `{% else %}` branch: Pricing, Log in, Start free | `partials/marketing/nav.html` (used by marketing and, for parity, auth) |
 | Email-verification and "confirmed" notices | `partials/shared/session_notices.html` (app, auth, founder and the non-landing marketing pages, so every page that shows them today still does) |
 | Two-step prompt, support session, deletion, subscription notices | `partials/app/business_notices.html` (app only) |
-| Footer links | `partials/shared/footer.html` |
+| Footer links | `partials/shared/footer.html` (app, founder), `partials/marketing/footer.html` (public pages) |
 | `data-confirm` script | `partials/shared/confirm_script.html` via `_document.html` |
 
 ### 4.5 Visible differences that need approval (D-2, D-3)

@@ -171,6 +171,8 @@ error pages `templates/errors/`.
 - **Approved change (owner, 2026-12-26; RD-1 round 1):** the page grain goes, on every surface. The
   founder header reuses the application header's classes, with its own two links and no phone bar. On a
   public page with a dark section the header's "Start free" is secondary.
+- **Changed (owner, 2026-12-27):** the public pages share one footer, the landing page's; signing in and
+  signing up have none, so a page there that names support links the address itself.
 
 ### 1.5 Not on your plan
 - **Route · template:** any write refused by the plan or by a read-only business · 

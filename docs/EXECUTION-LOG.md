@@ -5,6 +5,60 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — One public footer, none when signing in, and a sign-up button on the landing page
+
+Owner: "sign up button on landing page"; "sign up/login page should not have the footer portion";
+"footer portion thoughout all of the marketing page should be the same portion from the landing page";
+and the four facts under "Square stays the source of truth" are "a bit hard to read".
+
+**Implemented**
+- **Sign-up button:** the landing page's header has "Start free", as the other public pages' does. It is
+  outlined, by the rule approved in RD-1 round 1 for a page with a dark section.
+- **One footer:** the landing page's dark footer is `partials/marketing/footer.html`, on all six public
+  pages. Its rules and the mark's are `surfaces/public.css`, which those pages link. The application and
+  the founder console keep theirs.
+- **No footer when signing in:** `layouts/auth.html` has none, so the eight pages that extend it have none.
+  The two-step code's page told someone locked out to "Contact support" and only the footer gave the
+  address, so those words now link to it. Signing up links the Terms and Privacy Policy in its form, as
+  before.
+- **The four facts:** titles from 10 px spaced capitals to 19 px, text from 15 to 17 px, and the line
+  above them from 1.3:1 to about 4:1 against the dark (`--color-border-on-dark`). The loop's four steps,
+  which share those columns, take the same sizes.
+
+**Wording changes**
+- The landing page's "Sign in" links are "Log in", as on the other public pages and the page they open.
+- "Write back: Corrected counts pushed to Square, so the storefront stops overselling." is now "Read only:
+  Vontry reads your Square sales and catalog. It never changes anything in your Square account." (owner,
+  2026-12-27: "Change that text"; C-34). The page's other words stay, as they asked.
+
+**Verified**
+- Full suite on SQLite: 1853 passed, 37 skipped (PostgreSQL only, run in CI), 1 failed:
+  `test_templates_see_only_public_settings` read the support address off `/login`, which no longer shows
+  it. It reads `/pricing` now and passes; CI runs the whole suite on the final version.
+- `-m browser`: 9 passed, and the landing page's again after its last wording change. `ruff`, `mypy` and
+  `scripts/check_docs.py` clean.
+- Looked at: the landing page at five widths; pricing, support, terms, log in and sign up at 1280 and
+  375 px.
+- New tests: the six public pages have one identical footer, whose links open signed out; signing in has
+  none; the code's page links the support address; the landing page's header offers signing up.
+- Not checked: Safari, Firefox, a real phone, a screen reader.
+
+**Files changed**
+- `layouts/marketing.html`, `layouts/auth.html`, `partials/marketing/footer.html` (new),
+  `partials/shared/footer.html`, `marketing/landing.html`, `auth/mfa_challenge.html`;
+  `surfaces/public.css` (new), `surfaces/marketing.css`, `surfaces/app.css`, `tokens/semantic.css`;
+  `test_legal_pages.py`, `test_mfa.py`, `test_security_headers.py`, `test_style_rules.py`. Docs: FRONTEND_ARCHITECTURE_PLAN §4.2
+  and §4.4, DESIGN_SCREEN_SPECS §1.4.
+
+**Open issues**
+- MKT-01 is half fixed: the Count card still says "We sync it and push corrections back", which the
+  product never does (C-34). MKT-02's share text ("keeps Square in step") stays too. Both wait for RD-6.
+- No contract notice is owed (C-84): the Terms, Privacy and sub-processor words are unchanged.
+
+**Decisions for the owner:** none.
+
+**Next task:** RD-2, or RD-6 if the marketing pages go first.
+
 ## 2026-12-27 — The landing page straightened
 
 Owner: "There are some overlays mispaced, card frame borders and text misaligned, screenshots slanted

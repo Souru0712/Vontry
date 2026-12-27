@@ -117,7 +117,9 @@ def test_an_enrolled_person_cannot_sign_in_without_a_code(owner):
     halfway = password_step(owner)
     assert halfway.status_code == 303 and halfway.headers["location"] == "/login/code"
     assert owner.get("/app", follow_redirects=False).status_code == 303  # not signed in yet
-    assert "Enter your code" in owner.get("/login/code").text
+    page = owner.get("/login/code").text
+    assert "Enter your code" in page
+    assert "mailto:" in page  # locked out, with no footer to find the support address in
 
     wrong = owner.post("/login/code", data={"code": "123456"}, follow_redirects=False)
     assert wrong.status_code == 401
