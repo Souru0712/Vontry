@@ -5,6 +5,81 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — RD-1: the redesign's foundation built
+
+**Implemented** (from the approved round 1; owner: "Build after merge", all of it as one pull request)
+- **Palette and type** (C-116, C-117): Prussian replaces the cream and red; Inter and Inter Tight widen
+  to 600, in the files already served; the counted o is the mark, on every surface and the browser tab.
+- **Components:** RD-6b's set is `components.css`. A page not redesigned yet keeps its old spacing inside
+  `.legacy` (`surfaces/legacy.css`): 73 pages, a list that only shrinks.
+- **Navigation** (B-4, C-110, C-120): one list, `app/web/navigation.py`, read by the desktop's seven
+  groups and their second row, the 720 to 1079 px header, the phone bar and More. Every page marks one
+  link. More opens without a script.
+- **Scan** is an action beside the title of Receiving, Deliveries, Suppliers, Counts and a count in
+  progress (C-110).
+- **Banners** (C-109, C-121): the most serious first; only an Owner gets the subscription and deletion
+  buttons, everyone else reads who can act; "still syncing" only with a POS connected, read by one query
+  made only when the account is read-only.
+- **Refusals and errors** (C-122): "Your change was not saved" (402), "You can't open this page" (403),
+  "We can't find that page" (404), "Something went wrong." with a reference (500). Status codes,
+  permission checks and the JSON a script gets are unchanged. RUNBOOKS says how to use the reference.
+- **The seven component changes** approved 2026-12-26 are built.
+
+**Wording changes, for the owner's approval**
+
+| Where | Before | Now |
+|---|---|---|
+| Email banner | "Confirm your email to read invoices and connect your POS: use the link we sent." | "Confirm your email to invite your team and read invoices." |
+| Subscription and deletion banners | One sentence and one link for everyone | An Owner's words as before, but "Update your card" and "See your plan" where those are what helps; everyone else C-121's words |
+| Settings and Your plan | The banner's old sentence | The same sentence as the banner |
+| Refused save | "Not on your plan" | "Your change was not saved"; "Ask an Owner to subscribe." for anyone but an Owner |
+| 403, 404, 500 in a browser | JSON or plain text | The three pages of C-122 |
+| Sign-in pages, beside the form | Nothing | "Inventory and operations for independent cafés, juice bars and small kitchens."; the links to Pricing, Log in and Start free go, as drawn |
+| Navigation | 20 links in a row | The groups Today, Stock, Receiving, Use, Menu, Review, Settings; on a phone Today, Receive, Count, Waste, More |
+| Above a page's title | Nothing | Its place, such as "Stock · Items"; a link back has a drawn arrow |
+
+**Decided while building** (each in the pull request)
+- The page column is at most 1280 px and centred (1180 before), as the boards are drawn.
+- A wide table can be reached with the keyboard only while it scrolls.
+- 20 pages with a title of their own making keep it until their step.
+- Two refusals inside a page (editing a recipe, a money report) now show the 403 page too.
+- On the sign-up form, "Business name" starts empty: a name shared with the new header had filled it
+  during the build; a test now holds it.
+
+**Verified**
+- Full suite on SQLite: 1852 passed, 37 skipped (they run on PostgreSQL only, in CI).
+- `-m browser`: 8 passed. axe finds nothing as an Owner or an Employee, at 1280 and 375 px, and no page
+  is wider than the screen; the scanner's camera flow works.
+- Parity, `main` at `362bf5a` against this build: all 381 files differ, as a change of palette, header
+  and frame must. Every page's text was compared, and only the words listed above changed; every
+  Owner page was looked at beside its old self on contact sheets, the busiest at full size at 375 and
+  1280 px. The report is
+  `var/parity/rd-1-before-vs-rd-1-final/` (not in Git).
+- The shell, banners, sign-in, refusal and error pages compared with the approved boards, in Vontry's
+  typefaces, at 375, 720, 768, 900 and 1280 px.
+- `ruff`, `mypy` and `scripts/check_docs.py` clean.
+- Not checked: Safari, a real phone, a screen reader.
+
+**Files changed**
+- `app/web/navigation.py`, `app/web/errors.py` (new), `app/entitlements.py`, `app/security.py`,
+  `app/main.py`, `app/web/templating.py`; every layout and partial, `components/`, `errors/` (new); the
+  stylesheets; `static/mark/`; tests (`test_navigation.py`, `test_banners.py`, `test_error_pages.py`
+  new). Docs: CLAUDE.md, RUNBOOKS §4, ADR-0106, FRONTEND_ARCHITECTURE_PLAN §4.7, DESIGN_SCREEN_SPECS §1.
+
+**Open issues**
+- A failure's traceback is logged under the process's id, not the request's (RUNBOOKS §4 says how to
+  match them).
+- On a touch tablet, a business name too long for two lines is cut, with no way to show the rest.
+- No contract notice is owed (C-84): the Terms and Privacy words are unchanged.
+
+**Decisions for the owner**
+- The visual and wording changes above, and the merge.
+
+**Next task**
+- RD-2 to RD-6, in any order, each from its own approved round.
+
+---
+
 ## 2026-12-27 — RD-1 round 1 approved, corrected, with seven component changes (docs only)
 
 **Implemented**

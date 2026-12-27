@@ -74,6 +74,14 @@ Record the date and the setting (never the value) in the execution log.
 - POS reads also recover on their own: the hourly two-hour re-read and the daily reconciliation
   (ADR-0082); a business can press Sync now.
 
+### Find what failed from a reference
+
+The page "Something went wrong." shows a reference such as `7F3A-91C2`: the first eight characters of
+the request's id. Search the web logs for a `request_id` that starts with them, in lower case and
+without the hyphen (`7f3a91c2`). That line gives the time, the address and the status 500. The
+traceback is the entry "Exception in ASGI application" right after it, at the same second: it carries
+the process's id, not the request's.
+
 ## 5. Respond to `balance_drift`
 
 The nightly verification (`app/ledger/verify.py`, ADR-0045) found an item at a location whose

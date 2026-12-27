@@ -269,6 +269,24 @@ If any of these is declined, that page is pointed at a layout that reproduces to
 - **The landing page's skip link** (D-3) is `.mk-skip` in `surfaces/marketing.css`, the
   landing page linking no shared sheet.
 
+### 4.7 As built in RD-1 (2026-12-27)
+
+The redesign's step 1 replaced the frames FE-4 kept; §4.4 and §4.6 describe the ones before it.
+
+- **Navigation** is data in `app/web/navigation.py`: the groups, the phone bar, each link's permission
+  and the pages that mark it (C-120). `partials/app/header.html` and the new `phone_nav.html` read it
+  through one `navigation(request)`; `nav.html` is gone.
+- **`_document.html`** has blocks for the skip link, header, main and footer.
+  `layouts/standalone.html` is new: a page with no session and no query, for an address that finds
+  nothing and for a failure. `partials/auth/header.html` is the sign-in pages' own header.
+- **Error pages** are in `templates/errors/` and chosen in `app/web/errors.py` (C-122). A script still
+  gets JSON, and every status code is as before.
+- **`components.css`** is RD-6b's component set. **`surfaces/legacy.css`** gives a page not yet
+  redesigned its old spacing, inside `.legacy`: `NOT_REDESIGNED` in `tests/test_style_rules.py` lists
+  those pages and only shrinks; RD-7 deletes the sheet.
+- **`feedback.banner()`** writes the bars above a page, and `page_header()`, called as a block, takes
+  the page's actions.
+
 ---
 
 ## 5. Component and macro architecture (Proposed)
@@ -385,7 +403,7 @@ brand.css (primitives)      semantic.css (roles)              component use
 | Colour: status | `--color-success`, `--color-warning`, `--color-danger`, `--color-info`, each with `-wash` | `--green`, `--warn`, `--danger` (+ washes), dimension tints |
 | Type | `--font-body`, `--font-display`, `--font-mono`; `--text-xs` … `--text-display`; `--leading-*`; `--tracking-label` | Inter / Inter Tight / IBM Plex Mono; the sizes in Phase 1 §5.3 |
 | Space | `--space-1` … `--space-10` (4 px steps up to 64) | px literals (N-10) |
-| Measure | `--measure-xs` 440, `--measure-sm` 620, `--measure-md` 680, `--measure-lg` 760, `--measure-xl` 860 px (FE-6 wave A: the founder's health table); `--container-app` 1180, `--container-marketing` 1680 px | inline `max-width` (N-10), `.wrap` |
+| Measure | `--measure-xs` 440, `--measure-sm` 620, `--measure-md` 680, `--measure-lg` 760, `--measure-xl` 860 px (FE-6 wave A: the founder's health table); `--container-app` 1280 (RD-1; 1180 before), `--container-marketing` 1680 px | inline `max-width` (N-10), `.wrap` |
 | Shape | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill`; `--border-width` | `--r-sm`, `--r`, `--r-lg`, `--r-pill`, `--r-chip`, `--r-panel` |
 | Depth | `--shadow-sm`, `--shadow-md`, `--shadow-lg`; `--z-header`, `--z-overlay` | `--shadow*`, `--z-head` |
 | Motion | `--duration-fast`, `--duration-base`, `--easing-standard` (zero under reduced motion) | literals |
@@ -393,8 +411,8 @@ brand.css (primitives)      semantic.css (roles)              component use
 
 Component tokens (for example `--btn-radius`) are added only when a component needs a value
 that differs from its semantic default. Breakpoints cannot be custom properties inside media
-queries, so they are documented constants in `semantic.css`: 480, 720, 760, 1080 and 1240 px
-today.
+queries, so they are documented constants in `semantic.css`: a phone is below 720 px, a tablet 720 to 1079
+and a desktop from 1080 (RD-1). Pages not yet redesigned also keep 480, 760 and 1240 px.
 
 ### 6.3 Keeping the brand adjustable
 
