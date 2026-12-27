@@ -5,6 +5,58 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — The landing page straightened
+
+Owner: "There are some overlays mispaced, card frame borders and text misaligned, screenshots slanted
+and not straight." A repair of today's page; RD-6 still replaces it. Nothing after sign-in changes.
+
+**Implemented**
+
+| Where | Before | Now |
+|---|---|---|
+| Hero | "2 items below reorder point" lay over the stock card's corner and its "Live stock" label; the card ran off the right of the screen | The alert closes the card, its mark under the items' marks; the card ends at the page's margin |
+| Delivery note | Turned 2.1 degrees, under a tint and a vignette; the "24 000 ml" note covered other lines, and on a tablet and a phone the flag lay over the note's text | Straight, in a frame on the page's margins; each note sits under the line it is about, on that line's two edges |
+| The loop | Four labels at four heights; from 761 px to about 1100 px their captions ran into each other and off the screen | The heading first, as in every section, then the four steps on one line |
+| Three ways to count | Pushed right by an upright side label; the tags stood at different heights when a line wrapped | On the same left edge as the other sections; each part starts level in all three cards |
+| Four facts | Uneven columns; from 1080 px down the text touched the rule under it | Even columns, shared with the loop's steps |
+| Pricing | Two cards in a three-column row, their links at different heights | Two equal cards out to the margin, links level |
+| Header | The links stood off centre | Centred |
+| Phone | The stock card's figures wrapped | One line each; the Track column goes at 360 px and below |
+
+- The page's grain is gone from this page too, as approved for every surface (RD-1 round 1).
+- `/pricing`: the questions card has the same space above its text as below. `/subprocessors`: a gap
+  between the table and the line under it.
+- Nine colour roles, and the eight brand colours only they used, are gone with the overlays.
+
+**For the owner's approval**
+- Headings and text that were centred or set right now start at the left edge, like the rest.
+- One label: "Count · Weight · Volume" gives way to "01 — How quantity stays true", which stood on its
+  side at the left. No other word changes.
+- Without the tint the delivery note shows its own paper colour, a warm cream, and the flag is amber.
+- A screen reader now reads the loop's four steps, hidden before as part of a drawing.
+
+**Verified**
+- `tests/test_browser_accessibility.py` opens the landing page as a visitor for the first time (signed
+  in, `/` leads to the app): axe, and the layout measured as drawn at 320, 375, 768, 1081, 1280 and
+  1920 px. It fails when the note is turned or a heading is moved 6 px.
+- Pictures before and after at 375, 768, 1024, 1280 and 1440 px (`var/design/landing-layout/`, not in Git).
+- Full suite on SQLite: 1852 passed, 37 skipped (they run on PostgreSQL only, in CI); `-m browser`: 9
+  passed; `ruff`, `mypy` and `scripts/check_docs.py` clean.
+- Not checked: Safari, Firefox, a real phone, a screen reader.
+
+**Files changed**
+- `templates/marketing/landing.html`, `pricing.html`, `subprocessors.html`; `surfaces/marketing.css`;
+  `tokens/semantic.css`, `tokens/brand.css`; `tests/test_browser_accessibility.py`.
+
+**Open issues**
+- The page still says counts are written back to Square (MKT-01), which the product never does (C-34).
+  RD-6 replaces the wording; it must not be published before.
+- No contract notice is owed (C-84): no price, plan, Terms, Privacy or sub-processor changed.
+
+**Decisions for the owner:** the four points above, in the pull request.
+
+**Next task:** RD-2, or RD-6 if the marketing pages go first.
+
 ## 2026-12-27 — RD-1: the redesign's foundation built
 
 **Implemented** (from the approved round 1; owner: "Build after merge", all of it as one pull request)

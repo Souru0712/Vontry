@@ -61,28 +61,20 @@
   /* Translucent tints. */
   --steel-950-a06: rgba(16, 22, 32, .06);
   --steel-950-a09: rgba(16, 22, 32, .09);
-  --steel-950-a22: rgba(16, 22, 32, .22);
   --steel-950-a28: rgba(16, 22, 32, .28);
   --steel-950-a38: rgba(16, 22, 32, .38);
-  --steel-950-a90: rgba(16, 22, 32, .9);
   --steel-50-a88: rgba(242, 245, 248, .88);
   --white-a86: rgba(255, 255, 255, .86);
   --white-a90: rgba(255, 255, 255, .9);
   --prussian-600-a00: rgba(34, 79, 126, 0);
   --prussian-600-a10: rgba(34, 79, 126, .10);
   --prussian-600-a11: rgba(34, 79, 126, .11);
-  --prussian-600-a50: rgba(34, 79, 126, .5);
   --prussian-500-a14: rgba(50, 103, 162, .14);
   --ice-200-a95: rgba(194, 222, 241, .95);
   --forest-700-a09: rgba(43, 90, 58, .09);
-  --amber-600-a14: rgba(155, 92, 14, .14);
   --amber-600-a16: rgba(155, 92, 14, .16);
-  --amber-600-a50: rgba(155, 92, 14, .5);
-  --black-a00: rgba(0, 0, 0, 0);
   --black-a28: rgba(0, 0, 0, .28);
-  --black-a42: rgba(0, 0, 0, .42);
   --black-a50: rgba(0, 0, 0, .5);
-  --black-a55: rgba(0, 0, 0, .55);
 
   /* Kept from today for the landing page's invoice scene only (a depicted paper invoice);
      RD-6 redesigns the scene and removes them. */

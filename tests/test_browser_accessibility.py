@@ -140,3 +140,52 @@ def test_every_page_passes_axe_and_fits_the_screen(live, role, size):
             assert found == [], "\n".join(found)
         finally:
             browser.close()
+
+
+# What the landing page's sections must share, measured as drawn: the first left edge and the last
+# right edge of each, against the hero's text and the stock card; and what must not be there.
+LANDING_LAYOUT = """() => {
+  const box = s => document.querySelector(s).getBoundingClientRect();
+  const all = [...document.querySelectorAll('main *')];
+  const name = e => e.className || e.tagName;
+  const off = (s, side, edge) => Math.abs(box(s)[side] - edge) > 1 ? [`${s} ${side}`] : [];
+  const left = box('.d1').left, right = box('.mk-card').right;
+  return {
+    misaligned: [
+      ...['.site-head .mk-mark', '.trust-lead', '.facts', '.dims-head .h2', '.bento', '.recv .shot',
+          '.loop-head .h2', '.scale', '.price-head .h2', '.plans', '.site-foot .mk-mark']
+        .flatMap(s => off(s, 'left', left)),
+      ...['.site-head .ghost', '.facts', '.bento', '.recv-side', '.scale', '.plans']
+        .flatMap(s => off(s, 'right', right)),
+    ],
+    turned: all.filter(e => getComputedStyle(e).transform !== 'none'
+      || getComputedStyle(e).rotate !== 'none').map(name),
+    laid_over: all.filter(e => getComputedStyle(e).position === 'absolute'
+      && e.className !== 'hero-glow').map(name),
+    cut_off: all.filter(e => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1
+      && !e.matches('.hero')).map(name),
+    wider_than_screen: document.documentElement.scrollWidth > innerWidth,
+  };
+}"""
+
+
+def test_the_landing_page_lines_up_and_passes_axe(live):
+    """A visitor's first page, which nobody signed in is shown: its sections share two edges, and
+    nothing on it is slanted, laid over something else or cut off, from a small phone up."""
+    base, _world = live
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            for width in (320, 375, 768, 1081, 1280, 1920):
+                page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+                checked, found = audit(page, base, ["/"])
+                assert (checked, found) == (1, []), f"{width} px: {found}"
+                assert page.evaluate(LANDING_LAYOUT) == {
+                    "misaligned": [],
+                    "turned": [],
+                    "laid_over": [],
+                    "cut_off": [],
+                    "wider_than_screen": False,
+                }, f"{width} px"
+        finally:
+            browser.close()
