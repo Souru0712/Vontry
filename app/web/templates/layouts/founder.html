@@ -5,5 +5,11 @@
 {% extends "layouts/_document.html" %}
 {% block surface %}founder{% endblock %}
 {% block header %}{% include "partials/founder/header.html" %}{% endblock %}
-{% block notices %}{% include "partials/shared/session_notices.html" %}{% endblock %}
+{% block main %}<main class="app-main" id="content" tabindex="-1">
+{% set banners %}{% include "partials/shared/session_notices.html" %}{% endset %}
+{% if banners|trim %}<div class="banners">{{ banners }}</div>{% endif %}
+<div class="wrap legacy">
+{% block content %}{% endblock %}
+</div>
+</main>{% endblock %}
 {% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

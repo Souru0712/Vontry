@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Add items", "Bring in your whole list from a spreadsheet, or type a few at a time.") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Add items", "Bring in your whole list from a spreadsheet, or type a few at a time.") }}
 
 {% if not places %}
 <div class="card"><p class="u-m-0">Set up a location first: items are stocked somewhere. <a href="/app/locations">Add a location →</a></p></div>

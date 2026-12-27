@@ -1,10 +1,20 @@
 {#- Signing up, signing in, two-step, resetting a password, confirming an email, an invitation
-    and the checkout hand-off (FE-4, plan §4.2).
-    Requires: request. Reads: public; the session notices (request.state.email_verified,
-    ?verified). Must not read: tenant or membership state.
-    The header is the public site's, kept for parity (plan §4.2); the redesign may reduce it. -#}
+    and the checkout hand-off (FE-4, plan §4.2; the frame, RD-1).
+    Requires: request. Reads: public; the session banners (request.state.email_verified) and
+    ?verified. Must not read: tenant or membership state.
+    A page fills `page` with the drawn sign-in form (auth/login.html). One that still fills `content`
+    keeps the look it was laid out for until RD-2 (surfaces/legacy.css). -#}
 {% extends "layouts/_document.html" %}
 {% block surface %}auth{% endblock %}
-{% block header %}{% include "partials/marketing/header.html" %}{% endblock %}
-{% block notices %}{% include "partials/shared/session_notices.html" %}{% endblock %}
+{% block main %}<div class="auth-frame">
+{% include "partials/auth/header.html" %}
+<main class="auth-main" id="content" tabindex="-1">
+{% set banners %}{% include "partials/shared/session_notices.html" %}{% endset %}
+{% if banners|trim %}<div class="banners">{{ banners }}</div>{% endif %}
+{% include "partials/shared/email_confirmed.html" %}
+{% block page %}<div class="legacy">
+{% block content %}{% endblock %}
+</div>{% endblock %}
+</main>
+</div>{% endblock %}
 {% block footer %}{% include "partials/shared/footer.html" %}{% endblock %}

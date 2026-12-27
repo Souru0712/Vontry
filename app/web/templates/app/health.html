@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Inventory health") }}
+{{ structure.page_header(request, "Inventory health") }}
 <p class="lede">How healthy your stock is right now, and exactly why. Every dimension is scored by
 a rule written next to it.</p>
 

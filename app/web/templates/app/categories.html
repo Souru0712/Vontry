@@ -1,10 +1,11 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
 <p class="small"><a href="/app/catalog">&larr; Items</a></p>
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Categories", "How your items are grouped. Rename or merge them freely; archiving keeps a category on its items but takes it out of the list for new ones.") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Categories", "How your items are grouped. Rename or merge them freely; archiving keeps a category on its items but takes it out of the list for new ones.") }}
 
 {% call actions.post_form(request, "/app/catalog/categories", "card u-flex u-gap-2 u-items-end l-measure-xs u-mb-4") %}
   <div class="field u-m-0 u-flex-1">

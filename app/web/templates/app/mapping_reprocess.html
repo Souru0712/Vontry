@@ -5,7 +5,7 @@
 {% block content %}
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 <p class="small"><a href="/app/mappings">&larr; Product mapping</a></p>
-{{ structure.page_header("Reprocess sales") }}
+{{ structure.page_header(request, "Reprocess sales") }}
 <p>{{ preview.external.name }}{% if preview.external.variation_name %} {{ preview.external.variation_name }}{% endif %} now maps to <strong>{{ preview.variation.product.name }} {{ preview.variation.name }}</strong>. Its sales since the start date can be posted again with that size's recipe, each at the moment it happened.</p>
 
 <form method="get" class="inline-form">

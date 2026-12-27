@@ -1,0 +1,10 @@
+{#- A page with no header and no footer: an error where nothing else can be relied on (RD-1).
+    Requires: request, for its asset and script tokens alone. Must not read: the person, a business
+    or the database, any of which may be what failed. -#}
+{% extends "layouts/_document.html" %}
+{% block surface %}standalone{% endblock %}
+{% block skip %}{% endblock %}
+{% block main %}<main class="standalone" id="content">
+{% include "partials/shared/brand_mark.html" %}
+{% block content %}{% endblock %}
+</main>{% endblock %}

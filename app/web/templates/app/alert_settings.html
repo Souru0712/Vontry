@@ -7,7 +7,7 @@
 {% block content %}
 {{ feedback.flash(message) }}
 <p class="small"><a href="/app/settings">← Your settings</a></p>
-{{ structure.page_header("Alert settings") }}
+{{ structure.page_header(request, "Alert settings") }}
 <p class="small muted">The next check of stock and dates uses these. Every change is kept in the business's history.</p>
 
 {% call actions.post_form(request, "/app/settings/alerts", "card") %}

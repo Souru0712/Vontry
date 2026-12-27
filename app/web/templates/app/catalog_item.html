@@ -5,7 +5,7 @@
 {% block content %}
 {% set editable = can(request, "item.edit") %}
 <p class="small"><a href="/app/catalog">&larr; Items</a></p>
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 
 <h1>{{ item.name }} {% if not item.is_active %}<span class="pill expired">inactive</span>{% endif %}</h1>

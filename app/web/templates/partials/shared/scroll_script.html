@@ -1,0 +1,25 @@
+{#- A table wider than its place scrolls sideways inside it. Only while it does, it takes the keyboard's
+    focus, so the arrow keys scroll it, and it is named after the heading above it. -#}
+<script nonce="{{ request.state.csp_nonce }}">
+  (function () {
+    const headings = Array.from(document.querySelectorAll("h1, h2, h3"));
+    const nameOf = (region) => {
+      const above = headings.filter((h) =>
+        h.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return above.length ? above[above.length - 1].textContent.trim() : "Table";
+    };
+    const mark = () => {
+      for (const region of document.querySelectorAll(".table-wrap")) {
+        if (region.scrollWidth > region.clientWidth) {
+          region.setAttribute("role", "region");
+          region.setAttribute("aria-label", nameOf(region));
+          region.tabIndex = 0;
+        } else {
+          for (const name of ["role", "aria-label", "tabindex"]) region.removeAttribute(name);
+        }
+      }
+    };
+    mark();
+    window.addEventListener("resize", mark);
+  })();
+</script>

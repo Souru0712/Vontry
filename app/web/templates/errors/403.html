@@ -1,0 +1,14 @@
+{#- A page the person's role does not open (C-122). Requires: request.state.permissions, set by
+    require_org(). -#}
+{% extends "layouts/app.html" %}
+{% import "components/actions.html" as actions %}
+{% set nav_mark = false %}
+{% block wrap_class %}wrap{% endblock %}
+{% block content %}
+<div class="page-error">
+  <span class="code">Not open to your role &middot; 403</span>
+  <h1>You can&rsquo;t open this page</h1>
+  <p>Your role{% if business_name(request) %} at {{ business_name(request) }}{% endif %} doesn&rsquo;t include it. If you need it, ask an Owner or Administrator.</p>
+  <div>{{ actions.link_button(home, "Back to Today", "secondary") }}</div>
+</div>
+{% endblock %}

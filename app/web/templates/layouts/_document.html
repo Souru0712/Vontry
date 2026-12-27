@@ -1,8 +1,9 @@
 {#- The document every layout extends (FE-4, ADR-0106; FRONTEND_ARCHITECTURE_PLAN §4.3).
     Requires: request. Reads: title (optional, else "Vontry"), request.state.csp_nonce.
     Must not read: the session, a membership or a business; the layouts and their partials do.
-    A layout sets `surface` (body data-surface) and fills header, notices and footer. The
-    stylesheets block holds the set every surface links today, until a surface has its own. -#}
+    A layout sets `surface` (body data-surface) and fills header, main and footer; `main` holds the
+    page's one <main id="content"> and, inside it, the content block. The stylesheets block holds
+    the set every surface links today, until a surface has its own. -#}
 <!doctype html>
 <html lang="en">
 <head>
@@ -28,13 +29,13 @@
 {% block head %}{% endblock %}
 </head>
 <body data-surface="{% block surface %}{% endblock %}">
-<a class="{% block skip_class %}skip{% endblock %}" href="#content">Skip to content</a>
+{% block skip %}<a class="{% block skip_class %}skip{% endblock %}" href="#content">Skip to content</a>{% endblock %}
 {% block header %}{% endblock %}
-<main{% block main_class %} class="wrap legacy"{% endblock %} id="content">
-{% block notices %}{% endblock %}
+{% block main %}<main id="content" tabindex="-1">
 {% block content %}{% endblock %}
-</main>
+</main>{% endblock %}
 {% block footer %}{% endblock %}
 {% include "partials/shared/confirm_script.html" %}
+{% include "partials/shared/scroll_script.html" %}
 </body>
 </html>

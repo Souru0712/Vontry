@@ -90,6 +90,9 @@ def audit(page: Page, base: str, paths: list[str]) -> tuple[int, list[str]]:
         ):
             continue  # not a page this person sees: a redirect, a file, a refusal
         checked += 1
+        wide = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        if wide > 0:
+            found.append(f"{path}: {wide} px wider than the screen")
         for rule in axe.run(page, options=WCAG_21_AA).response["violations"]:
             node = rule["nodes"][0]
             found.append(
@@ -114,20 +117,26 @@ def employee(ids: dict) -> tuple[str, str]:
     return "eve@rosewood.test", "a-good-password"
 
 
-def test_every_page_passes_axe_for_an_owner_and_an_employee(live):
+DESKTOP = {"width": 1280, "height": 900}
+PHONE = {"width": 375, "height": 812}
+
+
+@pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
+@pytest.mark.parametrize("role", ["owner", "employee"])
+def test_every_page_passes_axe_and_fits_the_screen(live, role, size):
+    """On a desktop and at a phone's width (RD-1), where the header, the bar at the foot and every
+    wide table are laid out differently. A page wider than the screen would scroll sideways."""
     base, (_client, mine, _theirs) = live
-    paths = urls(mine)
-    people = [("owner@rosewood.test", "a-good-password"), employee(mine)]
+    email, password = (
+        ("owner@rosewood.test", "a-good-password") if role == "owner" else employee(mine)
+    )
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
-            for email, password in people:
-                context = browser.new_context()
-                page = context.new_page()
-                sign_in(page, base, email, password)
-                checked, found = audit(page, base, paths)
-                context.close()
-                assert checked >= 10, f"{email}: only {checked} pages were checked"
-                assert found == [], f"{email}:\n" + "\n".join(found)
+            page = browser.new_context(viewport=size).new_page()
+            sign_in(page, base, email, password)
+            checked, found = audit(page, base, urls(mine))
+            assert checked >= 10, f"only {checked} pages were checked"
+            assert found == [], "\n".join(found)
         finally:
             browser.close()

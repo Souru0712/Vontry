@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Import sales") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Import sales") }}
 <p class="small muted">A CSV export from a card terminal, register, delivery platform or spreadsheet: one row per product and day. Imported sales are labelled as imported.</p>
 <form method="post" action="/app/sales/import" enctype="multipart/form-data" class="card">{{ csrf_field(request) }}
   <div class="row">

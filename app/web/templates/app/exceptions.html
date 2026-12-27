@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Exceptions") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Exceptions") }}
 <p class="lede">What needs a person, most urgent first. Each one closes when its cause is fixed, or
 when someone dismisses it with a reason. Nothing here changes a quantity.</p>
 

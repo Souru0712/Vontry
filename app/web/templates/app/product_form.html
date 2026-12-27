@@ -5,7 +5,7 @@
 {% block content %}
 {% if values.error %}{% call feedback.notice("error") %}{{ values.error }}{% endcall %}{% endif %}
 {% set costs = can(request, "inventory.view_costs") %}
-{{ structure.page_header("New product", back_href="/app/products", back_label="Products") }}
+{{ structure.page_header(request, "New product", back_href="/app/products", back_label="Products") }}
 <p class="lede">Name it, then list each size you sell it in. A product sold one way needs no size:
 it is sold as "Regular". Prices are for reference; your POS stays the price authority.</p>
 

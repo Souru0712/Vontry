@@ -1,9 +1,13 @@
-<header class="site">
-  <div class="inner">
+{#- The founder console's header: the application's, with its own two links and no business. It has no
+    phone bar, so the links and Log out stay in it on a phone. -#}
+<header class="app-header founder">
+  <div class="top">
     {% include "partials/shared/brand_mark.html" %}
-    <nav>
-      {% include "partials/founder/nav.html" %}
-      {% include "partials/shared/log_out.html" %}
+    <nav class="groups-nav" aria-label="Founder">
+      <ul class="groups">
+        {% include "partials/founder/nav.html" %}
+      </ul>
     </nav>
+    <div class="meta">{% include "partials/shared/log_out.html" %}</div>
   </div>
 </header>

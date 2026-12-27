@@ -1,0 +1,3 @@
+{% import "components/feedback.html" as feedback %}
+{#- The answer to the emailed link's button, at the top of the page it leads to. -#}
+{% if request.query_params.get("verified") %}{% call feedback.notice("ok", "status") %}Your email is confirmed.{% endcall %}{% endif %}

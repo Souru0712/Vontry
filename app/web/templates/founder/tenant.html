@@ -4,7 +4,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 {% set title %}{{ tenant.name }} <span class="muted small">#{{ tenant.id }}</span>{% endset %}
-{{ structure.page_header(title, back_href="/founder", back_label="Founder console") }}
+{{ structure.page_header(request, title, back_href="/founder", back_label="Founder console") }}
 
 {% call structure.card("l-measure-lg") %}
   <p class="u-mt-0 u-mb-2"><strong>{{ granted.plan_name }}</strong> &middot; {{ account.status.replace("_", " ") }}{% if account.read_only %} (read-only){% endif %}</p>

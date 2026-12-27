@@ -37,7 +37,7 @@ from app.reports import (
     sales_coverage_report,
     variance_report,
 )
-from app.security import location_filter, require_permission, require_tenant
+from app.security import NotInRole, location_filter, require_permission, require_tenant
 from app.transform.analytics import PARTS, SalesCoverage
 from app.transform.dashboard import DEFAULT_RANGE, DateRange, RangeError, check_range
 from app.transform.sales import ORIGIN_LABELS, origin_names
@@ -443,7 +443,7 @@ class _Tables:
 
     def _money_only(self) -> None:
         if not self.costs:
-            raise HTTPException(status_code=403, detail="This table is money.")
+            raise NotInRole("This table is money.")
 
 
 TABLES: dict[str, Callable[[_Tables], Table]] = {

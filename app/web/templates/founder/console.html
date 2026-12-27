@@ -3,7 +3,7 @@
 {% import "components/forms.html" as forms %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Founder console") }}
+{{ structure.page_header(request, "Founder console") }}
 <p class="small"><a href="/founder/health">Health of every business</a></p>
 <form method="get" action="/founder" class="card l-measure-md">
   {% set find_label %}Find a business by name, id, or a member's email{% endset %}

@@ -3,7 +3,7 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Reports") }}
+{{ structure.page_header(request, "Reports") }}
 <p class="small muted">Every figure comes from the stock ledger, over each location's own business days{% if costs %}, valued at the cost recorded with each movement, so today's prices never change a past figure{% endif %}.</p>
 
 <form method="get" action="/app/reports" class="card">

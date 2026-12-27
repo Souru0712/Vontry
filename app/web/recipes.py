@@ -46,7 +46,13 @@ from app.recipes import (
     start_from,
     versions,
 )
-from app.security import location_filter, require_permission, require_tenant, require_writable
+from app.security import (
+    NotInRole,
+    location_filter,
+    require_permission,
+    require_tenant,
+    require_writable,
+)
 from app.throttle import client_ip
 from app.transform.costing import margin_of
 from app.transform.mappings import MappingRuleError
@@ -293,7 +299,7 @@ def _editor(
 
 def _require_edit(org: OrgContext, owner: Owner) -> None:
     if owner.kind == "item" and not org.can("production_recipe.edit"):
-        raise HTTPException(status_code=403, detail="not allowed")
+        raise NotInRole("not allowed")
 
 
 @router.get(BASE + "/{kind}/{owner_id}/edit", response_class=HTMLResponse)

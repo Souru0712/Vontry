@@ -127,6 +127,12 @@ class NavGroup:
     def current(self) -> bool:
         return any(link.current for link in self.links)
 
+    @property
+    def where(self) -> str:
+        """The page's place, above its title: the group and its page, once when they share a name."""
+        page = next((link.label for link in self.links if link.current), self.label)
+        return self.label if page == self.label else f"{self.label} · {page}"
+
 
 @dataclass(frozen=True)
 class Navigation:

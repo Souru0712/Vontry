@@ -4,7 +4,7 @@
 {% import "components/forms.html" as forms %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{{ structure.page_header("Founder console") }}
+{{ structure.page_header(request, "Founder console") }}
 {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
 {% call structure.card("l-measure-xs") %}
   <p class="u-mt-0 u-mb-3">Enter a fresh code from your authenticator. The console stays open on this browser for 30 minutes.</p>

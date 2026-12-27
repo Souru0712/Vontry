@@ -1,10 +1,11 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
 <p class="small"><a href="/app/items/import">← Add items</a></p>
 <h1>{{ title }}</h1>
 {% if imported %}
-<div class="notice {{ 'ok' if not refused else 'error' }}" role="status">{{ ready }} item{{ "s" if ready != 1 else "" }} added{% if refused %}; {{ refused }} row{{ "s" if refused != 1 else "" }} could not be, listed below with why{% endif %}.</div>
+{% call feedback.notice("error" if refused else "ok", "status") %}{{ ready }} item{{ "s" if ready != 1 else "" }} added{% if refused %}; {{ refused }} row{{ "s" if refused != 1 else "" }} could not be, listed below with why{% endif %}.{% endcall %}
 {% else %}
 <p class="lede">{{ ready }} row{{ "s" if ready != 1 else "" }} ready{% if refused %}, {{ refused }} with something to fix{% endif %}{% if place %}, to be stocked at {{ place.name }}{% endif %}.</p>
 {% endif %}

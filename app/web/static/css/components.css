@@ -328,6 +328,7 @@ form.inline { display: inline; margin: 0; }
 
 /* ---- 10 · Data table (macro: data_table): one table, read as columns on a desktop and as two-line rows on a phone ---- */
 .table-wrap { background: var(--color-surface); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-md); overflow-x: auto; }
+.table-wrap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 table.data { width: 100%; border-collapse: collapse; font-size: var(--text-base); color: var(--color-text); }
 table.data th { height: var(--row-height-head); padding: 0 var(--space-4); background: var(--color-surface-sunken); border-bottom: var(--hairline) solid var(--color-border);
   font: 500 var(--text-xs)/1.2 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); text-align: left; white-space: nowrap; }

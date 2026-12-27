@@ -1,8 +1,9 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/data.html" as data %}
+{% import "components/feedback.html" as feedback %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 <p class="small"><a href="/app/counts">&larr; Counts</a></p>
 <h1>Count {{ count.id }}</h1>
 <p class="lede">{{ scopes[count.scope] }} at {{ location.name if location else "" }}.

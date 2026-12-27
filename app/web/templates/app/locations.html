@@ -10,7 +10,7 @@
   {% call feedback.notice("error") %}Your plan covers {{ allowance }} active location{{ "s" if allowance != 1 else "" }}. Archive one or upgrade first.{% endcall %}
 {% endif %}
 
-{{ structure.page_header("Locations") }}
+{{ structure.page_header(request, "Locations") }}
 <p class="lede">Each location keeps its own stock, time zone and business day. "Today", expiry
 dates and reports follow the location's clock.</p>
 

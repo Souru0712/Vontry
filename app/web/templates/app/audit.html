@@ -3,7 +3,7 @@
 {% import "components/structure.html" as structure %}
 {% block content %}
 {% set lede %}Every change to {% if business_wide %}the business settings, locations, team, connections and plan{% else %}your locations{% endif %}: who made it, when, and what it was before. Nothing here can be edited or removed.{% endset %}
-{{ structure.page_header("Business history", lede, "/app/settings", "Settings") }}
+{{ structure.page_header(request, "Business history", lede, "/app/settings", "Settings") }}
 
 <form method="get" action="/app/audit" class="card u-flex u-gap-3 u-wrap u-items-end l-measure-lg u-mb-4">
   <div class="field u-m-0">

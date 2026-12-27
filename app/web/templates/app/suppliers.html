@@ -1,9 +1,10 @@
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
-{{ structure.page_header("Suppliers") }}
+{{ feedback.flash(message) }}
+{{ structure.page_header(request, "Suppliers") }}
 <p class="small">{% if show == "all" %}<a href="/app/suppliers">Active only</a>{% else %}<a href="/app/suppliers?show=all">Show deactivated too</a>{% endif %}</p>
 {% if not suppliers %}
   <div class="card"><p class="u-m-0">No suppliers yet.</p></div>

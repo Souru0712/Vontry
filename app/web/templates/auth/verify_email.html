@@ -4,13 +4,13 @@
 {% block content %}
 <div class="l-measure-xs l-center u-my-5">
 {% if live %}
-  {{ structure.page_header("Confirm your email", "One click and Vontry can read invoices and connect your POS.") }}
+  {{ structure.plain_header("Confirm your email", "One click and Vontry can read invoices and connect your POS.") }}
   {% call actions.post_form(request, "/verify-email", "card") %}
     <input type="hidden" name="token" value="{{ token }}">
     {{ actions.button("Confirm my email") }}
   {% endcall %}
 {% else %}
-  {{ structure.page_header("That link has expired", "Links work once and for 48 hours. Log in and ask for a new one from Settings.") }}
+  {{ structure.plain_header("That link has expired", "Links work once and for 48 hours. Log in and ask for a new one from Settings.") }}
   <p>{{ actions.link_button("/login", "Log in") }}</p>
 {% endif %}
 </div>

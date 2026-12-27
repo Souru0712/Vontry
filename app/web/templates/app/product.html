@@ -3,11 +3,11 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/structure.html" as structure %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 {% set edit = can(request, "product.edit") %}
 {% set costs = can(request, "inventory.view_costs") %}
 {% set title %}{{ product.name }}{% if not product.is_active %} {{ feedback.status_pill("info", "inactive") }}{% endif %}{% endset %}
-{{ structure.page_header(title, back_href="/app/products", back_label="Products") }}
+{{ structure.page_header(request, title, back_href="/app/products", back_label="Products") }}
 <p class="lede">{{ product.category or "No category" }} &middot; {{ product.variations|selectattr("is_active")|list|length }} size{{ "s" if product.variations|selectattr("is_active")|list|length != 1 else "" }} on sale.{% if cost_place %} Costs and margins are {{ "estimated at today's costs" }}{% if sizes %} at {{ cost_place.name }}{% endif %}; a + means an ingredient has no cost yet.{% endif %}</p>
 
 <h2>Sizes</h2>

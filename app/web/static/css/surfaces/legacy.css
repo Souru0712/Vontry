@@ -4,4 +4,5 @@
 @layer surface {
 .legacy .field { display: block; margin-bottom: 16px; }
 .legacy .notice { margin-bottom: 20px; }
+.auth-main .legacy h1 { margin-bottom: 8px; }
 }

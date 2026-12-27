@@ -23,7 +23,7 @@
   {% call feedback.notice("error") %}That is more than the stock without a date. Only stock that no batch holds can be given a date.{% endcall %}
 {% endif %}
 
-{{ structure.page_header("Expiring") }}
+{{ structure.page_header(request, "Expiring") }}
 <p class="lede">Dated stock, sold first-expired-first-out. What will not sell in time is projected
 from the last four weeks of sales.</p>
 

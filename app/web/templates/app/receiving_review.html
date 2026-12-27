@@ -90,11 +90,11 @@
     {% else %}
     {% set applied = document.status.value == "applied" %}
     {% if problems %}
-      <div class="notice error" role="alert">Nothing was received yet: {{ problems|length }} line{{ "s" if problems|length != 1 else "" }} to fix, marked below.
+      {% call feedback.notice("error", "alert") %}Nothing was received yet: {{ problems|length }} line{{ "s" if problems|length != 1 else "" }} to fix, marked below.
         <ul class="u-mt-2 u-mb-0 u-pl-5">
           {% for row in rows if row.problem %}<li>{{ row.line.parsed_name }}: {{ row.problem }}</li>{% endfor %}
         </ul>
-      </div>
+      {% endcall %}
     {% endif %}
     {% if not applied %}
       <p class="small u-mt-0 u-mb-3">

@@ -3,7 +3,7 @@
 {% import "components/data.html" as data %}
 {% import "components/feedback.html" as feedback %}
 {% block content %}
-{% if message %}<div class="notice {{ 'error' if message.kind == 'error' else 'ok' }}" role="{{ 'alert' if message.kind == 'error' else 'status' }}">{{ message.message }}</div>{% endif %}
+{{ feedback.flash(message) }}
 {% if step0 %}
 {% call actions.post_form(request, "/app/onboarding/payments", "card u-mb-4") %}
   <p class="u-mt-0 u-mb-2"><strong>How do you take payments today?</strong> <span class="small muted">It decides how your sales reach your stock.</span></p>

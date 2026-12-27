@@ -4,7 +4,7 @@ Every page extends the layout of its area; each layout extends `layouts/_documen
 includes only its own partials and the shared ones; pages include no chrome; and every response
 names the surface that rendered it (`data-surface`), which matches its URL. FE-1 recorded the
 state before: one `base.html` that chose its header by whether the route passed a business. The
-pages that showed the wrong header now show their area's: the "Not on your plan" page (N-1,
+pages that showed the wrong header now show their area's: the page of a refused change (N-1,
 C-81 D-2), the founder's business page (N-2, D-2) and the console's other pages (N-12, C-93).
 """
 
@@ -32,14 +32,17 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
 EXTENDS = re.compile(r"{%-?\s*extends\s+\"([^\"]+)\"")
 INCLUDE = re.compile(r"{%-?\s*include\s+\"([^\"]+)\"")
 AREAS = {"app", "auth", "marketing", "founder"}
-# The partial folders each layout may reach. Sign-in keeps the public site's header (plan §4.2).
+# The partial folders each layout may reach.
 PARTIALS = {
     "layouts/_document.html": {"shared"},
     "layouts/marketing.html": {"shared", "marketing"},
-    "layouts/auth.html": {"shared", "marketing"},
+    "layouts/auth.html": {"shared", "auth"},
     "layouts/app.html": {"shared", "app"},
     "layouts/founder.html": {"shared", "founder"},
+    "layouts/standalone.html": {"shared"},
 }
+# Errors where no header can be relied on; the other error pages are the application's.
+STANDALONE = {"errors/404_alone.html", "errors/500.html"}
 MARKETING = {"/", "/pricing", "/terms", "/privacy", "/subprocessors", "/support"}
 SURFACE = re.compile(r'<body data-surface="([a-z]*)">')
 
@@ -60,7 +63,11 @@ def parent(text: str) -> str | None:
 def expected_parent(name: str) -> str | None:
     """Pages extend their area's layout; the layouts extend the document (base.html went in
     FE-7); partials, components, page partials and emails extend nothing."""
+    if name in STANDALONE:
+        return "layouts/standalone.html"
     folder, _, file = name.rpartition("/")
+    if folder == "errors":
+        return "layouts/app.html"
     if folder in {"email", "components"} or folder.startswith("partials") or file.startswith("_"):
         return None
     if folder == "layouts":
@@ -129,9 +136,11 @@ def surface(path: str) -> str:
 
 
 def chrome(html: str) -> str:
-    """Which header a page shows: the landing page's, the founder's, the application's or the
-    public site's."""
+    """Which header a page shows: the landing page's, signing in's, the founder's, the
+    application's or the public site's."""
     head = html.split("</header>", 1)[0]
+    if 'class="auth-header"' in head:
+        return "auth"
     if 'class="site-head"' in head:
         return "landing"
     if 'href="/founder/health"' in head:
@@ -143,7 +152,7 @@ def chrome(html: str) -> str:
     return "none"
 
 
-HEADER = {"app": "app", "founder": "founder", "auth": "public", "marketing": "public"}
+HEADER = {"app": "app", "founder": "founder", "auth": "auth", "marketing": "public"}
 
 
 def expected(path: str) -> tuple[str, str]:
@@ -190,10 +199,11 @@ def test_each_page_a_visitor_opens_states_the_surface_and_header_of_its_area(db)
     assert wrong == {}
 
 
-def test_the_not_on_your_plan_page_has_the_application_header(corner):  # noqa: F811
+def test_the_page_of_a_refused_change_has_the_application_header(corner):  # noqa: F811
     """N-1 (C-81 D-2): a read-only business's member asks to change something and gets the 402
     page with the application's header and Log out; with no business in its context, the
-    business's own notices stay hidden there, as before."""
+    business's own banners stay hidden there, as before. Its words are C-122's (AC: only an Owner
+    is shown the plans)."""
     owner, _clients = corner
     with SessionLocal() as db:
         tenant = db.scalars(select(Tenant).where(Tenant.name == "Corner Cafe")).one()
@@ -203,9 +213,12 @@ def test_the_not_on_your_plan_page_has_the_application_header(corner):  # noqa: 
     assert "Subscribe" in owner.get("/app/settings").text  # the notice an app page shows
     response = owner.post("/app/settings/business", data={"business_name": "Renamed"})
     assert response.status_code == 402
-    assert "Not on your plan" in response.text
+    assert "<h1>Your change was not saved</h1>" in response.text
     assert shown(response.text) == ("app", "app")
     assert "Subscribe" not in response.text
+    assert ">See the plans</a>" in response.text
+    assert "Ask an Owner to subscribe." not in response.text
+    assert "aria-current" not in response.text, "the page refused is not one the menus lead to"
 
 
 def test_every_founder_page_has_the_founder_header(founder):  # noqa: F811
