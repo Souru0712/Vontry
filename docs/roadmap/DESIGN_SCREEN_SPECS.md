@@ -108,6 +108,10 @@ Designed once in step 1 and present on every sheet that follows:
   | Team, locations, connection, mappings, plan, history, exports, alerts, two-step, deletion | Settings |
   | A refused save (§1.5) | Nothing |
 
+- **Approved change (owner, 2026-12-26; RD-1 round 1):** where the browser has no `popover`, the phone
+  bar's More is a link to the same list at the foot of the page. A group with one page keeps its second
+  row. With several businesses the switcher's list alone names the current one; with one, its name takes
+  up to two lines and is then cut.
 - **States:** current page (`aria-current`); one business or several; a group or bar item the
   person cannot open is absent, never disabled.
 - **Audit:** **FLR-01**, FLR-02, ONB-12, **INV-01** (navigation half), **RCV-01** (navigation
@@ -160,6 +164,9 @@ Designed once in step 1 and present on every sheet that follows:
 - **Templates:** `layouts/auth.html` (sign-in pages, §2), `layouts/marketing.html` with
   `partials/marketing/` (§6), `layouts/founder.html` with `partials/founder/` (§7.14).
 - **Job:** the frame each surface shares; step 1 designs the frames, later steps their pages.
+- **Approved change (owner, 2026-12-26; RD-1 round 1):** the page grain goes, on every surface. The
+  founder header reuses the application header's classes, with its own two links and no phone bar. On a
+  public page with a dark section the header's "Start free" is secondary.
 
 ### 1.5 Not on your plan
 - **Route · template:** any write refused by the plan or by a read-only business · 
@@ -167,6 +174,8 @@ Designed once in step 1 and present on every sheet that follows:
 - **Shows:** "Not on your plan", what was refused, links to `/pricing` and `/app`.
 - **Approved change (C-122):** the title is "Your change was not saved". "See the plans" shows only to
   an Owner; everyone else reads "Ask an Owner to subscribe."
+- **Approved change (owner, 2026-12-26; RD-1 round 1):** its top edge is crimson: the change was refused
+  and nothing was saved (C-103, C-112 (2)).
 - **Audit:** SET-09 (the refused verb printed raw).
 - **Keep:** the link to `/app` for everyone and to `/pricing` for an Owner; nothing on the page writes.
 

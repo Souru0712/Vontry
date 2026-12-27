@@ -599,7 +599,8 @@ proposal instead of designing around it.
    Claude Code reviews them against their sheets and §5 (§7.4), then plans and builds that step
    as one pull request.
    *RD-1: round 1 reviewed 2026-12-25; its proposals and the review's ten changes are decided (C-120 to
-   C-122). Its corrected boards still need the owner's approval.*
+   C-122). The seven component changes in its `NOTES.md` §4 were approved 2026-12-26.
+   Met 2026-12-27: the corrected round approved.*
 
 ### 7.4 What comes back, and where
 

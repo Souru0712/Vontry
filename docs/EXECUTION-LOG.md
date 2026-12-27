@@ -5,6 +5,67 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — RD-1 round 1 approved, corrected, with seven component changes (docs only)
+
+**Implemented**
+- Documentation only; no code, template, stylesheet or test changes.
+- **Approval.** The owner approved the corrected round RD-1/round-1 on 2026-12-27 ("Approve the
+  boards"; stop point 4, handoff §7.3). It is copied to `var/design/redesign/RD-1/approved/` (172 files,
+  identical to the round as delivered). RD-1 is Ready.
+- **The rest of the round read.** Its `NOTES.md`, `rd-1.css` and `screens/` arrived after the review of
+  2026-12-25, which could not cover them.
+- **The corrections are drawn:** the review's ten changes, and items 11 to 13 (below). `REVIEW.md` has a
+  section on the corrected boards.
+- **The owner approved the seven changes to RD-6b's components** in the round's `NOTES.md` §4,
+  2026-12-26 ("Approve all seven"):
+  1. where the browser has no `popover`, the phone bar's More is a link to the same list at the foot of
+     the page;
+  2. Today, Menu and Settings keep a second row with their one page, so the header's height never changes;
+  3. with several businesses the switcher's list alone names the current one; with one, its name takes up
+     to two lines and is then cut;
+  4. the page grain goes, with the cream page;
+  5. the founder header reuses the application header's classes, with its own two links and no phone bar;
+  6. on a public page with a dark section the header's "Start free" is secondary, so one primary is left;
+  7. the refused-save page has a crimson top edge, not amber (C-103, C-112 (2)).
+- **None needs a C-entry**, as with RD-6b's P-1 to P-9: each changes a drawing, none a recorded decision.
+- **Inter 600 needs no new file.** `NOTES.md` §10.1 asks for one, but the seven Inter files served are
+  variable and hold 100 to 900. `fonts.css` declares 400 to 500; RD-1 already widens that to 600. The
+  corrected `NOTES.md` asks for 100 to 900: at 600 both draw the same pixels, and the design uses nothing
+  heavier, so 400 to 600 stands, as for Inter Tight.
+- Sheets 1.1, 1.4 and 1.5, the handoff §7.3 and RD-1's status follow. The corrections for Claude Design
+  gain items 11 to 13: the approval, the font, and P-24 taken out of `rd-1.css` and `screens/`.
+
+**Verified**
+- `python scripts/check_docs.py`: clean; `tests/test_docs_contract.py`, `tests/test_criteria_trace.py`
+  pass.
+- The corrected pages (53, in `screens/`), in Chromium with Vontry's typefaces:
+  - none scrolls sideways, at 11 widths from 320 to 1280 px;
+  - axe (WCAG 2.1 A and AA) finds nothing at 375 and 1280 px;
+  - the mark, every control in a header or in More, and the error pages' links are 44 px or more on a
+    touch screen, at 375 and 768 px;
+  - the seven wordings for people who are not Owners equal C-121's, with no button; "still syncing"
+    appears nowhere for a business with no POS.
+- The weight range read from the `fvar` table of each Inter file.
+- The round's `components.css`, `brand.css` and `semantic.css` are identical to RD-6b's approved files;
+  every token `rd-1.css` uses is defined.
+- Not checked: Safari, a screen reader, real pages in the new design.
+
+**Files changed**
+- `docs/roadmap/` (DEVELOPMENT_TASK_BREAKDOWN, DESIGN_HANDOFF, DESIGN_SCREEN_SPECS), this log. In `var/`
+  (not in Git): the corrections for Claude Design, `REVIEW.md` and `approved/`.
+
+**Open issues**
+- On a touch tablet, a name too long for two lines has no way to show the rest: More is on the phone only.
+- No contract notice is owed (C-84).
+
+**Decisions for the owner**
+- None open.
+
+**Next task**
+- RD-1 is built as one pull request.
+
+---
+
 ## 2026-12-25 — The customer demo revised to today's product
 
 **Implemented** (owner: "Revise the demo")
