@@ -28,7 +28,8 @@ and not straight." A repair of today's page; RD-6 still replaces it. Nothing aft
   between the table and the line under it.
 - Nine colour roles, and the eight brand colours only they used, are gone with the overlays.
 
-**For the owner's approval**
+**Choices shown to the owner** with the before and after pictures; asked whether to merge, they answered
+"you do everything"
 - Headings and text that were centred or set right now start at the left edge, like the rest.
 - One label: "Count · Weight · Volume" gives way to "01 — How quantity stays true", which stood on its
   side at the left. No other word changes.
@@ -53,7 +54,7 @@ and not straight." A repair of today's page; RD-6 still replaces it. Nothing aft
   RD-6 replaces the wording; it must not be published before.
 - No contract notice is owed (C-84): no price, plan, Terms, Privacy or sub-processor changed.
 
-**Decisions for the owner:** the four points above, in the pull request.
+**Decisions for the owner:** none.
 
 **Next task:** RD-2, or RD-6 if the marketing pages go first.
 
