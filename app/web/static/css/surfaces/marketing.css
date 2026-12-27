@@ -32,11 +32,13 @@ ul{margin:0;padding:0;list-style:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---- brand + CTA family ---------------------------------------------- */
-.mark{display:inline-flex;align-items:center;gap:.55rem}
-.mark i{width:1.05rem;height:1.05rem;border-radius:2px;background:var(--color-text);position:relative;flex:none}
-.mark i::after{content:'';position:absolute;left:.3rem;top:.3rem;width:.45rem;height:.45rem;background:var(--color-accent)}
-.mark b{font-family:var(--font-display-plain);font-weight:600;font-size:1.12rem;letter-spacing:-.02em}
-.on-dark .mark i{background:var(--color-bg)}
+/* The counted o (C-117), as partials/shared/brand_mark.html: this page links its own sheet. */
+.mk-mark{display:inline-flex;align-items:baseline;font:600 19px/1 var(--font-display);
+  letter-spacing:var(--tracking-display);color:var(--color-text);white-space:nowrap}
+.mk-mark i{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--color-chrome-mark);
+  margin:0 .0049em 0 -.0227em;translate:0 .006em}
+.on-dark .mk-mark{color:var(--color-text-on-dark)}
+.on-dark .mk-mark i{background:var(--color-mark-on-dark)}
 .mk-pill{display:inline-flex;align-items:center;justify-content:center;background:var(--color-accent);
   color:var(--color-text-on-accent);border-radius:var(--radius-pill);padding:.95rem 1.85rem;font-size:1rem;
   font-weight:500;letter-spacing:-.01em;border:1px solid var(--color-accent);cursor:pointer;

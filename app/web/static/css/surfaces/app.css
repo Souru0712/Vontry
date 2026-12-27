@@ -11,15 +11,10 @@ header.site nav a:hover { color: var(--color-text); background: var(--color-surf
 header.site nav a.here { color: var(--color-text); background: var(--color-surface-sunken); font-weight: 500; }
 header.site nav a.here::after { content: ""; display: block; height: 2px; margin-top: 5px;
   border-radius: 2px; background: var(--color-accent); }
-.brand { display: inline-flex; align-items: center; font-family: var(--font-display-plain);
-  font-weight: 600; font-size: 18px; letter-spacing: -0.02em; text-decoration: none; color: var(--color-text);
-  white-space: nowrap; }
-.brand i { width: 17px; height: 17px; border-radius: 2px; background: var(--color-text); position: relative;
-  flex: none; margin-right: .5rem; }
-.brand i::after { content: ""; position: absolute; left: 5px; top: 5px; width: 7px; height: 7px; background: var(--color-accent); }
-.brand span { color: var(--color-accent); }
-/* Links turn accent on hover in base; .brand's own colour would win from this later layer. */
-.brand:hover { color: var(--color-accent-hover); }
+.brand { display: inline-flex; align-items: baseline; font: 600 19px/1 var(--font-display); letter-spacing: var(--tracking-display);
+  color: var(--color-text); text-decoration: none; white-space: nowrap; }
+.brand .brand-dot { display: inline-block; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--color-chrome-mark);
+  margin: 0 0.0049em 0 -0.0227em; translate: 0 0.006em; }
 
 .findings { list-style: none; margin: 10px 0 0; padding: 0; }
 .findings li { position: relative; padding: 5px 0 5px 18px; font-size: 14px; }
