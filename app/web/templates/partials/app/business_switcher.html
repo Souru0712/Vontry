@@ -1,13 +1,20 @@
 {% import "components/actions.html" as actions %}
+{#- The business at the header's right, and Log out. With several businesses the switcher's list names
+    the current one; a phone shows the name alone, with the switcher in More. -#}
 {% set businesses = request.state.businesses or [] %}
-{% if businesses|length > 1 %}
-  {% call actions.post_form(request, "/app/organizations/switch", "u-inline-flex u-gap-2 u-items-center u-my-0 u-mx-2") %}
-    <label for="switch-business" class="small muted">Business</label>
-    <select id="switch-business" name="membership_id">
+{% set current_name = business_name(request, tenant|default(none)) %}
+<div class="meta{% if businesses|length > 1 %} several{% endif %}">
+  {% if current_name %}<span class="business" title="{{ current_name }}">{{ current_name }}</span>{% endif %}
+  {% if businesses|length > 1 %}
+  {% call actions.post_form(request, "/app/organizations/switch", "switcher") %}
+    <label for="switch-business" class="visually-hidden">Business</label>
+    <select class="input select" id="switch-business" name="membership_id">
       {% for id, name, current in businesses %}
-        <option value="{{ id }}"{% if current %} selected{% endif %}>{{ name }}</option>
+      <option value="{{ id }}"{% if current %} selected{% endif %}>{{ name }}</option>
       {% endfor %}
     </select>
-    {{ actions.button("Switch", "secondary") }}
+    {{ actions.button("Switch", "secondary", "small") }}
   {% endcall %}
-{% endif %}
+  {% endif %}
+  {% include "partials/shared/log_out.html" %}
+</div>

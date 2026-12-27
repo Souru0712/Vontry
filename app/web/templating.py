@@ -29,6 +29,7 @@ from app.units import (
     to_base,
 )
 from app.web.csrf import csrf_field, csrf_token
+from app.web.navigation import business_name, navigation
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -157,9 +158,11 @@ def can(request, key: str) -> bool:
 
 templates.env.globals.update(
     asset_url=asset_url,
+    business_name=business_name,
     can=can,
     csrf_field=csrf_field,
     csrf_token=csrf_token,
+    navigation=navigation,
     settings=public_settings(),
     public=public_settings(),
     # Every signed-in page can say where the account stands, without each route passing it.

@@ -17,11 +17,12 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.access.permissions import ALL_PERMISSIONS, role_permissions
+from app.access.permissions import role_permissions
 from app.db import SessionLocal
 from app.main import app
 from app.models import Membership, SubscriptionStatus, Tenant, User
 from app.security import hash_password
+from app.web.navigation import build
 from tests.test_async_correctness import api_routes
 from tests.test_audit import corner  # noqa: F401  (the fixture, by name)
 from tests.test_founder import _open, founder  # noqa: F401
@@ -41,29 +42,6 @@ PARTIALS = {
 }
 MARKETING = {"/", "/pricing", "/terms", "/privacy", "/subprocessors", "/support"}
 SURFACE = re.compile(r'<body data-surface="([a-z]*)">')
-# The application's navigation as base.html built it until FE-4: (href, label, permission).
-NAV = [
-    ("/app/floor", "Today", "inventory.view"),
-    ("/app", "Inventory", "inventory.view"),
-    ("/app/catalog", "Items", "inventory.view"),
-    ("/app/products", "Products", "recipe.view"),
-    ("/app/scan", "Scan", "inventory.view"),
-    ("/app/receiving", "Receiving", "receiving.record"),
-    ("/app/deliveries", "Deliveries", "receiving.record"),
-    ("/app/counts", "Counts", "inventory.view"),
-    ("/app/expiring", "Expiring", "inventory.view"),
-    ("/app/sales/daily", "Sales", "sales.record"),
-    ("/app/sales/import", "Import", "sales.import"),
-    ("/app/usage", "Usage", "sales.record"),
-    ("/app/production", "Production", "production.record"),
-    ("/app/waste", "Waste", "waste.record"),
-    ("/app/exceptions", "Exceptions", "exception.view"),
-    ("/app/promotions", "Promotions", "reports.financial"),
-    ("/app/reorder", "Reorder", "reorder.view"),
-    ("/app/suppliers", "Suppliers", "reorder.view"),
-    ("/app/reports", "Reports", "reports.operational"),
-    ("/app/settings", "Settings", None),
-]
 
 
 def templates() -> dict[str, str]:
@@ -140,10 +118,6 @@ def test_only_layouts_reach_the_chrome():
         if bad:
             wrong[name] = bad
     assert wrong == {}
-
-
-def test_the_navigation_names_only_real_permissions():
-    assert {permission for _href, _label, permission in NAV if permission} <= ALL_PERMISSIONS
 
 
 def surface(path: str) -> str:
@@ -257,8 +231,9 @@ def test_every_founder_page_has_the_founder_header(founder):  # noqa: F811
         assert "will be deleted on" not in html, path
 
 
-def test_the_application_navigation_keeps_its_order_labels_and_checks(world):
-    """One list (partials/app/nav.html) gives each role the links base.html gave it."""
+def test_the_header_and_the_phone_show_each_role_its_own_navigation(world):
+    """One list (app/web/navigation.py, tested in tests/test_navigation.py) reaches the page: the
+    groups and the current group's pages in the header, the bar and More at its foot."""
     client, mine, _theirs = world
     with SessionLocal() as db:
         tenant_id = db.get(Membership, mine["membership"]).tenant_id
@@ -274,8 +249,27 @@ def test_the_application_navigation_keeps_its_order_labels_and_checks(world):
     with TestClient(app) as employee:
         employee.post("/login", data={"email": "eve@rosewood.test", "password": "a-good-password"})
         for person, role in ((client, "owner"), (employee, "employee")):
-            nav = person.get("/app/floor").text.split("</header>", 1)[0].split("<nav>", 1)[1]
-            links = re.findall(r'<a href="(/app[^"]*)"[^>]*>([^<]+)</a>', nav)
-            granted = role_permissions(role)
-            assert links == [(h, label) for h, label, p in NAV if p is None or p in granted], role
-            assert re.findall(r'aria-current="page">([^<]+)<', nav) == ["Today"], role
+            html = person.get("/app/catalog").text
+            nav = build("/app/catalog", role_permissions(role))
+            header, rest = html.split("</header>", 1)
+            groups, second = header.split('<nav class="sub" aria-label="Stock">')
+            link = re.compile(
+                r'<a href="(/app[^"]*)"(?: aria-current="(\w+)")?>(?:<svg.*?</svg>)?'
+                r"(?:<span>)?([^<]+)<",
+                re.S,
+            )
+            assert link.findall(groups) == [
+                (g.href, "true" if g.current else "", g.label) for g in nav.groups
+            ], role
+            assert link.findall(second) == [
+                (n.href, n.current or "", n.label) for n in nav.group.links
+            ], role
+            bar, more = rest.split('<div class="more-sheet"')
+            assert link.findall(bar.split('<nav class="phone-bar"')[1]) == [
+                (n.href, n.current or "", n.label) for n in nav.bar
+            ], role
+            assert link.findall(more) == [
+                (n.href, n.current or "", n.label) for g in nav.more for n in g.links
+            ], role
+            assert 'href="/app/catalog" aria-current="page">Items<' in second
+            assert more.count('action="/logout"') == header.count('action="/logout"') == 1

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "app" / "web" / "templates"
 STATIC_CSS = ROOT / "app" / "web" / "static" / "css"
 COMPONENTS = TEMPLATES / "components"
-MODULES = ("actions", "forms", "feedback", "data", "structure")
+MODULES = ("actions", "forms", "feedback", "data", "structure", "icons")
 IMPORTS = "".join(f'{{% import "components/{m}.html" as {m} %}}' for m in MODULES)
 TOKEN = "a-session-form-token"
 REQUEST = NS(session={"csrf": TOKEN})
@@ -304,6 +304,15 @@ CASES = [
         """{% set title %}{{ product.name }}{% if not product.is_active %} {{ feedback.status_pill("info", "inactive") }}{% endif %}{% endset %}
 {{ structure.page_header(title, back_href="/app/products", back_label="Products") }}""",
         [{"product": NS(name="Flat <white>", is_active=False)}],
+    ),
+    Case(
+        "icons.icon",
+        "partials/app/phone_nav.html",
+        '<svg class="icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"'
+        ' focusable="false" fill="none" stroke="currentColor" stroke-width="1.5"'
+        ' stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5.5l9 9"/>'
+        '<path d="M14.5 5.5l-9 9"/></svg>',
+        '{{ icons.icon("close", 20) }}',
     ),
     Case(
         "structure.card",
