@@ -223,7 +223,7 @@ The sections the page is to cover, with copy that matches today's product (B-3).
 3. Receiving: the invoice photo as a draft to check (C-71).
 4. Dates: batches and expiry.
 5. With or without a POS: Connected and Standalone. This replaces "Square", which claimed
-   write-back (C-34).
+   write-back (C-34). *As built, the opening text and the plan cards say it (C-125).*
 6. Pricing, read from the plan catalogue.
 
 The legal and support pages keep their text (T4.12) and take the marketing layout.

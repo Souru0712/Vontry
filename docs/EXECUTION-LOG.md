@@ -5,6 +5,75 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-27 — RD-6: the public pages say what the product does, in one frame (C-125)
+
+Owner: "finish the marketing pages first, start RD-6", then "Approve both", on the wording and layout
+of the working pages. Drafted here and not by Claude Design (owner, on the marketing pages: "you do
+everything").
+
+**Implemented**
+
+| Page | What changed |
+|---|---|
+| All six | One header, with Dates and Support added; from 900 px down, a menu with its links, Log in and the legal pages (MKT-04). One margin, and larger text on the five beside the landing page (MKT-06) |
+| Landing | Its wording (below), the share and search text (MKT-02), and a Dates section |
+| Pricing | Whom each plan suits (MKT-05), what every plan includes, and seven questions, among them what happens after the trial and how cancelling works, as the Terms say |
+| Terms, Privacy | A contents list made from their own headings, and the draft notice in a box of its own (MKT-07) |
+| Sub-processors | On a phone, one entry after another in place of a table cut off at the edge |
+| Support | An "Email support" button, four common questions, and a line saying which links need signing in (MKT-08) |
+
+**Landing page claims that were not true, and what replaced them**
+- "Square stays the source of truth", "Square counts it", "We sync it and push corrections back" (MKT-01,
+  D-4): nothing is written to Square and its counts are never read (C-34).
+- "On the cadence you set": the reading times are ours (orders every 5 minutes and by webhook).
+- "The same invoice cannot be received twice": only the same photo is recognised.
+- "A delivery or a physical count resets the drift to zero": only a count sets a balance.
+- "See the review screen" led to sign-up: it is now "Try it with your own invoice".
+- "30 days free" was typed in, here and on Pricing: both read the trial's length from the settings.
+
+**A defect found on Terms.** The rule for clause numbers (`.prose p strong`) also caught every bold phrase,
+so "renews automatically every month until you cancel" and "Payments are not refunded" were small and
+grey. They are bold body text now.
+
+**A jump on the first screen, there since the page was built.** At about 1600 px and wider, when the
+headline's typeface arrived after the text's, the headline took a third line for a moment: the first
+screen dropped 92 px and came back (4 of 20 loads). Each of its lines now stays whole from 1081 px.
+
+**Verified**
+- The words of Terms and Privacy compared with `main`: the same, but for the heading's own markup.
+- `tests/test_public_pages.py`: no page claims what the product does not do; the trial's length is the
+  setting; every header link opens, and its section exists; each contents list is the text's own headings.
+- `tests/test_browser_public_pages.py` (new, in CI): axe on all six pages at 320, 375, 901 and 1280 px,
+  nothing past the screen's edge, and the phone's menu by tap and keyboard.
+- The motion tests pass with the new section: the finished page is still the still page to the pixel.
+- The headline keeps its two lines with its typeface withheld, at seven widths (a new motion test, which
+  failed before the fix). 0 of 24 loads jump now, and the finished page is the same to the pixel.
+- Full suite on SQLite: 1870 passed, 37 skipped (PostgreSQL only, run in CI). All 28 `-m browser` tests
+  pass. `ruff`, `mypy` and `scripts/check_docs.py` clean.
+- Not checked: Firefox, Safari itself, a real phone, a screen reader.
+
+**Files changed**
+- New: `surfaces/public-pages.css`, `components/legal_page.html`, the two test files above.
+- `marketing/*.html`, `partials/marketing/header.html` (`nav.html` is part of it now),
+  `layouts/marketing.html`, `surfaces/public.css`, `surfaces/marketing.css`, `web/marketing.py` (whom each
+  plan suits), `web/templating.py` (the `headings` filter), `ci.yml`. `test_browser_accessibility.py`
+  measures the header's edge at the button it ends in, and the Dates section; `test_components.py`,
+  `test_layout_contracts.py` and `test_style_rules.py` know the new component, header and sheet.
+- Rules nothing uses any more removed from `surfaces/app.css` and `layout.css`; Pricing is off the list of
+  pages not redesigned yet.
+- Docs: C-125, DESIGN_SCREEN_SPECS §6, REDESIGN_BRIEF §4.2, the RD-6 row, WORKFLOW_UX_AUDIT,
+  FRONTEND_ARCHITECTURE_PLAN §3.2 and §4, CLAUDE.md.
+
+**Open issues**
+- With the Dates section, the landing page is about 1,400 px longer on a phone (8,957 px). The menu is the
+  way past it.
+- No price is set, so both plans read "Price announced at launch"; the layout was checked with one.
+- No contract notice is owed (C-84): no legal text, price or sub-processor changes.
+
+**Decisions for the owner:** none.
+
+**Next task:** RD-2.
+
 ## 2026-12-27 — The landing page moves, on today's layout (C-124)
 
 Owner, on the motion proposal: "Approve, keep layout". Their brief asked for motion that enhances the

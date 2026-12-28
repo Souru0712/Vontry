@@ -93,7 +93,7 @@ it on every page. That is why the handoff asks for the design system before any 
 | D-1 | Expiring's "today" is UTC's date, not the location's business date | [CODE] `app/web/dashboard.py:271` (`datetime.now(UTC).date()`); used by `expiring.html:45` and `:225` (`min=` of the date field) | Breaks the "Today is `business_date()`" rule (ADR-0027). Near midnight a lot shows the wrong day left, and the date field refuses or allows the wrong day |
 | D-2 | Exception fix links missing or wrong | [CODE] `app/web/exceptions.py:23-33`: 7 kinds have no link; `stale_count`, `negative_balance` and `batch_shortfall` link to `/app`; `pos_reconciliation_mismatch` ("Sync again") links to the sync history, which has no sync button | The dashboard's main promise, "each linking to its record" (ADR-0049), fails for most kinds |
 | D-3 | Remove from team, Disconnect Square and Archive location post on one tap | [CODE] `team.html:71-72`, `connection.html:38`, `locations.html:52`: no `data-confirm`, no confirm step | A mis-tap ends a person's sessions or stops sales arriving |
-| D-4 | The live landing page claims write-back to Square | [CODE] `marketing/landing.html:101`, `:108`, `:138`; meta text `:5`, `:9` | Contradicts C-34 and the Terms. The four facts corrected 2026-12-27; the Count card and the share text wait for RD-6, on today's layout (C-124) |
+| D-4 | The live landing page claims write-back to Square | [CODE] `marketing/landing.html:101`, `:108`, `:138`; meta text `:5`, `:9` | Contradicts C-34 and the Terms. Fixed 2026-12-27 (RD-6, C-125) |
 | D-5 | The checkout hand-off prints "30 days" | [CODE] `auth/to_checkout.html:6` | The trial length is a setting (ADR-0091) |
 | D-6 | *To verify:* the invoice review's line table renders blank in the Employee phone capture | [RUN] `employee/app~receiving~2.phone.png` (the desktop capture shows the row) | It is probably the capture (the table is below the first screen), but if it is real, an Employee cannot receive from a phone. Check it during PR #84's invoice-review reload check |
 
@@ -697,7 +697,7 @@ costs, and where to go.
 | SET-12 | Visual | Alert settings puts three inputs in one row at 375 px [OBS]; the read-only "who receives what" table looks editable | [CODE] `alert_settings.html:16-23`, `:29` | Low | Visual |
 | SET-13 | Visual | Turning two-step off is a plain card equal to "New recovery codes"; the "Turn it on" banner shows on every page | [CODE] `mfa.html:30-52`, `session_notices.html:15-20` | Low | Visual (its frequency is Product scope) |
 
-**Recommendations.**
+**Recommendations** (MKT-01 to MKT-08 were answered in RD-6, 2026-12-27).
 - **MKT-01, MKT-02:** the new landing copy describes Connected and Standalone, reads from the POS,
   and writes nothing back; the meta text likewise (B-3).
 - **MKT-03, MKT-05:** prices from the catalogue, a line on which plan suits whom, and whether a

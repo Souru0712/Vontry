@@ -144,7 +144,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | RD-3 | Redesign step 3: floor | P2 | L | Track R | RD-1 | Not started |
 | RD-4 | Redesign step 4: receiving | P2 | M | Track R | RD-1 | Not started |
 | RD-5 | Redesign step 5: Owner pages | P2 | L | Track R | RD-1 | Not started |
-| RD-6 | Redesign step 6: marketing | P2 | M | Track R | RD-1 | Not started |
+| RD-6 | Redesign step 6: marketing | P2 | M | Track R | RD-1 | Completed (2026-12-27: wording and layout approved by the owner on the working pages, C-125) |
 | RD-7 | Redesign step 7: settings and founder console | P2 | M | Track R | RD-1 | Not started |
 ---
 
