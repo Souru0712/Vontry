@@ -153,3 +153,22 @@ def test_the_header_says_which_section_is_being_read(live, browser):  # noqa: F8
     for name in ("How it works", "Receiving", "Pricing"):
         page.click(f".site-nav a:text-is('{name}')")
         page.wait_for_function(f"() => {current}.join() === '{name}'")
+
+
+@pytest.mark.parametrize("late", ["**/intertight*", "**/*.woff2"])
+def test_a_late_typeface_does_not_add_a_line_to_the_headline(live, browser, late):  # noqa: F811
+    """The headline is drawn in the next typeface until its own arrives. A wider one must not wrap
+    it: the first screen would drop by a line, then jump back."""
+    base, _world = live
+    height = "document.querySelector('.d1').getBoundingClientRect().height"
+    for width in (320, 375, 768, 1081, 1280, 1600, 1920):
+        page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+        page.goto(base + "/")
+        page.evaluate("document.fonts.ready")
+        drawn = page.evaluate(height)
+        page.context.close()
+        page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+        page.route(late, lambda route: route.abort())
+        page.goto(base + "/")
+        assert page.evaluate(height) == drawn, f"{width} px"
+        page.context.close()
