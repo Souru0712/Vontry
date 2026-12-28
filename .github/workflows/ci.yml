@@ -121,6 +121,8 @@ jobs:
         run: uv run --frozen pytest -q -p no:cacheprovider -m browser tests/test_browser_scanner.py
       - name: The landing page's motion ends on the page as it was
         run: uv run --frozen pytest -q -p no:cacheprovider -m browser tests/test_browser_motion.py
+      - name: The public pages, and the menu a phone shows
+        run: uv run --frozen pytest -q -p no:cacheprovider -m browser tests/test_browser_public_pages.py
 
   standalone:
     # MNT-08, AC-SAL-01, AC-SAL-07: every R1 workflow with no POS configured and no POS

@@ -16,6 +16,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 from jinja2 import nodes
+from markupsafe import Markup
 
 from app.access.permissions import PERMISSIONS
 from app.web.templating import templates
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "app" / "web" / "templates"
 STATIC_CSS = ROOT / "app" / "web" / "static" / "css"
 COMPONENTS = TEMPLATES / "components"
-MODULES = ("actions", "forms", "feedback", "data", "structure", "icons")
+MODULES = ("actions", "forms", "feedback", "data", "structure", "icons", "legal_page")
 IMPORTS = "".join(f'{{% import "components/{m}.html" as {m} %}}' for m in MODULES)
 TOKEN = "a-session-form-token"
 REQUEST = NS(session={"csrf": TOKEN})
@@ -46,6 +47,9 @@ DRAWINGS = {
     "error": '<path d="M10 2.2L17.8 10 10 17.8 2.2 10Z"/><path d="M10 6.6v4.2"/>'
     '<circle cx="10" cy="13.3" r=".6" fill="currentColor"/>',
     "back": '<path d="M16 10H4.5"/><path d="M9 5.5L4.5 10 9 14.5"/>',
+    "warn": '<path d="M10 3.2L17.6 16.5H2.4Z"/><path d="M10 8.2v3.6"/>'
+    '<circle cx="10" cy="14" r=".6" fill="currentColor"/>',
+    "chevron": '<path d="M8 5l5 5-5 5"/>',
     "close": '<path d="M5.5 5.5l9 9"/><path d="M14.5 5.5l-9 9"/>',
 }
 
@@ -79,6 +83,15 @@ class Case:
 
 EXPIRING = NS(name="Oat milk & cream")
 BATCH = NS(id=7, expires_on=date(2026, 12, 9))
+DRAFT = (
+    '<div class="pub-draft"><div class="notice warn">'
+    + icon_markup("warn")
+    + '<div class="body">Draft &mdash; not in effect until it is published.</div></div></div>'
+)
+CONTENTS = (
+    '<ol class="pub-index"><li><a href="#who">Who we are</a></li>'
+    '<li><a href="#data">Yours &amp; ours</a></li></ol>'
+)
 
 CASES = [
     Case(
@@ -386,6 +399,35 @@ CASES = [
         "partials/app/phone_nav.html",
         icon_markup("close", 20),
         '{{ icons.icon("close", 20) }}',
+    ),
+    Case(
+        "legal_page.draft",
+        "marketing/subprocessors.html",
+        DRAFT,
+        "{{ legal_page.draft() }}",
+    ),
+    Case(
+        "legal_page.document",
+        "marketing/privacy.html",
+        '<div class="pub-head"><p class="pub-label">Legal</p><h1>Privacy Policy</h1>'
+        '<p class="pub-lede">Last updated {{ legal.updated }}.</p></div>'
+        + DRAFT
+        + '<div class="pub-doc"><nav class="pub-contents" aria-label="Contents"><p>Contents</p>'
+        + CONTENTS
+        + '</nav><details class="disclosure"><summary>Contents<span class="chev">'
+        + icon_markup("chevron", 16)
+        + '</span></summary><nav aria-label="Contents">'
+        + CONTENTS
+        + '</nav></details><div class="pub-text">{{ text }}</div></div>',
+        '{{ legal_page.document("Privacy Policy", legal.updated, text) }}',
+        [
+            {
+                "legal": NS(updated="10 December 2026"),
+                "text": Markup(
+                    '<h2 id="who">Who we are</h2><p>Us.</p><h2 id="data">Yours &amp; ours</h2>'
+                ),
+            }
+        ],
     ),
     Case(
         "structure.card",
