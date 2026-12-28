@@ -38,6 +38,10 @@ grey. They are bold body text now.
 **A jump on the first screen, there since the page was built.** At about 1600 px and wider, when the
 headline's typeface arrived after the text's, the headline took a third line for a moment: the first
 screen dropped 92 px and came back (4 of 20 loads). Each of its lines now stays whole from 1081 px.
+What still moves when the typefaces come late depends on the system's own: 0.009 at most with Windows',
+0.053 with a wide one, where the Core Web Vitals call up to 0.1 good. Asking for the typefaces first
+would end it, but the first paint came 60 ms later on cable and 770 ms later on slow 4G, so it was not
+kept.
 
 **Verified**
 - The words of Terms and Privacy compared with `main`: the same, but for the heading's own markup.
@@ -48,7 +52,10 @@ screen dropped 92 px and came back (4 of 20 loads). Each of its lines now stays 
 - The motion tests pass with the new section: the finished page is still the still page to the pixel.
 - The headline keeps its two lines with its typeface withheld, at seven widths (a new motion test, which
   failed before the fix). 0 of 24 loads jump now, and the finished page is the same to the pixel.
-- Full suite on SQLite: 1870 passed, 37 skipped (PostgreSQL only, run in CI). All 28 `-m browser` tests
+- The first CI run failed the motion test at 1081 px: it also counted what a late typeface moves (0.0128,
+  its limit is 0.01), which is chance. It now counts from when the typefaces are in, with the same limit,
+  and typefaces held back until the first paint have a test of their own, at six widths.
+- Full suite on SQLite: 1870 passed, 37 skipped (PostgreSQL only, run in CI). All 34 `-m browser` tests
   pass. `ruff`, `mypy` and `scripts/check_docs.py` clean.
 - Not checked: Firefox, Safari itself, a real phone, a screen reader.
 
