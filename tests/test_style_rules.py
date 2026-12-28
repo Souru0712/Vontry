@@ -110,8 +110,9 @@ LINKED = {
         "surfaces/landing-motion.css",
     ),
 }
-# The other public pages: the application's sheets, then the footer they share with the landing page.
-LINKED["public"] = (*LINKED["application"], "surfaces/public.css")
+# The other public pages: the application's sheets, then the header and footer they share with the
+# landing page, then their own.
+LINKED["public"] = (*LINKED["application"], "surfaces/public.css", "surfaces/public-pages.css")
 # Every layout links these from FE-4, so a surface's classes must not collide with them (R-04).
 SHARED = ("base.css", "layout.css", "components.css", "utilities.css")
 GENERIC_FAMILY = re.compile(r"\b(?:sans-serif|serif|monospace|system-ui|ui-monospace|cursive)\b")
@@ -215,6 +216,7 @@ LAYERS = {
     "surfaces/marketing.css": ["surface"],
     "surfaces/landing-motion.css": ["surface"],
     "surfaces/public.css": ["surface"],
+    "surfaces/public-pages.css": ["surface"],
     "pages/scan.css": ["page"],
     "utilities.css": ["utilities"],
 }
@@ -268,9 +270,6 @@ NOT_REDESIGNED = {
     """,
     "founder": """
         console health tenant verify
-    """,
-    "marketing": """
-        pricing
     """,
 }
 

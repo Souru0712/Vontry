@@ -1,8 +1,48 @@
-<header class="site-header">
-  <div class="inner">
-    {% include "partials/shared/brand_mark.html" %}
-    <nav aria-label="Main">
-      {% include "partials/marketing/nav.html" %}
+{#- The public site's header, the same on the landing page and every other public page
+    (surfaces/public.css). On the landing page a section's link goes to it on the spot. Below 900 px
+    the links are in the menu, with the legal pages; it opens without a script, and the script only
+    closes it again. -#}
+{% set landing = request.url.path == "/" %}
+{% set home = "" if landing else "/" %}
+{% set links = [
+  (home ~ "#dimensions", "How it works"),
+  (home ~ "#receiving", "Receiving"),
+  (home ~ "#dates", "Dates"),
+  ("#pricing" if landing else "/pricing", "Pricing"),
+  ("/support", "Support"),
+] %}
+<header class="site-head">
+  <div class="head-row">
+    <a class="mk-mark" href="/" aria-label="Vontry"><span aria-hidden="true">V</span><i aria-hidden="true"></i><span aria-hidden="true">ntry</span></a>
+    <nav class="site-nav" aria-label="Main">
+      {% for href, name in links %}<a href="{{ href }}"{% if href == request.url.path %} aria-current="page"{% endif %}>{{ name }}</a>
+      {% endfor %}
     </nav>
+    <div class="head-actions">
+      <a class="log-in" href="/login">Log in</a>
+      <a class="ghost" href="/signup">Start free</a>
+      <details class="site-menu">
+        <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary>
+        <nav aria-label="Menu">
+          {% for href, name in links %}<a href="{{ href }}"{% if href == request.url.path %} aria-current="page"{% endif %}>{{ name }}</a>
+          {% endfor %}<a href="/login">Log in</a>
+          <div class="menu-legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/subprocessors">Sub-processors</a></div>
+        </nav>
+      </details>
+    </div>
   </div>
 </header>
+<script nonce="{{ request.state.csp_nonce }}">
+  // The menu closes when a link in it is followed, on Escape, and on a tap anywhere else.
+  (function () {
+    const menu = document.querySelector(".site-menu");
+    document.addEventListener("click", function (event) {
+      if (event.target.closest(".site-menu a") || !event.target.closest(".site-menu")) menu.open = false;
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.firstElementChild.focus();
+    });
+  })();
+</script>

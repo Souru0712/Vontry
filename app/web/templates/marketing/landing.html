@@ -3,11 +3,11 @@
     css/surfaces/landing-motion.css and js/landing-motion.js. Without them the page is whole. -#}
 {% extends "layouts/marketing.html" %}
 {% block meta %}<title>{{ title or "Vontry" }} &mdash; stock that counts itself</title>
-<meta name="description" content="Vontry connects to Square and keeps inventory current by count, weight and volume. Photograph a delivery invoice and the counts update themselves.">
+<meta name="description" content="Vontry keeps a food business's stock current from its sales, deliveries and counts, by count, weight and volume. With Square, or without a POS.">
 {% endblock %}
 {% block social %}<meta property="og:type" content="website">
 <meta property="og:title" content="Vontry — stock that counts itself">
-<meta property="og:description" content="Photograph the delivery note. Vontry reads it, dates every batch, keeps Square in step, and emails you what to sell first.">
+<meta property="og:description" content="Photograph the delivery note and check what was read. Vontry keeps your stock current, follows every date, and emails you what to use first.">
 <meta property="og:url" content="{{ settings.app_base_url }}/">
 <meta name="twitter:card" content="summary_large_image">
 {% endblock %}
@@ -22,22 +22,6 @@
 <link rel="stylesheet" href="{{ asset_url('css/surfaces/landing-motion.css') }}">
 {% endblock %}
 {% block skip_class %}mk-skip{% endblock %}
-{% block header %}
-<header class="site-head">
-  <div class="mk-wrap">
-    <a class="mk-mark" href="/" aria-label="Vontry"><span aria-hidden="true">V</span><i aria-hidden="true"></i><span aria-hidden="true">ntry</span></a>
-    <nav class="site-nav">
-      <a href="#dimensions">How it works</a>
-      <a href="#receiving">Receiving</a>
-      <a href="#pricing">Pricing</a>
-    </nav>
-    <div class="head-actions">
-      <a class="log-in" href="/login">Log in</a>
-      <a class="ghost" href="/signup">Start free</a>
-    </div>
-  </div>
-</header>
-{% endblock %}
 {% block main %}<main id="content">
 
   {# ---- 1. hero ---------------------------------------------------- #}
@@ -45,15 +29,15 @@
     <div class="hero-glow"></div>
     <div class="mk-wrap">
       <div class="hero-lede">
-        <div class="mk-eyebrow"><s></s><span class="lbl">For small businesses on Square</span></div>
+        <div class="mk-eyebrow"><s></s><span class="lbl">For independent food businesses</span></div>
         <h1 class="d1"><span>Stock that</span><br><span>counts itself.</span></h1>
-        <p class="mk-body">Connect Square once. Bags, grams and millilitres stay current &mdash; and you
-          are told what runs out next.</p>
+        <p class="mk-body">Every sale takes its ingredients out of stock, in bags, grams and millilitres,
+          and you are told what runs out next. Connect Square, or enter the day's sales yourself.</p>
         <div class="hero-cta">
           <a class="mk-pill" href="/signup">See it on your own stock</a>
           <a class="link" href="#receiving">Watch a delivery get received</a>
         </div>
-        <p class="mk-small hero-note">30 days free, on the full product. No card required.</p>
+        <p class="mk-small hero-note">{{ trial_days }} days free, on the full product. No card required.</p>
       </div>
 
       <div class="mk-panel" data-motion="stock" aria-hidden="true">
@@ -103,11 +87,11 @@
   <section class="trust mk-on-dark" id="trust">
     <div class="mk-wrap" data-motion="group">
       <div class="lbl">Works with the Square account you already have</div>
-      <p class="trust-lead">Square stays the source of truth. <br>Vontry keeps it honest.</p>
+      <p class="trust-lead">Square keeps your sales. <br>Vontry keeps your stock.</p>
       <div class="facts" data-motion="line">
         <div class="f">
           <div class="k">Read</div>
-          <p class="v">Catalog, inventory and orders, pulled on a sync cadence you set.</p>
+          <p class="v">Your catalog and your orders, minutes after each sale. Refunds and voids too.</p>
         </div>
         <div class="f">
           <div class="k">Read only</div>
@@ -137,26 +121,26 @@
           <div class="glyph">each</div>
           <h3 class="h3">Count</h3>
           <p class="ex">Bagged beans, cartons, cups, pastry boxes.</p>
-          <span class="tag"><i></i>Square counts it</span>
-          <p class="how">Square owns the number. We sync it and push corrections back.</p>
+          <span class="tag"><i></i>Whole units</span>
+          <p class="how">Sell a bag and one bag leaves stock. A drink to go takes its cup.</p>
         </div>
         <div class="cell">
           <div class="glyph">g</div>
           <h3 class="h3">Weight</h3>
           <p class="ex">Flour, deli ham, beans in the hopper.</p>
-          <span class="tag ours"><i></i>We count it</span>
-          <p class="how">Last physical count, minus what the recipes consumed since.</p>
+          <span class="tag ours"><i></i>By recipe</span>
+          <p class="how">Your last count, plus what arrived, minus what recipes and waste took since.</p>
         </div>
         <div class="cell">
           <div class="glyph">ml</div>
           <h3 class="h3">Volume</h3>
           <p class="ex">Milk, syrup, cold brew on tap.</p>
-          <span class="tag ours"><i></i>We count it</span>
+          <span class="tag ours"><i></i>By recipe</span>
           <p class="how">One latte takes 220 ml of milk out of stock. Automatically.</p>
         </div>
       </div>
-      <p class="mk-small dims-support" data-motion="self">Stock is shown in whatever unit you actually think in. Every
-        physical count and every delivery re-anchors the item, so error cannot accumulate.</p>
+      <p class="mk-small dims-support" data-motion="self">Every change is kept, with what caused it and who made it. When you
+        count the shelf, the count becomes the number and the difference stays on record.</p>
     </div>
   </section>
 
@@ -183,70 +167,123 @@
       <div class="recv-side" data-motion="group">
         <div class="lbl">02 &mdash; Receiving</div>
         <h2 class="h2">Photograph the delivery note. Do not type it.</h2>
-        <p class="mk-body">The job that actually hurts is re-typing a delivery note into the POS. So don't.</p>
+        <p class="mk-body">The job that actually hurts is typing in a delivery, line by line. So don't.</p>
         <div class="mk-steps">
           <div class="mk-step">
             <div class="n">01</div>
-            <p class="t"><b>Read.</b> Photo or PDF, filed as the receiving record &mdash; the same invoice cannot be
-              received twice.</p>
+            <p class="t"><b>Read.</b> Photo or PDF. Every line is read, with its quantity, its price and any
+              date printed beside it.</p>
           </div>
           <div class="mk-step">
             <div class="n">02</div>
-            <p class="t"><b>Resolve.</b> Each line matched to a stock item, quantities converted into base
-              units via pack size.</p>
+            <p class="t"><b>Resolve.</b> Each line is matched to one of your items, and cases become the
+              grams, millilitres or pieces you hold.</p>
           </div>
           <div class="mk-step">
             <div class="n">03</div>
-            <p class="t"><b>Confirm.</b> You approve, stock moves, and the supplier's wording is saved as an
-              alias for next time.</p>
+            <p class="t"><b>Confirm.</b> Nothing moves until you have checked it. Then stock goes up, and the
+              supplier's wording is remembered for next time.</p>
           </div>
         </div>
-        <a class="link" href="/signup">See the review screen</a>
+        <a class="link" href="/signup">Try it with your own invoice</a>
       </div>
     </div>
   </section>
 
-  {# ---- 5. the loop ------------------------------------------------ #}
+  {# ---- 5. dates --------------------------------------------------- #}
+  <section class="recv dates" id="dates">
+    <div class="mk-wrap">
+      <div class="recv-side" data-motion="group">
+        <div class="lbl">03 &mdash; Dates</div>
+        <h2 class="h2">The first to expire <br>is the first out.</h2>
+        <p class="mk-body">Milk from three deliveries is not one number. Each delivery keeps its own date, and
+          what is left of it.</p>
+        <div class="mk-steps">
+          <div class="mk-step">
+            <div class="n">01</div>
+            <p class="t"><b>Dated.</b> The date on the invoice is read with its line. Or you enter it when the
+              delivery arrives.</p>
+          </div>
+          <div class="mk-step">
+            <div class="n">02</div>
+            <p class="t"><b>Used in order.</b> Sales come off the earliest date first, so you can see what
+              should be left of each one.</p>
+          </div>
+          <div class="mk-step">
+            <div class="n">03</div>
+            <p class="t"><b>Told in time.</b> You are emailed before a date arrives. What passes it stays on
+              your list until someone deals with it.</p>
+          </div>
+        </div>
+      </div>
+      <div class="mk-card" data-motion="self" aria-hidden="true">
+        <div class="card-head">
+          <div>
+            <div class="lbl">Three deliveries</div>
+            <div class="h3">Semi-skimmed 2L</div>
+          </div>
+          <span class="mk-qty">44.0 L</span>
+        </div>
+        <div class="batch-row">
+          <div class="by"><i class="dot low"></i>Use by 08 Sep</div>
+          <div class="in used-first">Used first</div><div class="mk-qty">6.0 L</div>
+        </div>
+        <div class="batch-row">
+          <div class="by"><i class="dot"></i>Use by 11 Sep</div>
+          <div class="in">Received 03 Sep</div><div class="mk-qty">14.0 L</div>
+        </div>
+        <div class="batch-row">
+          <div class="by"><i class="dot"></i>Use by 15 Sep</div>
+          <div class="in">Received 06 Sep</div><div class="mk-qty">24.0 L</div>
+        </div>
+        <div class="alert-card"><i></i><span>6.0 L to use in the next 2 days</span></div>
+      </div>
+    </div>
+  </section>
+
+  {# ---- 6. the loop ------------------------------------------------ #}
   <section class="loop" id="loop">
     <div class="mk-wrap">
       <div class="loop-head" data-motion="group">
-        <div class="lbl">03 &mdash; The loop</div>
+        <div class="lbl">04 &mdash; The loop</div>
         <h2 class="h2">It runs whether you <br>look at it or not.</h2>
-        <p class="mk-body">Nobody opens an inventory tool every morning. So the work happens on a schedule,
-          the alerts come to you, and the only thing you are asked to do is photograph a delivery.</p>
+        <p class="mk-body">Nobody opens an inventory tool every morning. So sales, stock and alerts keep up on
+          their own, and you are left what only a person can do: check a delivery, count a shelf, log what was
+          thrown away.</p>
       </div>
       <div class="scale" data-motion="loop">
         <div class="mk">
-          <div class="k">Sync</div>
-          <p class="c">Catalog, counts and orders, on the cadence you set.</p>
+          <div class="k">Sell</div>
+          <p class="c">Orders arrive from Square, or you enter the day's sales.</p>
         </div>
         <div class="mk">
           <div class="k">Draw down</div>
-          <p class="c">Recipes consume stock as the orders land.</p>
+          <p class="c">Recipes take their ingredients out of stock.</p>
         </div>
         <div class="mk">
           <div class="k">Alert</div>
-          <p class="c">Below the reorder point &mdash; once per cooldown, not endlessly.</p>
+          <p class="c">Low stock and coming dates, in one email, not one for each item.</p>
         </div>
         <div class="mk">
-          <div class="k">Re-anchor</div>
-          <p class="c">A delivery or a physical count resets the drift to zero.</p>
+          <div class="k">Count</div>
+          <p class="c">A count sets the number straight and shows you the difference.</p>
         </div>
       </div>
     </div>
   </section>
 
-  {# ---- 6. pricing ------------------------------------------------- #}
+  {# ---- 7. pricing ------------------------------------------------- #}
   <section class="price" id="pricing">
     <div class="mk-wrap">
       <div class="price-head" data-motion="group">
-        <div class="lbl">04 &mdash; Pricing</div>
+        <div class="lbl">05 &mdash; Pricing</div>
         <h2 class="h2">One product, <br>two ways to feed it sales.</h2>
       </div>
       <div class="plans" data-motion="cards">
         {% for plan in plans %}
         <div class="plan">
           <div class="pn">{{ plan.name }}</div>
+          <p class="suits">{{ plan.suits }}</p>
           <div class="amt">
             {% if plan.price %}<b>{{ plan.price }}</b><s>{{ plan.per }}</s>{% else %}<s>Price announced at launch</s>{% endif %}
           </div>
@@ -263,7 +300,7 @@
         {% endfor %}
       </div>
       <div class="price-close" data-motion="self">
-        <p class="mk-small">30 days free on the plan you pick, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
+        <p class="mk-small">{{ trial_days }} days free on the plan you pick, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
         <div class="cluster">
           <a class="link" href="/pricing">See what each plan includes</a>
         </div>

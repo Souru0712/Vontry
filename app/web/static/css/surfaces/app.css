@@ -4,7 +4,7 @@
 /* ---- The application frame: header, banners, the page, the footer, then the phone bar and More ---- */
 body[data-surface="app"] { position: relative; min-height: 100vh; display: flex; flex-direction: column; }
 .app-main { flex: 1; }
-.app-main > .wrap, .site-main > .wrap { padding: var(--space-7) var(--space-7) var(--space-9); }
+.app-main > .wrap { padding: var(--space-7) var(--space-7) var(--space-9); }
 /* A redesigned page's parts, one under the other; an old page (.legacy) sets its own margins */
 .app-main > .wrap:not(.legacy) > * + * { margin-top: var(--space-6); }
 .app-main > .wrap:not(.legacy) > .notice + .notice { margin-top: var(--space-2); }
@@ -38,25 +38,7 @@ body[data-surface="auth"], body[data-surface="marketing"], body[data-surface="fo
 .auth-links a { color: var(--color-link); text-underline-offset: 2px; }
 .auth-links a:hover { color: var(--color-link-hover); }
 
-/* ---- The public frame (layouts/marketing.html): header, page column, dark sections ---- */
-.site-header { background: var(--color-chrome); border-bottom: var(--hairline) solid var(--color-chrome-border); }
-.site-header .inner { display: flex; align-items: center; gap: var(--space-4); min-height: var(--header-height); padding: 0 var(--space-7); }
-.site-header nav { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
-.site-header nav a:not(.btn) { display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-3); border-radius: var(--radius-sm);
-  color: var(--color-chrome-muted); font: 500 var(--text-base)/1 var(--font-body); text-decoration: none; white-space: nowrap; }
-.site-header nav a:not(.btn):hover { color: var(--color-chrome-text); background: var(--color-surface-sunken); }
-.site-header nav a:not(.btn):active { color: var(--color-nav-current); background: var(--color-accent-wash); }
-.site-header nav a:not(.btn):focus-visible { outline: 2px solid var(--color-chrome-focus); outline-offset: 2px; }
-.site-header nav a[aria-current] { color: var(--color-nav-current); background: var(--color-nav-current-bg); font-weight: 600; }
-.site-header nav .btn { margin-left: var(--space-2); }
-.site-main { flex: 1; }
-.site-main .column { max-width: calc(var(--measure-md) + 2 * var(--space-7)); margin: 0 auto; padding: var(--space-9) var(--space-7) var(--space-10); }
-.prose h1 { margin: 0 0 var(--space-2); font: 600 var(--text-display)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); }
-.prose .lede { margin: 0 0 var(--space-7); font-size: var(--text-lg); color: var(--color-text-secondary); }
-.prose h2 { margin: var(--space-8) 0 var(--space-3); font: 600 var(--text-xl)/var(--leading-title) var(--font-display); letter-spacing: var(--tracking-title); }
-.prose p { margin: 0 0 var(--space-4); max-width: var(--measure-md); font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-text); }
-.prose p strong { font: 500 var(--text-sm)/1 var(--font-mono); color: var(--color-text-muted); margin-right: var(--space-1); }
-.prose a { color: var(--color-link); }
+/* ---- A dark section of a public page (its frame is in public.css and public-pages.css) ---- */
 .dark-band { background: var(--color-surface-dark); color: var(--color-text-on-dark); }
 .dark-band .inner { display: grid; gap: var(--space-5); max-width: var(--measure-xl); margin: 0 auto; padding: var(--space-10) var(--space-7); }
 .dark-band h2 { margin: 0; font: 600 var(--text-display)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-text-on-dark); text-wrap: balance; }
@@ -74,7 +56,7 @@ body[data-surface="standalone"] { min-height: 100vh; display: flex; background: 
 .standalone .page-error { padding: 0; }
 
 @media (min-width: 720px) and (max-width: 1079.98px) {
-  .app-main > .wrap, .site-main > .wrap { padding: var(--space-6) var(--space-6) var(--space-8); }
+  .app-main > .wrap { padding: var(--space-6) var(--space-6) var(--space-8); }
   footer.site { padding-inline: var(--space-6); }
 }
 @media (min-width: 720px) {
@@ -95,14 +77,9 @@ body[data-surface="standalone"] { min-height: 100vh; display: flex; background: 
 @media (max-width: 719.98px) {
   /* The page ends above the phone bar: nothing is covered. */
   body[data-surface="app"] { padding-bottom: calc(var(--bar-height) + var(--hairline) + env(safe-area-inset-bottom)); }
-  .app-main > .wrap, .site-main > .wrap { padding: var(--space-5) var(--space-4) var(--space-8); }
+  .app-main > .wrap { padding: var(--space-5) var(--space-4) var(--space-8); }
   .app-main > .wrap:not(.legacy) > * + * { margin-top: var(--space-5); }
   footer.site { padding: var(--space-4); }
-  .site-header .inner { gap: var(--space-2); min-height: var(--header-height-phone); padding: 0 var(--space-4); }
-  .site-header nav a:not(.btn) { padding: 0 var(--space-2); }
-  .site-header nav .btn { margin-left: var(--space-1); padding: 0 var(--space-4); }
-  .site-main .column { padding: var(--space-7) var(--space-4) var(--space-9); }
-  .prose h1 { font-size: var(--text-2xl); line-height: var(--leading-title); letter-spacing: var(--tracking-title); }
   .dark-band .inner { padding: var(--space-9) var(--space-4); }
   .dark-band h2 { font-size: var(--text-2xl); line-height: var(--leading-title); letter-spacing: var(--tracking-title); }
   .standalone { padding: var(--space-8) var(--space-4); }

@@ -806,28 +806,33 @@ for the owner to confirm with step 2].
   it (C-124, amending B-3).
 - **Sections (brief §4.2):** hero; how stock is held (the ledger); receiving (the invoice photo
   as a draft to check, C-71); dates (batches and expiry); with or without a POS (Connected and
-  Standalone); pricing from the catalogue. The page has no dates section yet.
+  Standalone); pricing from the catalogue. As built (C-125), the opening text and the plan cards say
+  that it works with or without a POS; there is no section for it.
+- **Header:** the same on all six public pages; from 900 px down, a menu holds its links, Log in and the
+  legal pages.
 - **Motion** (C-124, ADR-0114): the stock card sells two lattes and falls below its reorder point; the
   delivery note is read, converted and flagged; headings, facts, cards, the loop and the plans arrive as
   they are reached. Each plays once and ends on the page as drawn.
 - **Primary action:** "Start free" (sign-up).
-- **Audit:** **MKT-01** (defect D-4 until replaced), MKT-02, MKT-04, MKT-05.
+- **Audit:** **MKT-01** (defect D-4), MKT-02, MKT-04, MKT-05: answered in RD-6.
 - **Must not:** claim write-back (C-34); name a price or trial length in text; invent metrics,
   logos or testimonials; count a price up; move in a way that changes where anything ends.
 
 ### 6.2 Pricing
 - **Route · template:** `/pricing` · `marketing/pricing.html`.
 - **Shows:** the plans from the catalogue (price, or "announced at launch" when none is set);
-  what every plan includes; questions.
+  whom each plan suits (MKT-05); what every plan includes; questions.
 - **Primary action:** "Choose <plan>" (to sign-up).
 - **States:** a price set; no price; signed in (`can_choose`); already subscribed
   (`subscribed`: "Go to your plan", a link to `/app/subscription`, in place of "Choose <plan>").
-- **Audit:** ONB-03, MKT-03, MKT-05, MKT-06.
+- **Audit:** MKT-03, MKT-05, MKT-06: answered in RD-6. ONB-03 is the sign-up form's (RD-2).
 
 ### 6.3 Legal and support pages
 - **Routes · templates:** `/terms`, `/privacy`, `/subprocessors`, `/support` · `marketing/…`.
 - **Job:** the layout only; the text is T4.12's.
-- **Audit:** MKT-06, MKT-07 (contents and type size), MKT-08.
+- **As built:** Terms and Privacy list their own headings, beside the text from 1081 px and above it on a
+  smaller screen; the sub-processors become one entry after another from 900 px down.
+- **Audit:** MKT-06, MKT-07 (contents and type size), MKT-08: answered in RD-6.
 - **Keep:** "Never send a password"; the sub-processors table with its notice period; the
   draft banner while it applies.
 - **Must not:** edit the legal text.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -12,6 +13,7 @@ from pathlib import Path
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from jinja2.runtime import Context
+from markupsafe import Markup
 
 from app.config import get_settings
 from app.entitlements import allows
@@ -137,6 +139,12 @@ def local(context: Context, value: datetime | None, fmt: str = "%d %b %Y %H:%M %
     return local_time(value, zone or "UTC", fmt)
 
 
+def headings(text: str) -> list[tuple[str, str]]:
+    """The id and the words of each h2 in a page's text: its table of contents."""
+    return [(i, Markup(name)) for i, name in re.findall(r'<h2 id="([\w-]+)">(.*?)</h2>', text)]  # noqa: S704
+
+
+templates.env.filters["headings"] = headings
 templates.env.filters["money"] = money
 templates.env.filters["local"] = local
 templates.env.filters["num"] = num

@@ -50,6 +50,11 @@ BY_MODE = {
         "Missing days flagged; usage worked out between counts",
     ),
 }
+# Whom each sales mode suits, so a visitor can tell the plans apart (MKT-05).
+SUITS = {
+    "connected": "For a business that sells through Square.",
+    "standalone": "For a business with another POS, or with none.",
+}
 INTERVALS = {"month": "month", "year": "year", "week": "week", "day": "day"}
 
 
@@ -59,6 +64,7 @@ class PlanCard:
     name: str
     price: str | None  # None until the plan names a provider price
     per: str
+    suits: str
     reach: str
     features: tuple[str, ...]
 
@@ -79,6 +85,7 @@ def card(plan: BillingPlan) -> PlanCard:
             else None
         ),
         per=f"per location a {interval}" if per_location else f"a {interval}",
+        suits=SUITS[shown],
         reach=(
             "As many locations as you connect"
             if limit is None
@@ -93,7 +100,11 @@ def landing(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse(
         request,
         "marketing/landing.html",
-        {"plans": [card(plan) for plan in public_plans(db)], "core": CORE, "title": "Vontry"},
+        {
+            "plans": [card(plan) for plan in public_plans(db)],
+            "title": "Vontry",
+            "trial_days": get_settings().trial_days,
+        },
     )
 
 
@@ -116,6 +127,7 @@ def pricing(
 ):
     business = business_to_subscribe(request, db, user)
     subscribed = business is not None and has_live_subscription(business)
+    settings = get_settings()
     return templates.TemplateResponse(
         request,
         "marketing/pricing.html",
@@ -123,6 +135,8 @@ def pricing(
             "plans": [card(plan) for plan in public_plans(db)],
             "core": CORE,
             "title": "Pricing",
+            "trial_days": settings.trial_days,
+            "retention_days": settings.retention_days,
             "can_choose": business is not None and not subscribed,
             # One subscription a business: its plan and card change from the plan page.
             "subscribed": subscribed,
