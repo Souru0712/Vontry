@@ -4,6 +4,8 @@
 - **Decision ID:** none (implements T1.09 under C-31 and C-32; SAAS-A-03, SEC-12, AC-SAAS-03)
 - **Tasks:** T1.09; T1.10 (invitations take the same mechanism)
 
+> Corrected 2026-12-29: attempts that overlap all count (decision 7). Rules, limits and locks unchanged.
+
 ## Context
 
 Thirty wrong passwords in a row were all answered at once (audit S1, probe R8). C-32 asks for
@@ -36,6 +38,11 @@ forgot-password and resend forms send email on request and can be used to flood 
    attacker's own account does not wipe the guesses made at others.
 6. The client's address is what uvicorn reports; deployed it trusts the platform proxy's
    X-Forwarded-For (`--proxy-headers`), which the image already sets.
+7. **Attempts that overlap all count.** The database adds the attempt to the row
+   (`attempts = attempts + 1`), which locks it until the request commits; a subject's first attempt
+   inserts the row inside a savepoint, and a request that finds another has just inserted it adds to
+   that one. The lock is checked before the attempt is counted, so guesses already past the check
+   when the limit is reached are still answered; each counts and doubles the lock.
 
 ## Alternatives considered
 
