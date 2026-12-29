@@ -256,6 +256,9 @@ implementation sessions; the detail lives in `docs/`.
     what the product does (C-34, C-125; `tests/test_public_pages.py`), and read the trial's length from
     the settings. A legal page is laid out by `components/legal_page.html`, whose contents list is made from
     the text's own h2 ids, so a new heading needs an id.
+  - A page a setup step leads to passes `setup_return` (`setup_progress()`, `app/onboarding.py`), and the
+    layout ends it with the next step (RD-2, C-126). A refused form keeps what was typed, but never a
+    password. A quantity to count is `forms.quantity_field`, a password `forms.password_field`.
   - Only the landing page moves (C-124, ADR-0114): timing in `surfaces/landing-motion.css`, all of it
     inside `prefers-reduced-motion: no-preference`; `js/landing-motion.js` only starts a part. Motion
     says how a part arrives, never where it ends, and never counts up a price.
@@ -391,7 +394,7 @@ implementation sessions; the detail lives in `docs/`.
 - Accessibility in a browser (ADR-0098): `uv run playwright install chromium` once, then
   `uv run pytest -m browser tests/test_browser_accessibility.py`; the default run deselects it.
   The landing page's motion runs the same way: `tests/test_browser_motion.py`; so do all the public
-  pages: `tests/test_browser_public_pages.py`.
+  pages: `tests/test_browser_public_pages.py`, and the first-run screens: `tests/test_browser_first_run.py`.
   It reads each page as an Owner and an Employee, at 1280 and 375 px, and fails one wider than
   the screen. The scanner's camera flow runs the same way: `tests/test_browser_scanner.py` (fake camera).
 - UI parity (FE-1, ADR-0106): `UI_PARITY_LABEL=<label> uv run pytest -m parity tests/test_ui_parity.py

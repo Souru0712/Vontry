@@ -5,6 +5,59 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-29 — RD-2: first run, sign-up to the opening count (C-126)
+
+Owner: "Start RD-2", with the pages drafted here and shown in the demo, then "Approve the drafts".
+
+**Implemented**
+
+| Page | What changed |
+|---|---|
+| Sign up | One line says how long is free (the setting), on which plan, and that no card is needed (ONB-01 to ONB-03). A refusal marks the field at fault and keeps the rest, but for the password |
+| After a plan | "Continue to payment" or "Skip for now", in place of a page that sent itself to Stripe (ONB-04, D-5) |
+| Getting set up | One card under the dashboard's title: the next step with its button, the list folded beneath. The payments question is step 1, and "Which POS?" shows only for the answer that needs it (ONB-05 to ONB-07). The count follows the items (C-114) |
+| Each step's page | Ends with the next step, or the way back to the list (ONB-08). A step that needs a confirmed email says so and offers the link again |
+| Add items, quick add | Units are a list. A refused row stays in the grid with why, and the others are added; on a phone each row is a card. A file's rows show their reason on a phone |
+| Count your stock | Items under their category, the recorded quantity beside, − and + (C-108, ONB-09). A quantity that cannot be read is marked, nothing is saved, and everything typed is still there: it was lost before |
+| Confirm, reset, join, two-step code | The sign-in pages' look, the password rule in words and a Show button (ONB-13) |
+
+**Verified**
+- `tests/test_first_run_pages.py` (new): what sign-up says and keeps, the choice before paying, the steps' order
+  and end, the way on from all twelve pages a step opens, and what a refused count or grid keeps.
+- `tests/test_browser_first_run.py` (new, in CI): axe on the signing-in pages at 320, 375, 768 and 1280 px and
+  on the pages a live link or a code opens, Show and Hide, − and + (never below zero; Enter saves the count),
+  and a file's rows on a phone.
+- The whole first run in the demo at 375 and 1280 px, from Pricing to a saved count: no error, no refused request.
+- Full suite on SQLite: 1900 passed, 37 skipped (PostgreSQL only, run in CI). Two small fixes came after it
+  (where "Continue" leads after paying with an unconfirmed email; − and + no longer round what was typed), and
+  the files they touch were run again: 195 passed. All 44 `-m browser` tests pass. `ruff`, `mypy` and
+  `scripts/check_docs.py` clean.
+- Not checked: Stripe's own page (off in the demo), Firefox, Safari, a real phone, a screen reader. The time a new
+  owner takes is measured in the onboarding sessions (AC-SAAS-09, AC-SAAS-10).
+
+**Files changed**
+- New: `app/_getting_set_up.html`, `partials/app/setup_return.html`, `js/quantity.js`, `js/show-password.js`, the
+  two test files above.
+- `app/onboarding.py`: `setup_progress()` and `CountRefused`; `checklist()` in C-114's order. `web/onboarding.py`,
+  `web/item_import.py`, `web/auth.py`, `web/accounts.py`, `web/billing.py`, `web/dashboard.py`, and `setup_return`
+  in the routes a step opens. No schema change, no new dependency, no new route.
+- `components/forms.html` (`password_field`, `quantity_field`), `components/icons.html`, `components.css`,
+  `surfaces/app.css`; twelve pages off the list of pages not redesigned yet, and the sign-in layout's old block gone.
+- Docs: C-126, C-127 (PD-100) and T4.19, DESIGN_SCREEN_SPECS §2, DESIGN_HANDOFF §7.3, the RD-2 row, WORKFLOW_UX_AUDIT, ADR-0072,
+  FRONTEND_ARCHITECTURE_PLAN, BUSINESS_WORKFLOWS WF-01, SAAS_REQUIREMENTS §5, BR-01, CLAUDE.md; `ci.yml`.
+
+**Open issues**
+- Only the top of the dashboard changed; the rest of it, with its missing gap on a phone, is RD-5's.
+- Two first requests for the same throttle key at the same moment can answer 500 (`hit()` in `app/throttle.py`).
+  Older than this change; fixed in its own pull request (#112).
+- No contract notice is owed (C-84): no legal text, price or sub-processor changes.
+
+**Decisions for the owner:** none open. The owner asked during this task whether sign-up should be open to
+anyone; PD-100 put it, and C-127 decides it: a consultation first, then the free 30 days from a link the
+founder sends. It is built in T4.19; no public button or sign-up rule changes here.
+
+**Next task:** T4.19, then RD-3, RD-4 or RD-5.
+
 ## 2026-12-27 — RD-6: the public pages say what the product does, in one frame (C-125)
 
 Owner: "finish the marketing pages first, start RD-6", then "Approve both", on the wording and layout

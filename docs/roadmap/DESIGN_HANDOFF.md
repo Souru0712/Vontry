@@ -600,7 +600,8 @@ proposal instead of designing around it.
    as one pull request.
    *RD-1: round 1 reviewed 2026-12-25; its proposals and the review's ten changes are decided (C-120 to
    C-122). The seven component changes in its `NOTES.md` §4 were approved 2026-12-26.
-   Met 2026-12-27: the corrected round approved, then built and merged (PR #106).*
+   Met 2026-12-27: the corrected round approved, then built and merged (PR #106). RD-6 and RD-2 had no
+   Claude Design round: the owner approved the working pages (C-125, 2026-12-27; C-126, 2026-12-29).*
 
 ### 7.4 What comes back, and where
 

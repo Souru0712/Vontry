@@ -94,7 +94,7 @@ it on every page. That is why the handoff asks for the design system before any 
 | D-2 | Exception fix links missing or wrong | [CODE] `app/web/exceptions.py:23-33`: 7 kinds have no link; `stale_count`, `negative_balance` and `batch_shortfall` link to `/app`; `pos_reconciliation_mismatch` ("Sync again") links to the sync history, which has no sync button | The dashboard's main promise, "each linking to its record" (ADR-0049), fails for most kinds |
 | D-3 | Remove from team, Disconnect Square and Archive location post on one tap | [CODE] `team.html:71-72`, `connection.html:38`, `locations.html:52`: no `data-confirm`, no confirm step | A mis-tap ends a person's sessions or stops sales arriving |
 | D-4 | The live landing page claims write-back to Square | [CODE] `marketing/landing.html:101`, `:108`, `:138`; meta text `:5`, `:9` | Contradicts C-34 and the Terms. Fixed 2026-12-27 (RD-6, C-125) |
-| D-5 | The checkout hand-off prints "30 days" | [CODE] `auth/to_checkout.html:6` | The trial length is a setting (ADR-0091) |
+| D-5 | The checkout hand-off prints "30 days" | [CODE] `auth/to_checkout.html:6` | The trial length is a setting (ADR-0091). Fixed 2026-12-29 (RD-2, C-126): it names no number |
 | D-6 | *To verify:* the invoice review's line table renders blank in the Employee phone capture | [RUN] `employee/app~receiving~2.phone.png` (the desktop capture shows the row) | It is probably the capture (the table is below the first screen), but if it is real, an Employee cannot receive from a phone. Check it during PR #84's invoice-review reload check |
 
 D-2 and D-3 could also be done inside redesign steps 5 and 7. Step 7 may follow the first customer
@@ -163,7 +163,8 @@ invited Employee sets a password and lands on `/app/floor`.
 | ONB-12 | Friction | The Employee's phone gets the sideways strip of 15 links (P1) | [RUN] `employee/app~floor.phone.png`; [DOC] brief §2.3 | Medium | Navigation |
 | ONB-13 | Consistency | The password rule is a hint on sign-up but only a browser message elsewhere; no show-password; the two-step field says "6-digit code" but accepts a recovery code without saying so | [CODE] `signup.html:19`, `mfa_challenge.html:10` | Low | Copy |
 
-**Recommendations.**
+**Recommendations** (ONB-01 to ONB-09 and ONB-13 were answered in RD-2, 2026-12-29; ONB-04 by a choice in place of a
+page that sends itself, C-126. ONB-10 and ONB-12 were in RD-1; ONB-11 waits for RD-3).
 - **ONB-01–03:** one honest sign-up line: the trial length read from the setting, whether a card is
   needed, with or without a POS. Use the same words on pricing, sign-up and the hand-off.
 - **ONB-04:** a visible "Taking you to Stripe…" state and a Skip that says what skipping means.

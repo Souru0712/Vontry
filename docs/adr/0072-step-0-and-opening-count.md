@@ -23,6 +23,8 @@ reporting.
    kept as said; nothing is sent anywhere.
 3. **Skipping** is a list of step keys; a skipped step stays on the checklist with "take it back
    up", and the card goes when every step is done or skipped.
+   *Since 2026-12-29 (RD-2, C-126) step 0 is the first step of the same card and cannot be skipped, and the
+   count follows the items (C-114). What is stored is unchanged.*
 4. **The opening count** (`opening_count()`, `/app/onboarding/count`, `count.record`): every
    active item stocked at the location on one screen, in its display unit or a package. An item
    that never moved there opens with the counted quantity (`post_opening()`, `opening_balance`); one
