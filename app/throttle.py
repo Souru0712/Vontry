@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Request
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Throttle
@@ -79,19 +80,42 @@ def locked_for(db: Session, rule: Rule, subject: str) -> timedelta | None:
     return row.locked_until - now
 
 
+def _count(db: Session, rule: Rule, subject: str, now: datetime) -> Throttle:
+    """The subject's counter with this attempt added, locked until the caller commits. The database
+    adds it, not this process, so attempts that overlap all count."""
+    key = _key(rule, subject)
+    add_one = (
+        update(Throttle)
+        .where(Throttle.key == key)
+        .values(attempts=Throttle.attempts + 1, updated_at=now)
+        .returning(Throttle)
+        # A row this session read earlier keeps its old figures unless this one replaces them.
+        .execution_options(populate_existing=True)
+    )
+    for _attempt in range(3):
+        row = db.scalars(add_one).first()
+        if row is not None:
+            return row
+        try:
+            with db.begin_nested():
+                row = Throttle(key=key, attempts=1, window_started_at=now, updated_at=now)
+                db.add(row)
+                db.flush()
+            return row
+        except IntegrityError:
+            # Another request counted the subject's first attempt a moment ago: add to its row.
+            continue
+    raise RuntimeError(f"could not count an attempt at {rule.name} after three tries")
+
+
 def hit(db: Session, rule: Rule, subject: str) -> None:
     """Count one attempt; past the limit, lock the subject out for longer each time."""
     now = datetime.now(UTC)
-    row = _row(db, rule, subject)
-    if row is None:
-        row = Throttle(key=_key(rule, subject), attempts=0, window_started_at=now)
-        db.add(row)
-    elif now - row.window_started_at > rule.window and (
+    row = _count(db, rule, subject, now)
+    if now - row.window_started_at > rule.window and (
         row.locked_until is None or row.locked_until <= now
     ):
-        row.attempts, row.window_started_at, row.locked_until = 0, now, None
-    row.attempts += 1
-    row.updated_at = now
+        row.attempts, row.window_started_at, row.locked_until = 1, now, None
     over = row.attempts - rule.limit
     if over >= 0:
         lock = min(rule.first_lock * (2**over), rule.max_lock)

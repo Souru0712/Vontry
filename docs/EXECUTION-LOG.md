@@ -48,8 +48,8 @@ Owner: "Start RD-2", with the pages drafted here and shown in the demo, then "Ap
 
 **Open issues**
 - Only the top of the dashboard changed; the rest of it, with its missing gap on a phone, is RD-5's.
-- Two first requests for the same throttle key at the same moment can answer 500 (`hit()` in `app/throttle.py`).
-  Older than this change; fixed in its own pull request (#112).
+- Two first requests for the same throttle key at the same moment could answer 500, seen while drafting these
+  pages. Older than this change; fixed and merged on its own (#112, the entry below).
 - No contract notice is owed (C-84): no legal text, price or sub-processor changes.
 
 **Decisions for the owner:** none open. The owner asked during this task whether sign-up should be open to
@@ -57,6 +57,36 @@ anyone; PD-100 put it, and C-127 decides it: a consultation first, then the free
 founder sends. It is built in T4.19; no public button or sign-up rule changes here.
 
 **Next task:** T4.19, then RD-3, RD-4 or RD-5.
+
+## 2026-12-29 — Fix: throttled attempts that overlap all count (ADR-0032)
+
+Unplanned fix, found in a local test server's log. No rule, limit or lock length changed.
+
+**Implemented**
+- `hit()` read a counter, then wrote it. Two first attempts at once both inserted the row, and the second
+  person got a 500 page (seen on `/password/forgot` and on an upload). Two attempts at once on an existing
+  row were counted as one, on SQLite and PostgreSQL alike, so a burst of parallel guesses reached the lock
+  late.
+- The database now adds the attempt, which locks the row until the request commits; the first insert runs in
+  a savepoint, and the request that loses that race adds to the winner's row.
+
+**Verified**
+- Six tests in `tests/test_throttling.py` hold two requests in step so that they always overlap. Five failed
+  before the fix, on both databases, and all pass now on both.
+- Twelve threads making 480 attempts at once on PostgreSQL 16: all 480 counted, no error, no deadlock.
+- Full suite on SQLite: 1876 passed, 37 skipped (PostgreSQL only, run in CI). On PostgreSQL 16 locally, only
+  `test_throttling.py` and `test_upload_limits.py`: 28 passed; the whole suite there is left to CI.
+- `ruff`, `mypy` and `scripts/check_docs.py` clean.
+
+**Files changed:** `app/throttle.py`, `tests/test_throttling.py`, ADR-0032 (decision 7).
+
+**Open issues**
+- The lock is checked before an attempt is counted, as before: guesses already past that check when the
+  limit is reached are still answered. Each now counts, so the lock that follows is longer.
+
+**Decisions for the owner:** none.
+
+**Next task:** RD-2, in progress on its own branch.
 
 ## 2026-12-27 — RD-6: the public pages say what the product does, in one frame (C-125)
 
