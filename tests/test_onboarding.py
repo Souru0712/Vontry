@@ -115,7 +115,8 @@ def test_onboarding_through_the_dashboard(db, tenant, location, org):
         assert "How do you take payments today?" in client.get("/app").text
         answered = client.post("/app/onboarding/payments", data={"answer": "none"})
         assert "enter each day" in answered.text
-        assert "How do you take payments today?" not in answered.text
+        # Answered once: the question is not asked again.
+        assert 'name="answer"' not in answered.text
         skipped = client.post("/app/onboarding/skip", data={"step": "team", "skip": "yes"})
         assert "Take it back up" in skipped.text
         page = client.get("/app/onboarding/count")

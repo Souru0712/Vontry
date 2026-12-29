@@ -123,6 +123,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T4.15 | Invoice extraction trial on real invoices | P1 | S | M6 | T2.11, OA-4 | Completed (2026-12-03; each reading's tokens kept on its invoice (`documents.extract_usage`, migration `d6f1b8e3a5c7`), `extraction-quality` reports tokens and cost per invoice beside per-field accuracy; the trial runs locally while staging waits (C-56). Run on four real invoices (JFC and Hadson, 16 pages, 284 lines), kept out of the repository: quantities, prices and amounts right on every line, 57 of 59 dates; receiving's piece count fixed for ounces written Z, pieces times a pack size and bracketed packs; 23¢ to 65¢ an invoice; a reading the API refuses now points to receiving by hand. PD-25's cap kept at 40 (C-70); the photo draft against the owner's purpose (C-71) is PD-70, with PD-67 and PD-68, OPEN) |
 | T4.16 | Contract migration (DM-16) | P1 | L | M6 | T1.05, T1.13, T1.18, T3.12 | Completed (2026-12-02; C-65, ADR-0099: `users.tenant_id`, `tenants.plan` and `stock_items` with its `qty_base` projection dropped; stock is held on `item_locations`, its quantity the ledger's balance; eight references re-pointed, history kept; migrations `d1f4a8c3e6b2`, `f2b6d8a4c1e9`, `a3c7e1f5b9d2`, `b5d9f3a7c2e4`, `c8e2a4f6d1b3`) |
 | T4.18 | The photo draft to the owner's purpose (C-71) | P1 | L | M6 | T4.15 | Completed (2026-12-04; C-72: a new item made from an invoice line, invoiced, arrived and kept a line with discrepancies (AC-RCV-06), several pages read as one invoice (ADR-0101); C-73: a counted item received in single pieces unless its own case is a group the notation prints (PD-68)) |
+| T4.19 | Consultation first: the public buttons, and sign-up by link (C-127) | P1 | S | M6 | RD-2 | Not started |
 | T4.17 | Launch gate review | P1 | S | M6 | all P1, incl. T4.16, T4.18 | In progress (2026-12-06; G-R1 evidence prepared in GATE_REVIEWS, gate by gate, ahead of its deferred and in-progress dependencies: not passed; `scripts/trace_criteria.py` traces every R1 criterion, kept by a test; `docs/RUNBOOKS.md` written; PD-71..75 decided as C-74..C-78 and built where they are code: the encryption key ring, a request-size cap with upload limits, `forget-person`. 2026-12-08: secret scanning and push protection on. Left: hosting, monitoring, the owner's checks, onboarding sessions, pilots, the load run, sign-off) |
 | T4B.01–13 | R1.1 increment (outline) | P2 | — | M7 | G-R1 | Not started |
 | T5.01–04 | JuJu validation (outline; plan in JUJU_VALIDATION_PLAN) | P2 | — | M3, M4, M7 | M3/M4/M7 | Not started |
@@ -140,7 +141,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | RD-6a | Deep-blue palette (redesign Phase 6a) | P2 | S | Track R | FE-7, C-96 | Completed (2026-12-15: the owner approved 2 · Prussian with the W1 amber, PD-89 → C-116; recorded 2026-12-24) |
 | RD-6b | Design system (redesign Phase 6b) | P2 | M | Track R | RD-6a, PD-89 | Completed (2026-12-24: round 1 approved by the owner and reviewed for feasibility; PD-98 and PD-99 decided as C-117 and C-118, the six named changes approved as C-119) |
 | RD-1 | Redesign step 1: foundation | P2 | M | Track R | RD-6b | Completed (2026-12-27, merged with PR #106: the approved round 1 built; its look and wording approved by the owner after clicking through the demo) |
-| RD-2 | Redesign step 2: first run | P2 | M | Track R | RD-1 | Not started |
+| RD-2 | Redesign step 2: first run | P2 | M | Track R | RD-1 | Completed (2026-12-29: the screens approved by the owner on the working pages, C-126) |
 | RD-3 | Redesign step 3: floor | P2 | L | Track R | RD-1 | Not started |
 | RD-4 | Redesign step 4: receiving | P2 | M | Track R | RD-1 | Not started |
 | RD-5 | Redesign step 5: Owner pages | P2 | L | Track R | RD-1 | Not started |
@@ -1417,6 +1418,30 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
   received in one pass; a several-page invoice is one draft against one total.
 - **Tests:** receiving flow, web and extractor tests.
 - **Done when:** merged before the launch gate review (T4.17), with PD-68's answer applied.
+
+### T4.19 Consultation first (C-127) · P1 · S
+- **Objective:** a business starts with a consultation with the founder, and signs up from the link the
+  founder sends once a plan is agreed.
+- **Business reason:** the owner wants to know each customer and help them start, not hand them an open
+  form (C-127).
+- **Requirements:** C-127, C-44, C-59, C-85; SAAS-A-01.
+- **Technical:** the public buttons ("Start free", "Choose <plan>", "Create a workspace") lead to a short page
+  that says what a consultation covers, with the support address as a button and as text. A booking service
+  or a form that stores what a visitor types would be a new sub-processor or new personal data, so either
+  is decided first (C-84, ADR-0111). `/signup` without a valid link shows that page. The founder makes a
+  link for one email address and one plan; it expires and works once.
+- **Existing code:** `app/web/auth.py`, `app/web/founder.py`, `app/web/marketing.py`, `marketing/*.html`,
+  `auth/signup.html`, `auth/login.html`; `app/security.py` and `app/team.py` for how links are made today.
+- **DB · API · UI:** what a link needs to work once is settled in the task (an additive table, if any).
+- **Security:** the token is kept only as a hash; a wrong, used or expired link says no more than that;
+  making one needs the founder's two-step sign-in and is recorded.
+- **Contract notices:** Terms §1.2 and §5.1 still read true; checked again in the task. None is owed before
+  the pages are published (C-84).
+- **Depends on:** RD-2.
+- **Acceptance:** no public page offers a workspace without a consultation; a link opens sign-up for its email
+  and plan once; the 30 days start when the workspace is made.
+- **Tests:** public pages, sign-up with a good, used, expired and missing link; the demo still builds.
+- **Done when:** merged before the first customer, with the owner's approval of the wording.
 
 ### T4.17 Launch gate review · P1 · S
 - **Objective:** confirm every NFR §8 production-readiness gate with evidence (G-R1).

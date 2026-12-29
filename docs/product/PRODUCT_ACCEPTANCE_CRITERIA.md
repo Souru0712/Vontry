@@ -258,7 +258,7 @@ A workflow is complete when its outcome holds end to end, in every mode it appli
 
 | ID | Requirement | Verify |
 |---|---|---|
-| BR-01 | Both $99 single-location offerings (Complete, Standalone) can be purchased, onboarded and used end to end without the founder | M (pilot) |
+| BR-01 | Both $99 single-location offerings (Complete, Standalone) can be purchased, onboarded and used end to end without the founder, once the founder's link has opened sign-up (C-127) | M (pilot) |
 | BR-02 | Standalone is a complete product: a no-POS pilot business uses it weekly for 4 weeks and gets waste cost, actual usage and reorder suggestions | M (pilot) |
 | BR-03 | No essential capability is gated by plan (PRICING_AND_PACKAGING §4) | A (entitlement tests) |
 | BR-04 | Prices and plans change by configuration only (E-01) | A |

@@ -1,35 +1,48 @@
+{#- Typing items in (INV-FR-08): a row each, on a phone a card each, with one empty card at a time.
+    Requires: places, location (the one chosen, after a refusal), rows (what was typed and why it was
+    refused; the refused come first), refused and added (how many). -#}
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/icons.html" as icons %}
 {% import "components/structure.html" as structure %}
+{% block wrap_class %}wrap{% endblock %}
 {% block content %}
+{% macro cell(n, key, label, typed, size=none, decimal=false) -%}
+<input class="input" name="{{ key }}_{{ n }}" value="{{ typed.get(key, "") }}" aria-label="{{ label }}, row {{ n }}" autocomplete="off"{% if size %} size="{{ size }}"{% endif %}{% if decimal %} inputmode="decimal"{% else %} maxlength="200"{% endif %}>
+{%- endmacro %}
 {{ feedback.flash(message) }}
-{{ structure.page_header(request, "Quick add", back_href="/app/items/import", back_label="Add items") }}
-<p class="small muted">One item per row; only the name is needed. Empty rows are skipped.</p>
+{% if refused %}
+<div class="error-summary" role="alert">{{ icons.icon("error") }}<div><h2>{{ refused }} row{{ "s" if refused != 1 else "" }} could not be added</h2><p>{% if added %}{{ added }} item{{ "s" if added != 1 else "" }} added. {% endif %}Put right what is marked below, then add {{ "them" if refused != 1 else "it" }}.</p></div></div>
+{% endif %}
+{{ structure.page_header(request, "Quick add", "One item per row. Only the name is needed, and empty rows are skipped.", "/app/items/import", "Add items") }}
 {% if not places %}
-<div class="card"><p class="u-m-0">Set up a location first. <a href="/app/locations">Add a location →</a></p></div>
+<div class="empty"><p class="what">Set up a location first</p><p class="why">Items are stocked somewhere: a shop, a kitchen, a stand.</p>{{ actions.link_button("/app/locations", "Add a location") }}</div>
 {% else %}
-{% call actions.post_form(request, "/app/items/quick-add") %}
-  <div class="field l-measure-2xs"><label for="location_id">Stock them at</label><select id="location_id" name="location_id">{% for p in places %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
-  <datalist id="unit-list">{% for u in units %}<option value="{{ u }}">{% endfor %}</datalist>
+{% call actions.post_form(request, "/app/items/quick-add", "count-sheet") %}
+  {% if places|length > 1 %}
+  <div class="field l-measure-2xs"><label for="location_id">Stock them at</label><select class="input select" id="location_id" name="location_id">{% for p in places %}<option value="{{ p.id }}"{% if p.id == location %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  {% else %}<input type="hidden" name="location_id" value="{{ places[0].id }}">{% endif %}
   <div class="table-wrap">
-  <table>
-    <thead><tr><th>Name</th><th>Unit</th><th>On hand</th><th>Reorder point</th><th>Cost per unit</th><th>Category</th></tr></thead>
+  <table class="lines grid-rows">
+    <thead><tr><th scope="col">Name</th><th scope="col">Counted in</th><th scope="col">On hand</th><th scope="col">Reorder at</th><th scope="col">Cost per unit</th><th scope="col">Category</th></tr></thead>
     <tbody>
-    {% for n in rows %}
-      <tr>
-        <td><input name="name_{{ n }}" aria-label="Name {{ n }}" maxlength="300"></td>
-        <td><input name="unit_{{ n }}" aria-label="Unit {{ n }}" list="unit-list" placeholder="each" maxlength="16" size="6"></td>
-        <td><input name="qty_{{ n }}" aria-label="On hand {{ n }}" inputmode="decimal" size="6"></td>
-        <td><input name="reorder_{{ n }}" aria-label="Reorder point {{ n }}" inputmode="decimal" size="6"></td>
-        <td><input name="cost_{{ n }}" aria-label="Cost per unit {{ n }}" inputmode="decimal" size="6"></td>
-        <td><input name="category_{{ n }}" aria-label="Category {{ n }}" maxlength="200" size="10"></td>
+    {% for typed, error in rows %}
+      {% set n = loop.index %}
+      <tr{% if error %} class="wrong"{% endif %}>
+        <td class="c-line" data-label="Name"><input class="input name" name="name_{{ n }}" value="{{ typed.get("name", "") }}" aria-label="Name, row {{ n }}" maxlength="300" placeholder=" " autocomplete="off"{% if error %} aria-invalid="true" aria-describedby="why_{{ n }}"{% endif %}>{% if error %}<span class="error-text" id="why_{{ n }}">{{ icons.icon("error", 14) }}{{ error }}</span>{% endif %}</td>
+        <td data-label="Counted in"><select class="input select" name="unit_{{ n }}" aria-label="Counted in, row {{ n }}">{% for units in UNITS_BY_DIMENSION.values() %}{% for u in units %}<option value="{{ u.code }}"{% if u.code == typed.get("unit", "each") %} selected{% endif %}>{{ u.label }}</option>{% endfor %}{% endfor %}</select></td>
+        <td data-label="On hand">{{ cell(n, "qty", "On hand", typed, 6, true) }}</td>
+        <td data-label="Reorder at">{{ cell(n, "reorder", "Reorder at", typed, 6, true) }}</td>
+        <td data-label="Cost per unit">{{ cell(n, "cost", "Cost per unit", typed, 6, true) }}</td>
+        <td data-label="Category">{{ cell(n, "category", "Category", typed, 12) }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <button class="btn u-mt-3" type="submit">Add these items</button>
+  <div class="post-bar"><p>You can change any of it later on the item's own page.</p>{{ actions.button("Add these items") }}</div>
 {% endcall %}
 {% endif %}
 {% endblock %}

@@ -202,16 +202,19 @@ The checklist's other steps open screens designed in their own step:
 
 | Checklist step | Opens | Sheet |
 |---|---|---|
-| Choose how sales arrive | `/app/sales/daily`, or connecting a POS | §3.11, §7.12 |
 | Set up your location | `/app/locations` | §7.4 |
 | Add your items | `/app/items/import` | §2.7 |
+| Count your stock | `/app/onboarding/count` | §2.9 |
 | Add your suppliers | `/app/suppliers` | §4.6 |
 | Create recipes for your top sellers | `/app/products` | §5.14 |
+| Choose how sales arrive | `/app/sales/daily`, the sales file import, or connecting a POS | §3.11, §7.12 |
 | Map your Square products (Connected) | `/app/mappings` | §7.13 |
 | Set your alerts | `/app/settings/alerts` | §7.3 |
-| Count your stock | `/app/onboarding/count` | §2.9 |
 | Receive a delivery | `/app/deliveries` | §4.3 |
 | Invite your team | `/app/team` | §7.6 |
+
+*Built 2026-12-29 as the owner approved it on the working pages (C-126). ONB-01 to ONB-09 and ONB-13 are
+answered; ONB-10 and ONB-12 were in RD-1, and ONB-11 is Today's (RD-3).*
 
 ### 2.1 Sign up
 - **Route · template:** `GET/POST /signup` · `auth/signup.html`.
@@ -220,7 +223,7 @@ The checklist's other steps open screens designed in their own step:
 - **Primary action:** "Create workspace".
 - **Shows:** business name, email, password, acceptance of the Terms; the chosen plan when one is
   passed from Pricing.
-- **States:** empty; error (kept values); with a plan.
+- **States:** empty; error (the field at fault marked, the rest kept but for the password); with a plan.
 - **Audit:** ONB-01, ONB-02, ONB-13.
 - **Keep:** one action; the Terms acceptance, which is recorded (C-85).
 - **Must not:** print a price or a trial length (they come from the catalogue and settings).
@@ -231,7 +234,8 @@ The checklist's other steps open screens designed in their own step:
 - **Who:** the new Owner (`subscription.manage`).
 - **Job:** hand over to Stripe Checkout; come back subscribed.
 - **Primary action:** "Continue to payment"; on return, the way into the app.
-- **States:** submitting itself by script; without JavaScript (the button); returned.
+- **States:** the choice, "Continue to payment" or "Skip for now"; returned. It no longer submits itself
+  (C-126).
 - **Audit:** ONB-03 (whether Checkout asks for a card), ONB-04, SET-10.
 - **Must not:** type "30 days": the trial length is a setting (defect D-5 fixes today's page).
 
@@ -244,8 +248,7 @@ The checklist's other steps open screens designed in their own step:
 - **Keep:** the button that posts; the expiry wording.
 
 ### 2.4 Log in, the two-step code, forgotten and new password
-Not named in B-8's steps; designed here because they share sign-up's layout [OBS: a placement
-for the owner to confirm with step 2].
+Not named in B-8's steps; designed here because they share sign-up's layout (confirmed, C-126).
 - **Routes · templates:** `/login` · `auth/login.html`; `/login/code` ·
   `auth/mfa_challenge.html`; `/password/forgot` · `auth/forgot_password.html`;
   `/password/reset` · `auth/reset_password.html`.
@@ -273,6 +276,8 @@ for the owner to confirm with step 2].
 - **Primary action:** the next open step.
 - **Also:** Skip per step; take a skipped step back up; Show (hidden steps).
 - **States:** step 0 unanswered; in progress; a skipped step; all done (the checklist goes away).
+- **As built (C-126):** step 0 is step 1 of the list; the card sits under the page's title, with the next
+  step's button and the list folded beneath it. The page each step opens ends with the next step.
 - **Approved change (C-114):** "Count your stock" comes right after "Add your items"; every other
   step keeps its order, and when a step is done does not change.
 - **Audit:** **ONB-05**, ONB-06, ONB-07, ONB-08, ONB-09 (Skip's size).
@@ -295,7 +300,8 @@ for the owner to confirm with step 2].
 - **Who:** Managers (`item.edit`).
 - **Shows:** a grid: Name, Unit, On hand, Reorder point, Cost per unit, Category.
 - **Primary action:** "Add these items".
-- **States:** no location yet; row errors.
+- **States:** no location yet; refused rows, which stay in the grid with why while the others are added.
+- **As built (C-126):** Unit is a list; on a phone each row is a card, one empty card at a time.
 - **Money:** Cost per unit is in the grid. Every preset that holds `item.edit` also sees costs,
   so the page has no cost-free form [CODE].
 - **Audit:** ONB-08.
@@ -304,9 +310,10 @@ for the owner to confirm with step 2].
 - **Route · template:** `GET/POST /app/onboarding/count` · `app/opening_count.html`.
 - **Who:** Floor (`count.record`).
 - **Job:** give every item its real starting quantity on one screen.
-- **Shows:** a location picker (several locations); Item, On the shelf, Unit.
+- **Shows:** a location picker (several locations); under each category, the item, the recorded quantity and
+  the quantity field with − and + (C-108), with a unit choice where the item has packages.
 - **Primary action:** "Save the count".
-- **States:** no location; no items; saved.
+- **States:** no location; no items; refused (nothing saved, everything typed still there); saved.
 - **Audit:** ONB-08, ONB-09 (44 px, `size=7` inputs).
 - **Keep:** one screen; it posts openings and counts through the ledger (nothing else changes
   a quantity).

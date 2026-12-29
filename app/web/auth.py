@@ -10,9 +10,9 @@ from app.access import OrgContext
 from app.access.system import memberships_of, user_by_email
 from app.audit import record_audit
 from app.db import get_db
-from app.entitlements import start_trial
+from app.entitlements import start_trial, trial_days
 from app.mfa import start_challenge
-from app.models import Membership, Tenant, User
+from app.models import BillingPlan, Membership, Tenant, User
 from app.plans import DEFAULT_PLAN, plan_by_code, sellable
 from app.security import (
     MIN_PASSWORD_LENGTH,
@@ -37,14 +37,25 @@ TOO_MANY = "Too many attempts. Wait a few minutes and try again, or reset your p
 UNAGREED = "Tick the box to agree to the Terms of Service before creating the workspace."
 
 
-@router.get("/signup", response_class=HTMLResponse)
-def signup_form(request: Request, plan: str = "", db: Session = Depends(get_db)):
-    chosen = sellable(db, plan)
+def _signup_page(request: Request, plan: BillingPlan | None, status_code: int = 200, **typed: str):
+    """The form; after a refusal, `error` says why, `wrong` names the field and the rest is kept."""
     return templates.TemplateResponse(
         request,
         "auth/signup.html",
-        {"title": "Start free", "plan": chosen.code if chosen else ""},
+        {
+            "title": "Start free",
+            "plan": plan,
+            "trial_days": trial_days(),
+            "min_password": MIN_PASSWORD_LENGTH,
+            **typed,
+        },
+        status_code=status_code,
     )
+
+
+@router.get("/signup", response_class=HTMLResponse)
+def signup_form(request: Request, plan: str = "", db: Session = Depends(get_db)):
+    return _signup_page(request, sellable(db, plan))
 
 
 @router.post("/signup")
@@ -59,36 +70,24 @@ def signup(
 ):
     email = email.strip().lower()
     chosen = sellable(db, plan)
-    problem = None
+    wrong = problem = ""
     if accept_terms != "on":  # C-85; the form's `required` alone is not relied on
-        problem = UNAGREED
+        wrong, problem = "accept_terms", UNAGREED
     elif len(password) < MIN_PASSWORD_LENGTH:
+        wrong = "password"
         problem = f"Use at least {MIN_PASSWORD_LENGTH} characters for your password."
-    if problem is not None:
-        return templates.TemplateResponse(
+    elif email_taken(db, email):
+        wrong, problem = "email", "That email already has an account. Log in instead."
+    if problem:
+        return _signup_page(
             request,
-            "auth/signup.html",
-            {
-                "title": "Start free",
-                "error": problem,
-                "business_name": business_name,
-                "email": email,
-                "plan": chosen.code if chosen else "",
-            },
-            status_code=400,
-        )
-    if email_taken(db, email):
-        return templates.TemplateResponse(
-            request,
-            "auth/signup.html",
-            {
-                "title": "Start free",
-                "error": "That email already has an account. Log in instead.",
-                "business_name": business_name,
-                "email": email,
-                "plan": chosen.code if chosen else "",
-            },
-            status_code=400,
+            chosen,
+            400,
+            error=problem,
+            wrong=wrong,
+            business_name=business_name,
+            email=email,
+            agreed=accept_terms,
         )
 
     # The trial is of the plan they picked, or the default plan (PD-56).
@@ -120,12 +119,12 @@ def signup(
     db.flush()
     send_link(db, user, "verify_email")
     db.commit()
-    # Someone who picked a plan on the way in goes straight to paying for it; everyone else
-    # starts their trial in the app. The account exists either way, so nothing is orphaned
-    # in Stripe and nobody types their details twice.
+    # Someone who picked a plan on the way in may pay for it now or start the trial without a card;
+    # everyone else starts their trial in the app. The account exists either way, so nothing is
+    # orphaned in Stripe and nobody types their details twice.
     if chosen is not None:
         return templates.TemplateResponse(
-            request, "auth/to_checkout.html", {"title": "One more step", "plan": chosen.code}
+            request, "auth/to_checkout.html", {"title": "One more step", "plan": chosen}
         )
     return RedirectResponse("/app", status_code=303)
 

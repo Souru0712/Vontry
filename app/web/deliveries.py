@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext, get_scoped, select_scoped
 from app.db import get_db
 from app.models import InventoryItem, Location, ReceivingLine, Supplier, Tenant
+from app.onboarding import setup_progress
 from app.orchestration.views import tenant_currency
 from app.receivings import (
     NotFound,
@@ -64,6 +65,7 @@ def deliveries_page(
         {
             "title": "Deliveries",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "receivings": list_receivings(db, org),
             "places": list(db.scalars(select_scoped(org, Location).order_by(Location.id))),

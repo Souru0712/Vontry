@@ -255,18 +255,14 @@ def test_every_rule_sits_in_its_cascade_layer():
 # list in the step that redesigns it, and RD-7 deletes the sheet with the last of them.
 NOT_REDESIGNED = {
     "app": """
-        alert_settings audit batch billing_success business_settings catalog catalog_item
-        categories connection count_session counts dashboard deletion deliveries delivery
-        exceptions expiring exports floor health item_form item_import item_import_rows
-        item_quick_add item_recipes location_form locations mapping_reprocess mappings mfa
-        opening_count product product_form production products promotions receiving
-        receiving_review recipe recipe_apply recipe_edit reorder report reports sales_daily
-        sales_import sales_import_review sales_source scan settings stock_adjust stock_history
-        subscription supplier suppliers sync_history team usage valuation waste waste_log
-    """,
-    "auth": """
-        accept_invitation forgot_password mfa_challenge reset_password signup to_checkout
-        verify_email
+        alert_settings audit batch business_settings catalog catalog_item categories
+        connection count_session counts dashboard deletion deliveries delivery exceptions
+        expiring exports floor health item_form item_recipes location_form locations
+        mapping_reprocess mappings mfa product product_form production products promotions
+        receiving receiving_review recipe recipe_apply recipe_edit reorder report reports
+        sales_daily sales_import sales_import_review sales_source scan settings
+        stock_adjust stock_history subscription supplier suppliers sync_history team usage
+        valuation waste waste_log
     """,
     "founder": """
         console health tenant verify
@@ -278,8 +274,6 @@ def is_legacy(text: str) -> bool:
     """Whether the page's content sits in `.legacy`, by its layout's own default or its own word."""
     if '"layouts/app.html"' in text:
         return "block wrap_class" not in text or "legacy" in text
-    if '"layouts/auth.html"' in text:
-        return "block page" not in text
     return '"layouts/founder.html"' in text or "legacy" in text
 
 

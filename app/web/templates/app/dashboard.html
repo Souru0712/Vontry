@@ -4,35 +4,6 @@
 {% import "components/feedback.html" as feedback %}
 {% block content %}
 {{ feedback.flash(message) }}
-{% if step0 %}
-{% call actions.post_form(request, "/app/onboarding/payments", "card u-mb-4") %}
-  <p class="u-mt-0 u-mb-2"><strong>How do you take payments today?</strong> <span class="small muted">It decides how your sales reach your stock.</span></p>
-  {% for key, label in answers.items() %}
-  <label class="u-block u-my-1"><input type="radio" name="answer" value="{{ key }}" required> {{ label }}</label>
-  {% endfor %}
-  <div class="field l-measure-2xs u-mt-2"><label for="pos_name">Which POS? <span class="muted small">(if we don't support it yet)</span></label><input id="pos_name" name="pos_name" maxlength="80"></div>
-  {{ actions.button("Continue", size="small") }}
-{% endcall %}
-{% endif %}
-{% set left = checklist|rejectattr("done")|rejectattr("skipped")|list %}
-{% set put_off = checklist|selectattr("skipped")|list %}
-{% if left or put_off %}
-<div class="card u-mb-4">
-  <p class="u-mt-0 u-mb-2"><strong>Getting set up</strong> <span class="small muted">{{ checklist|selectattr("done")|list|length }} of {{ checklist|length }} done. Skip anything; it all works as you go.</span></p>
-  <ol class="small u-m-0 u-pl-5">
-    {% for step in checklist %}
-    <li class="u-my-1{% if step.done or step.skipped %} muted{% endif %}">
-      {% if step.done %}<s>{{ step.title }}</s>
-      {% elif step.skipped %}{{ step.title }} <span class="muted">skipped</span>
-        {% call actions.post_form(request, "/app/onboarding/skip", "inline-form u-inline") %}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="no"><button class="btn small secondary" type="submit" aria-label="Take back up: {{ step.title }}">Take it back up</button>{% endcall %}
-      {% else %}<a href="{{ step.link }}"><strong>{{ step.title }}</strong></a> <span class="muted">{{ step.hint }}</span>
-        {% call actions.post_form(request, "/app/onboarding/skip", "inline-form u-inline") %}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="yes"><button class="btn small secondary" type="submit" aria-label="Skip: {{ step.title }}">Skip</button>{% endcall %}
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ol>
-</div>
-{% endif %}
 {% if request.query_params.get("connected") %}
   {% call feedback.notice("ok") %}Square is connected and your first sync has run.{% endcall %}
 {% endif %}
@@ -53,12 +24,14 @@
     {% if connection and can(request, "mapping.manage") %}
       {% call actions.post_form(request, "/app/sync") %}{{ actions.button("Sync now", size="small") }}{% endcall %}
     {% elif not connection and can(request, "pos.manage") %}
-      {{ actions.link_button("/connect/square", "Connect Square", size="small") }}
+      {{ actions.link_button("/connect/square", "Connect Square", "secondary" if setup else none, "small") }}
     {% endif %}
     {% if can(request, "receiving.record") %}{{ actions.link_button("/app/receiving", "Receive delivery", "secondary", "small") }}{% endif %}
     {% if can(request, "item.edit") %}{{ actions.link_button("/app/catalog/new", "Add item", "secondary", "small") }}{% endif %}
   </div>
 </div>
+
+{% if setup %}<div class="u-my-4">{% include "app/_getting_set_up.html" %}</div>{% endif %}
 
 {% set costs = can(request, "inventory.view_costs") %}
 
@@ -166,12 +139,10 @@
 {% if not rows %}
 <div class="card">
   <h2 class="u-mt-0">Nothing here yet</h2>
-  <p class="small muted">Connect Square to pull in the items it already counts, then add the things
-  it does not &mdash; the milk, the flour, the beans you weigh out. No Square? Add your location
-  and your stock by hand.</p>
-  <p>{% if can(request, "pos.manage") %}{{ actions.link_button("/connect/square", "Connect Square", size="small") }}{% endif %}
-     {% if locations and can(request, "item.edit") %}{{ actions.link_button("/app/catalog/new", "Add a stock item", "secondary", "small") }}
-     {% elif not locations and can(request, "location.manage") %}{{ actions.link_button("/app/locations/new", "Add a location", "secondary", "small") }}{% endif %}</p>
+  <p class="small muted">Add what you buy and use: the milk, the flour, the beans you weigh out. Each
+  item shows here with what is left of it.</p>
+  <p>{% if locations and can(request, "item.edit") %}{{ actions.link_button("/app/items/import", "Add your items", "secondary" if setup else none, "small") }}
+     {% elif not locations and can(request, "location.manage") %}{{ actions.link_button("/app/locations/new", "Add a location", "secondary" if setup else none, "small") }}{% endif %}</p>
 </div>
 {% else %}
 <h2>Stock</h2>

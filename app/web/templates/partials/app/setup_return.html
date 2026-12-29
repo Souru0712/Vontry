@@ -1,0 +1,13 @@
+{#- The end of a setup step's own page (ONB-08): how far along the setup is, and the next step; while
+    the page's own step is the open one, the way back to the list.
+    Reads: setup_return (app/onboarding.py, Progress), passed by the pages a step leads to. -#}
+{% if setup_return is defined and setup_return %}
+{% set step = setup_return.next %}
+{# Typing items in is the items step too, on a page of its own beside the file. #}
+{% set home = "/app/items/" if step.key == "items" else step.link %}
+{% set here = request.url.path.startswith(home) and step.key != "payments" %}
+<nav class="setup-return" aria-label="Getting set up">
+  <span class="where">Getting set up &middot; {{ setup_return.done }} of {{ setup_return.steps|length }} done</span>
+  {% if here or step.key == "payments" or step.verified and request.state.email_verified is sameas false %}<a href="/app">Back to the steps</a>{% else %}<a href="{{ step.link }}">Next: {{ step.title }}</a>{% endif %}
+</nav>
+{% endif %}

@@ -81,8 +81,8 @@ Steps:
 3. Creates organization (business name) and first location (address, **time zone**, currency,
    business-day cutoff, open days).
 4. Starts trial or checkout for the matching plan (PRICING_AND_PACKAGING).
-5. Follows the onboarding checklist: WF-02 → WF-03/04/05 → (C: connect POS, WF-28) → alerts → WF-09
-   opening count → invite team.
+5. Follows the onboarding checklist: WF-02/03 → WF-09 opening count → WF-04/05 → how sales arrive (C:
+   connect POS, WF-28) → alerts → WF-07 first delivery → invite team (C-114).
 
 | Field | Detail |
 |---|---|

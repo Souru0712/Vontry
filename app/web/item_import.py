@@ -2,7 +2,7 @@
 /app/items/quick-add.
 
 Upload a CSV, see every row with what would stop it, import the rows that pass; or type up to
-twelve items into a grid.
+twelve items into a grid, where a refused row stays to be put right.
 """
 
 from __future__ import annotations
@@ -23,10 +23,10 @@ from app.item_import import (
     upload_items,
 )
 from app.models import Location, Tenant
+from app.onboarding import setup_progress
 from app.security import location_filter, require_permission, require_tenant, require_writable
 from app.throttle import client_ip, upload_wait, wait_words
 from app.transform.item_import import TEMPLATE_HEADER, ItemImportError, item_rows
-from app.units import UNITS
 from app.web.flash import flash, pop_flash
 from app.web.inputs import posted_form, upload_bytes
 from app.web.templating import templates
@@ -35,13 +35,29 @@ router = APIRouter()
 BASE = "/app/items/import"
 QUICK = "/app/items/quick-add"
 GRID_ROWS = 12
+GRID = {  # the grid's fields, each under the column name the import reads
+    "name": "name",
+    "unit": "unit",
+    "qty": "quantity",
+    "reorder": "reorder point",
+    "cost": "cost",
+    "category": "category",
+}
 
 
 def _places(db: Session, org: OrgContext) -> list[Location]:
     return list(db.scalars(select_scoped(org, Location).order_by(Location.id)))
 
 
-def _results(request, tenant, title, results: list[RowResult], **extra) -> HTMLResponse:
+def _results(
+    request: Request,
+    db: Session,
+    org: OrgContext,
+    tenant: Tenant,
+    title: str,
+    results: list[RowResult],
+    **extra,
+) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "app/item_import_rows.html",
@@ -51,6 +67,7 @@ def _results(request, tenant, title, results: list[RowResult], **extra) -> HTMLR
             "results": results,
             "ready": sum(1 for r in results if r.error is None),
             "refused": sum(1 for r in results if r.error is not None),
+            "setup_return": setup_progress(db, org),
             **extra,
         },
     )
@@ -71,7 +88,7 @@ def import_page(
             "tenant": tenant,
             "message": pop_flash(request),
             "places": _places(db, org),
-            "template_header": TEMPLATE_HEADER,
+            "setup_return": setup_progress(db, org),
         },
     )
 
@@ -136,6 +153,8 @@ def preview(
         db.rollback()  # the preview kept nothing; this makes sure of it
     return _results(
         request,
+        db,
+        org,
         tenant,
         "Check your items",
         results,
@@ -160,7 +179,37 @@ def run_import(
     except NotFound as exc:
         raise HTTPException(status_code=404, detail="not found") from exc
     db.commit()
-    return _results(request, tenant, "Items imported", results, imported=True)
+    return _results(request, db, org, tenant, "Items imported", results, imported=True)
+
+
+def _grid(
+    request: Request,
+    db: Session,
+    org: OrgContext,
+    tenant: Tenant,
+    *,
+    refused: list[tuple[dict[str, str], str]] | None = None,
+    added: int = 0,
+    location: int | None = None,
+) -> HTMLResponse:
+    """The grid: the rows that could not be added first, each with why, then empty ones."""
+    refused = refused or []
+    blank: tuple[dict[str, str], str] = ({}, "")
+    return templates.TemplateResponse(
+        request,
+        "app/item_quick_add.html",
+        {
+            "title": "Quick add",
+            "tenant": tenant,
+            "message": pop_flash(request),
+            "places": _places(db, org),
+            "location": location,
+            "rows": [*refused, *[blank] * (GRID_ROWS - len(refused))],
+            "refused": len(refused),
+            "added": added,
+            "setup_return": setup_progress(db, org),
+        },
+    )
 
 
 @router.get(QUICK, response_class=HTMLResponse)
@@ -170,17 +219,7 @@ def quick_page(
     tenant: Tenant = Depends(require_tenant),
     org: OrgContext = Depends(require_permission("item.edit")),
 ):
-    return templates.TemplateResponse(
-        request,
-        "app/item_quick_add.html",
-        {
-            "title": "Quick add",
-            "tenant": tenant,
-            "places": _places(db, org),
-            "rows": range(1, GRID_ROWS + 1),
-            "units": sorted(UNITS),
-        },
-    )
+    return _grid(request, db, org, tenant)
 
 
 @router.post(QUICK)
@@ -192,20 +231,22 @@ def quick_save(
     tenant: Tenant = Depends(require_writable),
     org: OrgContext = Depends(require_permission("item.edit")),
 ):
-    header = ["name", "unit", "quantity", "reorder point", "cost", "category"]
     grid = [
-        [
-            str(form.get(f"{field}_{n}") or "")
-            for field in ("name", "unit", "qty", "reorder", "cost", "category")
-        ]
+        {field: str(form.get(f"{field}_{n}") or "") for field in GRID}
         for n in range(1, GRID_ROWS + 1)
     ]
+    rows = item_rows(list(GRID.values()), [list(row.values()) for row in grid])
     try:
-        results = quick_add(db, org, item_rows(header, grid), location_id)
+        results = quick_add(db, org, rows, location_id)
     except NotFound as exc:
         raise HTTPException(status_code=404, detail="not found") from exc
     db.commit()
     if not results:
         flash(request, "Type at least one item name.", "error")
         return RedirectResponse(QUICK, status_code=303)
-    return _results(request, tenant, "Items added", results, imported=True)
+    # A row's line counts the header as 1, so the first row of the grid is line 2.
+    refused = [(grid[r.line - 2], r.error) for r in results if r.error is not None]
+    if refused:
+        added = len(results) - len(refused)
+        return _grid(request, db, org, tenant, refused=refused, added=added, location=location_id)
+    return _results(request, db, org, tenant, "Items added", results, imported=True)

@@ -24,6 +24,7 @@ from app.business_settings import (
 )
 from app.db import get_db
 from app.models import Tenant
+from app.onboarding import setup_progress
 from app.orchestration.reporting import recipients
 from app.security import require_permission, require_tenant, require_writable
 from app.throttle import client_ip
@@ -136,6 +137,7 @@ def alerts_page(
         {
             "title": "Alert settings",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "settings": row,
             "people": people,

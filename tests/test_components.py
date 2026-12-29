@@ -50,6 +50,8 @@ DRAWINGS = {
     "warn": '<path d="M10 3.2L17.6 16.5H2.4Z"/><path d="M10 8.2v3.6"/>'
     '<circle cx="10" cy="14" r=".6" fill="currentColor"/>',
     "chevron": '<path d="M8 5l5 5-5 5"/>',
+    "minus": '<path d="M4.5 10h11"/>',
+    "plus": '<path d="M4.5 10h11M10 4.5v11"/>',
     "close": '<path d="M5.5 5.5l9 9"/><path d="M14.5 5.5l-9 9"/>',
 }
 
@@ -183,23 +185,53 @@ CASES = [
         "auth/signup.html",
         """<div class="field">
       <label for="email">Email</label>
-      <input id="email" name="email" type="email" value="{{ email or '' }}" required>
+      <input id="email" name="email" type="email" value="{{ email or '' }}" required{% if wrong == "email" %} autofocus{% endif %} class="input" autocomplete="email"{% if wrong == "email" %} aria-invalid="true"{% endif %}>
     </div>""",
-        """{{ forms.field("Email", "email", type="email", value=email or "", required=true) }}""",
-        [{"email": None}, {"email": 'a"b@example.test'}],
+        """{{ forms.field("Email", "email", type="email", value=email or "", required=true,
+              autofocus=wrong == "email", attrs={"class": "input", "autocomplete": "email",
+              "aria-invalid": "true" if wrong == "email" else none}) }}""",
+        [{"email": None}, {"email": 'a"b@example.test', "wrong": "email"}],
     ),
     Case(
-        "forms.field",
+        "forms.password_field",
         "auth/accept_invitation.html",
         """<div class="field">
           <label for="password">Choose a password</label>
-          <input id="password" name="password" type="password" required minlength="{{ min_password }}" autocomplete="new-password">
-          <div class="small muted">At least {{ min_password }} characters.</div>
+          <div class="reveal"><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="{{ min_password }}" aria-describedby="password-rule"{% if error %} aria-invalid="true"{% endif %} required autofocus><button type="button" aria-controls="password" aria-label="Show password" hidden>Show</button></div>
+          <p class="hint" id="password-rule">At least {{ min_password }} characters.</p>
         </div>""",
-        """{{ forms.field("Choose a password", "password", type="password", required=true,
-              attrs={"minlength": min_password, "autocomplete": "new-password"},
-              help="At least " ~ min_password ~ " characters.") }}""",
-        [{"min_password": 10}],
+        """{{ forms.password_field("Choose a password", autocomplete="new-password",
+              minlength=min_password, autofocus=true, invalid=error) }}""",
+        [{"min_password": 10}, {"min_password": 10, "error": "Too short."}],
+    ),
+    Case(
+        "forms.password_field",
+        "auth/accept_invitation.html",
+        """<div class="field">
+          <label for="password">Your Vontry password</label>
+          <div class="reveal"><input id="password" name="password" type="password" class="input" autocomplete="current-password" required autofocus><button type="button" aria-controls="password" aria-label="Show password" hidden>Show</button></div>
+        </div>""",
+        """{{ forms.password_field("Your Vontry password", autofocus=true, invalid=error) }}""",
+    ),
+    Case(
+        "forms.quantity_field",
+        "app/opening_count.html",
+        """<div class="qty"><button class="step" type="button" aria-label="One less: Oat milk counted" data-step="-1" hidden>"""
+        + icon_markup("minus", 16)
+        + """</button><label class="box"><input id="qty_{{ item.id }}" name="qty_{{ item.id }}" value="{{ typed[0] }}" aria-label="Oat milk counted"{% if wrong %} aria-invalid="true" aria-describedby="why_7"{% endif %} inputmode="decimal" autocomplete="off">{% if not item.packages %}<span class="unit">L</span>{% endif %}</label><button class="step" type="button" aria-label="One more: Oat milk counted" data-step="1" hidden>"""
+        + icon_markup("plus", 16)
+        + """</button></div>{% if item.packages %}<select class="input select" name="unit_7" aria-label="Unit for Oat milk counted"><option value="">L</option><option value="case"{% if typed[1] == "case" %} selected{% endif %}>case</option></select>{% endif %}""",
+        """{{ forms.quantity_field("qty_" ~ item.id, item.name ~ " counted", item.display_unit|unit,
+              value=typed[0], packages=item.packages, unit_name="unit_" ~ item.id, chosen=typed[1],
+              invalid=wrong, described_by=("why_" ~ item.id) if wrong else none) }}""",
+        [
+            {"item": NS(id=7, name="Oat milk", display_unit="l", packages=[]), "typed": ("", "")},
+            {
+                "item": NS(id=7, name="Oat milk", display_unit="l", packages=[NS(name="case")]),
+                "typed": ("two", "case"),
+                "wrong": True,
+            },
+        ],
     ),
     Case(
         "forms.select_field",

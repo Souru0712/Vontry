@@ -3,36 +3,36 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/forms.html" as forms %}
 {% import "components/structure.html" as structure %}
-{% block content %}
-<div class="l-measure-xs l-center u-my-5">
-{% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
+{% block page %}
 {% if state == "gone" %}
-  {{ structure.plain_header("That invitation has expired", "Invitation links work once and for 7 days. Ask whoever invited you to send a new one.") }}
+{{ structure.plain_header("That invitation has expired", "Invitation links work once and for 7 days. Ask whoever invited you to send a new one.") }}
+{% if error %}{% call feedback.notice("error", "alert") %}{{ error }}{% endcall %}{% endif %}
 {% else %}
-  {% set lede %}You're invited as <strong>{{ role }}</strong>. This invitation is for {{ email }}.{% endset %}
-  {{ structure.plain_header("Join " ~ business, lede) }}
-  {% if state == "log_in_first" %}
-    {% call structure.card() %}
-      <p class="u-mt-0 u-mb-3">Your account uses two-step sign-in. Log in first, then open the link from the email again.</p>
-      {{ actions.link_button("/login", "Log in") }}
-    {% endcall %}
-  {% elif state == "other" %}
-    {% call structure.card() %}
-      <p class="u-mt-0 u-mb-3">You're signed in with another account. Log out, then open the link from the email again.</p>
-      {% call actions.post_form(request, "/logout") %}{{ actions.button("Log out", "secondary") }}{% endcall %}
-    {% endcall %}
-  {% else %}
-    {% call actions.post_form(request, "/invitations/accept", "card") %}
-      <input type="hidden" name="token" value="{{ token }}">
-      {% if state == "sign_in" %}
-        {{ forms.field("Your Vontry password", "password", type="password", required=true, attrs={"autocomplete": "current-password"}) }}
-        <p class="small muted u-mt-0 u-mb-3">Forgot it? <a href="/password/forgot">Reset your password</a>, then open this link again.</p>
-      {% elif state == "create" %}
-        {{ forms.field("Choose a password", "password", type="password", required=true, attrs={"minlength": min_password, "autocomplete": "new-password"}, help="At least " ~ min_password ~ " characters.") }}
-      {% endif %}
-      {{ actions.button("Join " ~ business) }}
-    {% endcall %}
-  {% endif %}
-{% endif %}
+{% set lede %}You're invited as <strong>{{ role }}</strong>. This invitation is for {{ email }}.{% endset %}
+{{ structure.plain_header("Join " ~ business, lede) }}
+{% if error %}{% call feedback.notice("error", "alert") %}{{ error }}{% endcall %}{% endif %}
+{% if state == "log_in_first" %}
+<div class="auth-form">
+  <p>Your account uses two-step sign-in. Log in first, then open the link from the email again.</p>
+  {{ actions.link_button("/login", "Log in") }}
 </div>
+{% elif state == "other" %}
+{% call actions.post_form(request, "/logout", "auth-form") %}
+  <p>You're signed in with another account. Log out, then open the link from the email again.</p>
+  {{ actions.button("Log out", "secondary") }}
+{% endcall %}
+{% else %}
+{% call actions.post_form(request, "/invitations/accept", "auth-form") %}
+  <input type="hidden" name="token" value="{{ token }}">
+  {% if state == "sign_in" %}
+  {{ forms.password_field("Your Vontry password", autofocus=true, invalid=error) }}
+  {% elif state == "create" %}
+  {{ forms.password_field("Choose a password", autocomplete="new-password", minlength=min_password, autofocus=true, invalid=error) }}
+  {% endif %}
+  {{ actions.button("Join " ~ business) }}
+{% endcall %}
+{% if state == "sign_in" %}<p class="auth-links">Forgot it? <a href="/password/forgot">Reset your password</a>, then open this link again.</p>{% endif %}
+<script src="{{ asset_url('js/show-password.js') }}"></script>
+{% endif %}
+{% endif %}
 {% endblock %}

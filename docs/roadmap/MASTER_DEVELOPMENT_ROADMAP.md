@@ -88,7 +88,7 @@ both.
 | | |
 |---|---|
 | Why | Paying customers need the approved plan catalogue (C-41), lifecycle, export, deletion, support tooling, production environment, monitoring, legal pages, rebrand, accessibility and load evidence (NFR §8), and the contract migration that removes transition structures (DM-16) |
-| Tasks | T4.01–T4.18 |
+| Tasks | T4.01–T4.19 |
 | Before any paid customer | All of Stage 4 (gate G-R1 = NFR §8 production readiness standard, every gate) |
 | Exit criteria | NFR §8 gates 1–12 evidenced; AC-SAAS-01..12 pass; restore drill done; onboarding observed for both paths (AC-SAAS-09, -10) |
 

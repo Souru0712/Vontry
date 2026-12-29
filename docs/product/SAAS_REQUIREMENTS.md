@@ -149,6 +149,7 @@ opening count and first day's sales entered — in the same time.
 | 10 | Begin operations | Guided **opening count** (one screen, phone-friendly) → posts `opening_balance`; first receiving; invite staff | Same |
 
 Rules:
+- The checklist runs in this order, but for the opening count, which comes right after the items (C-114).
 - Onboarding never blocks the product: partial setup works and the dashboard shows what is
   incomplete (CMD-FR-13).
 - Sales arriving before recipes exist are stored and can be reprocessed after mapping (WF-28).
@@ -156,7 +157,7 @@ Rules:
 
 ### Support during onboarding
 - In-app help link and support email on every page.
-- Optional founder-assisted setup call — commercial terms PD-06.
+- A consultation comes before sign-up (C-127); its price, if it ever has one, is PD-06's.
 
 ## 6. Data export, retention and deletion
 

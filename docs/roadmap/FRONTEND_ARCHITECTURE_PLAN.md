@@ -115,11 +115,13 @@ app/web/templates/
 ├── partials/                      NEW: chrome pieces, included only by layouts
 │   ├── shared/                    brand_mark, footer, session_notices, log_out, confirm_script
 │   ├── marketing/                 header (its nav is part of it since RD-6), footer
-│   ├── app/                       header, nav (data-driven list), business_switcher, business_notices
+│   ├── app/                       header, nav (data-driven list), business_switcher, business_notices,
+│   │                              setup_return (RD-2: the way on at the end of a setup step's page)
 │   └── founder/                   header, nav
 ├── components/                    NEW: macro libraries only, imported by pages and partials
 │   ├── actions.html               button, link_button, post_form (CSRF, optional confirm)
-│   ├── forms.html                 field, select_field, textarea_field, checkbox, fieldset, field_error
+│   ├── forms.html                 field, select_field, textarea_field, checkbox, fieldset, field_error,
+│   │                              password_field, quantity_field (RD-2)
 │   ├── feedback.html              notice, flash, status_pill, empty_state
 │   ├── data.html                  data_table, stat, definition_list
 │   ├── structure.html             page_header (h1, lede, back link, actions), card, section
@@ -155,6 +157,8 @@ app/web/static/
 │   └── pages/
 │       └── scan.css               from the <style> block in app/scan.html
 ├── js/landing-motion.js           when each part of the landing page plays (ADR-0114)
+├── js/show-password.js            Show and Hide in a password field (RD-2)
+├── js/quantity.js                 − and + beside a quantity (RD-2, C-108)
 ├── vendor/zxing.min.js            unchanged
 └── landing.css                    kept until FE-6 wave B, removed in FE-7 with approval
 ```

@@ -1,29 +1,24 @@
+{#- Creating a business (C-85, PD-56). Requires: plan (the one picked on the pricing page, or none),
+    trial_days, min_password. After a refusal: error, wrong (the field at fault), business_name,
+    email, agreed. -#}
 {% extends "layouts/auth.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/feedback.html" as feedback %}
 {% import "components/forms.html" as forms %}
 {% import "components/structure.html" as structure %}
-{% block content %}
-<div class="l-measure-xs l-center u-my-5">
-  {{ structure.plain_header("Start free", "Create your workspace, then connect Square.") }}
-  {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
-  {% call actions.post_form(request, "/signup", "card") %}
-    {% if plan %}<input type="hidden" name="plan" value="{{ plan }}">{% endif %}
-    {{ forms.field("Business name", "business_name", value=business_name or "", required=true, autofocus=true) }}
-    {{ forms.field("Email", "email", type="email", value=email or "", required=true) }}
-    {# Written out, not forms.field(help=...): its hint keeps 6 px under the field (owner, wave A review). #}
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required minlength="10">
-      <div class="small muted field-hint">At least 10 characters.</div>
-    </div>
-    <div class="field">
-      <label class="small"><input type="checkbox" name="accept_terms" value="on" required> I agree to
-        the <a href="/terms">Terms of Service</a> for this business and confirm I may bind it. Our
-        <a href="/privacy">Privacy Policy</a> explains how we handle personal information.</label>
-    </div>
-    {{ actions.button("Create workspace") }}
-  {% endcall %}
-  <p class="small muted">Already have an account? <a href="/login">Log in</a>.</p>
-</div>
+{% block page %}
+{% set lede %}{{ trial_days }} days free{% if plan %} on {{ plan.name }}{% else %}, with Square or without a POS{% endif %}. No card needed.{% endset %}
+{{ structure.plain_header("Start free", lede) }}
+{% if error %}{% call feedback.notice("error", "alert") %}{{ error }}{% endcall %}{% endif %}
+{% call actions.post_form(request, "/signup", "auth-form") %}
+  {% if plan %}<input type="hidden" name="plan" value="{{ plan.code }}">{% endif %}
+  {{ forms.field("Business name", "business_name", value=business_name or "", required=true, autofocus=not error, attrs={"class": "input", "autocomplete": "organization"}) }}
+  {{ forms.field("Email", "email", type="email", value=email or "", required=true, autofocus=wrong == "email", attrs={"class": "input", "autocomplete": "email", "aria-invalid": "true" if wrong == "email" else none}) }}
+  {{ forms.password_field("Password", autocomplete="new-password", minlength=min_password, invalid=wrong == "password", autofocus=wrong == "password") }}
+  <label class="agree"><input type="checkbox" name="accept_terms" value="on" required{% if agreed == "on" %} checked{% endif %}{% if wrong == "accept_terms" %} aria-invalid="true"{% endif %}>
+    <span>I agree to the <a href="/terms">Terms of Service</a> for this business and confirm I may bind it. Our <a href="/privacy">Privacy Policy</a> explains how we handle personal information.</span></label>
+  {{ actions.button("Create workspace") }}
+{% endcall %}
+<p class="auth-links">Already have an account? <a href="/login">Log in</a>.</p>
+<script src="{{ asset_url('js/show-password.js') }}"></script>
 {% endblock %}

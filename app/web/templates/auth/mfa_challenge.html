@@ -3,14 +3,12 @@
 {% import "components/feedback.html" as feedback %}
 {% import "components/forms.html" as forms %}
 {% import "components/structure.html" as structure %}
-{% block content %}
-<div class="l-measure-xs l-center u-my-5">
-  {{ structure.plain_header("Enter your code", "Open your authenticator app and type the 6-digit code for Vontry. Lost your phone? Use one of your recovery codes.") }}
-  {% if error %}{% call feedback.notice("error") %}{{ error }}{% endcall %}{% endif %}
-  {% call actions.post_form(request, "/login/code", "card") %}
-    {{ forms.field("Code", "code", required=true, autofocus=true, attrs={"autocomplete": "one-time-code", "inputmode": "text", "spellcheck": "false"}) }}
-    {{ actions.button("Sign in") }}
-  {% endcall %}
-  <p class="small muted">No phone and no recovery codes? <a href="mailto:{{ public.support_email }}">Contact support</a> from your account email.</p>
-</div>
+{% block page %}
+{{ structure.plain_header("Enter your code", "Open your authenticator app and type the 6-digit code for Vontry. Lost your phone? Use one of your recovery codes.") }}
+{% if error %}{% call feedback.notice("error", "alert") %}{{ error }}{% endcall %}{% endif %}
+{% call actions.post_form(request, "/login/code", "auth-form") %}
+  {{ forms.field("Code", "code", required=true, autofocus=true, attrs={"class": "input code", "autocomplete": "one-time-code", "inputmode": "text", "spellcheck": "false", "autocapitalize": "none", "aria-invalid": "true" if error else none}) }}
+  {{ actions.button("Sign in") }}
+{% endcall %}
+<p class="auth-links">No phone and no recovery codes? <a href="mailto:{{ public.support_email }}">Contact support</a> from your account email.</p>
 {% endblock %}

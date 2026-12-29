@@ -2,18 +2,17 @@
     Every field ties its label to its control: the label's `for` is the control's id, which is
     `id` when given and the field's name otherwise (UX-01). -#}
 
+{% import "components/icons.html" as icons %}
+
 {#- field(label, name, type=none, value=none, id=none, required=false, autofocus=false,
-          attrs=none, help=none)
+          attrs=none)
     Writes: div.field > label + input with id, name, type and value when given, then required
-    and autofocus, then `attrs` in order (autocomplete, minlength, inputmode, ...), then a
-    div.small.muted with `help` when given. A value of "" is written, none is left out. -#}
-{% macro field(label, name, type=none, value=none, id=none, required=false, autofocus=false, attrs=none, help=none) -%}
+    and autofocus, then `attrs` in order (autocomplete, minlength, inputmode, ...). A value of ""
+    is written, none is left out. -#}
+{% macro field(label, name, type=none, value=none, id=none, required=false, autofocus=false, attrs=none) -%}
 <div class="field">
 <label for="{{ id or name }}">{{ label }}</label>
 <input{{ {"id": id or name, "name": name, "type": type, "value": value}|xmlattr }}{% if required %} required{% endif %}{% if autofocus %} autofocus{% endif %}{{ (attrs or {})|xmlattr }}>
-{%- if help %}
-<div class="small muted">{{ help }}</div>
-{%- endif %}
 </div>
 {%- endmacro %}
 
@@ -47,4 +46,36 @@
     (a set of checkboxes such as delivery days). -#}
 {% macro fieldset(legend) -%}
 <fieldset class="field"><legend>{{ legend }}</legend>{{ caller() }}</fieldset>
+{%- endmacro %}
+
+{#- password_field(label, name="password", autocomplete, minlength=none, autofocus=false,
+          invalid=false)
+    Writes: div.field > label + div.reveal holding the input and button "Show", then the rule
+    (p.hint) when a password is being chosen (`minlength` given), named by the input's
+    aria-describedby. The button is hidden until js/show-password.js, which the page loads,
+    shows it: without the script nothing is there that would do nothing. -#}
+{% macro password_field(label, name="password", autocomplete="current-password", minlength=none, autofocus=false, invalid=false) -%}
+<div class="field">
+<label for="{{ name }}">{{ label }}</label>
+<div class="reveal"><input{{ {"id": name, "name": name, "type": "password", "class": "input", "autocomplete": autocomplete, "minlength": minlength, "aria-describedby": name ~ "-rule" if minlength else none, "aria-invalid": "true" if invalid else none}|xmlattr }} required{% if autofocus %} autofocus{% endif %}><button type="button" aria-controls="{{ name }}" aria-label="Show password" hidden>Show</button></div>
+{%- if minlength %}
+<p class="hint" id="{{ name }}-rule">At least {{ minlength }} characters.</p>
+{%- endif %}
+</div>
+{%- endmacro %}
+
+{#- quantity_field(name, label, unit, value="", packages=none, chosen="", id=none, size=none,
+          invalid=false, described_by=none)
+    Writes: div.qty holding the typed number with its unit, between a button that takes one off
+    and one that adds one (C-108); then, for an item with packages, the choice of unit
+    (`unit_name`, C-119): "" is the item's own unit. `label` names the field for a screen reader,
+    so the page shows the words beside it. The two buttons are hidden until
+    js/quantity.js, which the page loads, shows them; typing and Enter work without it. -#}
+{% macro quantity_field(name, label, unit, value="", packages=none, unit_name=none, chosen="", id=none, size=none, invalid=false, described_by=none) -%}
+<div class="qty{% if size %} {{ size }}{% endif %}"><button class="step" type="button" aria-label="One less: {{ label }}" data-step="-1" hidden>{{ icons.icon("minus", 16) }}</button>
+{#- #}<label class="box"><input{{ {"id": id or name, "name": name, "value": value, "aria-label": label, "aria-invalid": "true" if invalid else none, "aria-describedby": described_by}|xmlattr }} inputmode="decimal" autocomplete="off">{% if not packages %}<span class="unit">{{ unit }}</span>{% endif %}</label>
+{#- #}<button class="step" type="button" aria-label="One more: {{ label }}" data-step="1" hidden>{{ icons.icon("plus", 16) }}</button></div>
+{%- if packages %}
+<select class="input select" name="{{ unit_name }}" aria-label="Unit for {{ label }}"><option value="">{{ unit }}</option>{% for package in packages %}<option value="{{ package.name }}"{% if package.name == chosen %} selected{% endif %}>{{ package.name }}</option>{% endfor %}</select>
+{%- endif %}
 {%- endmacro %}
