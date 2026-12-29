@@ -19,6 +19,7 @@ from app.db import get_db
 from app.models import User
 from app.notify.email import render_pair, send_email, send_platform_email
 from app.security import (
+    MIN_PASSWORD_LENGTH,
     issue_token,
     login_user,
     redeem_token,
@@ -147,7 +148,12 @@ def reset_password_page(request: Request, token: str = "", db: Session = Depends
     return templates.TemplateResponse(
         request,
         "auth/reset_password.html",
-        {"title": "Choose a new password", "live": live, "token": token},
+        {
+            "title": "Choose a new password",
+            "live": live,
+            "token": token,
+            "min_password": MIN_PASSWORD_LENGTH,
+        },
     )
 
 
@@ -158,7 +164,12 @@ def reset_password(
     password: str = Form(""),
     db: Session = Depends(get_db),
 ):
-    context = {"title": "Choose a new password", "live": True, "token": token}
+    context = {
+        "title": "Choose a new password",
+        "live": True,
+        "token": token,
+        "min_password": MIN_PASSWORD_LENGTH,
+    }
     ip = client_ip(request)
     wait = locked_for(db, LINK_IP, ip)
     if wait or not token or not token_is_live(db, token, "reset_password"):

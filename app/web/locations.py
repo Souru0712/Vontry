@@ -21,6 +21,7 @@ from app.db import get_db
 from app.entitlements import location_allowance
 from app.ledger.daily import rebuild as rebuild_days
 from app.models import Location, Tenant
+from app.onboarding import setup_progress
 from app.security import require_permission, require_tenant, require_writable
 from app.throttle import client_ip
 from app.transform.business_days import (
@@ -159,6 +160,7 @@ def locations_page(
         {
             "title": "Locations",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "locations": _locations(db, org),
             "allowance": location_allowance(tenant),
             "room": _room_for_another(db, org, tenant),

@@ -12,10 +12,17 @@ from starlette.datastructures import FormData
 from app.access import OrgContext, select_scoped
 from app.db import get_db
 from app.models import InventoryItem, ItemLocation, Location, Tenant
-from app.onboarding import NotFound, answer_payments, opening_count, set_skipped
+from app.onboarding import (
+    CountRefused,
+    NotFound,
+    answer_payments,
+    opening_count,
+    set_skipped,
+    setup_progress,
+)
 from app.security import location_filter, require_permission, require_tenant, require_writable
 from app.throttle import client_ip
-from app.transform.onboarding import OnboardingRuleError
+from app.transform.onboarding import ANSWERS, OnboardingRuleError
 from app.web.flash import flash, pop_flash
 from app.web.inputs import posted_form
 from app.web.templating import templates
@@ -47,7 +54,9 @@ def payments(
     except OnboardingRuleError as exc:
         db.rollback()
         flash(request, str(exc), "error")
-        return RedirectResponse("/app", status_code=303)
+        # The question comes back with the same answer chosen.
+        kept = f"?answer={answer}" if answer in ANSWERS else ""
+        return RedirectResponse(f"/app{kept}", status_code=303)
     db.commit()
     flash(request, NEXT[row.payment_answer or "none"])
     return RedirectResponse("/app", status_code=303)
@@ -71,14 +80,17 @@ def skip(
     return RedirectResponse("/app", status_code=303)
 
 
-@router.get(COUNT, response_class=HTMLResponse)
-def count_page(
+def _count_page(
     request: Request,
-    location: int | None = Depends(location_filter),
-    db: Session = Depends(get_db),
-    tenant: Tenant = Depends(require_tenant),
-    org: OrgContext = Depends(require_permission("count.record")),
-):
+    db: Session,
+    org: OrgContext,
+    tenant: Tenant,
+    location: int | None,
+    *,
+    entries: dict[int, tuple[str, str]] | None = None,
+    refused: CountRefused | None = None,
+) -> HTMLResponse:
+    """The page, items under their category; after a refusal, with everything typed still in it."""
     places = list(db.scalars(select_scoped(org, Location).order_by(Location.id)))
     place = next((p for p in places if p.id == location), places[0] if places else None)
     rows = []
@@ -98,6 +110,8 @@ def count_page(
             )
             if item.id in stock
         ]
+        # Shelves hold a category together; sorting keeps the names in order within each.
+        rows.sort(key=lambda row: (row[0].category is None, (row[0].category or "").casefold()))
     return templates.TemplateResponse(
         request,
         "app/opening_count.html",
@@ -108,8 +122,23 @@ def count_page(
             "places": places,
             "place": place,
             "rows": rows,
+            "entries": entries or {},
+            "refused": refused,
+            "setup_return": setup_progress(db, org),
         },
+        status_code=400 if refused else 200,
     )
+
+
+@router.get(COUNT, response_class=HTMLResponse)
+def count_page(
+    request: Request,
+    location: int | None = Depends(location_filter),
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(require_tenant),
+    org: OrgContext = Depends(require_permission("count.record")),
+):
+    return _count_page(request, db, org, tenant, location)
 
 
 @router.post(COUNT)
@@ -130,10 +159,9 @@ def post_count_page(
         done = opening_count(db, org, location_id=location_id, entries=entries)
     except NotFound as exc:
         raise HTTPException(status_code=404, detail="not found") from exc
-    except OnboardingRuleError as exc:
+    except CountRefused as exc:
         db.rollback()
-        flash(request, str(exc), "error")
-        return RedirectResponse(back, status_code=303)
+        return _count_page(request, db, org, tenant, location_id, entries=entries, refused=exc)
     if not done:
         flash(request, "Enter at least one quantity.", "error")
         return RedirectResponse(back, status_code=303)

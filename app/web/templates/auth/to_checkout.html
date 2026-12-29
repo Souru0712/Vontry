@@ -1,16 +1,17 @@
+{#- After signing up with a plan picked: pay for it now, or start the trial without a card. Paying
+    now keeps the whole trial (C-44). Requires: plan. -#}
 {% extends "layouts/auth.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/structure.html" as structure %}
-{% block content %}
-{% call structure.card("l-measure-xs l-center u-my-10 u-text-center") %}
-  {{ structure.plain_header("Your workspace is ready", "Taking you to Stripe to set up " ~ plan|capitalize ~ ". Your 30 days are free either way.") }}
-  <form method="post" action="/billing/checkout" id="to-checkout">{{ csrf_field(request) }}
-    <input type="hidden" name="plan" value="{{ plan }}">
-    {{ actions.button("Continue to payment") }}
-  </form>
-  <p class="small muted u-mb-0">
-    <a href="/app">Skip for now</a> and start your trial.
-  </p>
+{% block page %}
+{{ structure.plain_header("Your workspace is ready", "Your trial of " ~ plan.name ~ " has started. Add your card now, or later.") }}
+{% call actions.post_form(request, "/billing/checkout", "auth-form") %}
+  <input type="hidden" name="plan" value="{{ plan.code }}">
+  <p>Stripe takes your card on its own page. You keep every day of your trial, and nothing is charged until it ends.</p>
+  {{ actions.button("Continue to payment") }}
 {% endcall %}
-<script nonce="{{ request.state.csp_nonce }}">document.getElementById("to-checkout").submit();</script>
+<div class="auth-form">
+  <p>No card now: start setting up, and subscribe when you are ready.</p>
+  {{ actions.link_button("/app", "Skip for now", "secondary") }}
+</div>
 {% endblock %}

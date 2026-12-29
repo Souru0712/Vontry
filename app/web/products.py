@@ -17,6 +17,7 @@ from app.access.permissions import VIEW_COSTS
 from app.costing import costing_location, size_costs, sold_without_recipe
 from app.db import get_db
 from app.models import Tenant
+from app.onboarding import setup_progress
 from app.orchestration.views import tenant_currency
 from app.products import (
     NewVariation,
@@ -77,6 +78,7 @@ def products_page(
         {
             "title": "Products",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "products": list_products(db, org, inactive=show == "all"),
             "unrecipied": sold_without_recipe(db, org, datetime.now(UTC)),

@@ -1,41 +1,48 @@
+{#- The opening count (SAAS §5, WF-01): every item at a location on one screen, typed or stepped
+    (C-108), in its own unit or one of its packages (C-119). Requires: places, place, rows (items by
+    category), entries (what was typed, after a refusal), refused (the item at fault and why). -#}
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/icons.html" as icons %}
 {% import "components/structure.html" as structure %}
+{% block wrap_class %}wrap{% endblock %}
 {% block content %}
 {{ feedback.flash(message) }}
-{{ structure.page_header(request, "Count your stock", back_href="/app", back_label="Dashboard") }}
-<p class="small muted">Walk the shelves and type what you find. Leave anything blank to skip it. Items you have not counted before start from this number; the rest are corrected to it.</p>
+{% if refused %}
+<div class="error-summary" role="alert">{{ icons.icon("error") }}<div><h2>Nothing is saved yet</h2><p><a href="#qty_{{ refused.item_id }}">{{ refused }}</a> Everything you typed is still here.</p></div></div>
+{% endif %}
+{{ structure.page_header(request, "Count your stock", "Walk the shelves and type what you find; leave the rest blank. Each number becomes what is in stock.", "/app", "Getting set up" if setup_return else "Dashboard") }}
 {% if places|length > 1 %}
-<p class="small">{% for p in places %}{% if place and p.id == place.id %}<strong>{{ p.name }}</strong>{% else %}<a href="/app/onboarding/count?location={{ p.id }}">{{ p.name }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<nav class="tabs" aria-label="Location">{% for p in places %}<a class="tab" href="/app/onboarding/count?location={{ p.id }}"{% if place and p.id == place.id %} aria-current="page"{% endif %}>{{ p.name }}</a>{% endfor %}</nav>
 {% endif %}
 {% if not place %}
-<div class="card"><p class="u-m-0">Set up a location first. <a href="/app/locations">Add a location →</a></p></div>
+<div class="empty"><p class="what">Set up a location first</p><p class="why">Items are stocked somewhere: a shop, a kitchen, a stand.</p>{{ actions.link_button("/app/locations", "Add a location") }}</div>
 {% elif not rows %}
-<div class="card"><p class="u-m-0">Nothing is stocked here yet. <a href="/app/items/import">Add your items →</a></p></div>
+<div class="empty"><p class="what">Nothing is stocked at {{ place.name }} yet</p><p class="why">Add what you buy and use, then count it here.</p>{{ actions.link_button("/app/items/import", "Add your items") }}</div>
 {% else %}
-{% call actions.post_form(request, "/app/onboarding/count") %}
+{% call actions.post_form(request, "/app/onboarding/count", "count-sheet l-measure-xl") %}
   <input type="hidden" name="location_id" value="{{ place.id }}">
   <div class="table-wrap">
-  <table>
-    <thead><tr><th>Item</th><th>On the shelf</th><th>Unit</th></tr></thead>
+  <table class="lines count-rows">
+    <thead><tr><th scope="col">Item</th><th scope="col" class="num">Recorded</th><th scope="col">On the shelf</th></tr></thead>
     <tbody>
     {% for item, stock in rows %}
-      <tr>
-        <td>{{ item.name }}<div class="small muted">recorded {{ stock.qty_base|qty(item.display_unit) }}</div></td>
-        <td><input name="qty_{{ item.id }}" aria-label="{{ item.name }} counted" inputmode="decimal" size="7"></td>
-        <td>
-          <select name="unit_{{ item.id }}" aria-label="{{ item.name }} unit">
-            <option value="">{{ item.display_unit|unit }}</option>
-            {% for package in item.packages %}<option value="{{ package.name }}">{{ package.name }}</option>{% endfor %}
-          </select>
-        </td>
+      {% if loop.changed(item.category) and (item.category or not loop.first) %}<tr class="group"><th scope="colgroup" colspan="3">{{ item.category or "No category" }}</th></tr>{% endif %}
+      {% set typed = entries.get(item.id, ("", "")) %}
+      {% set wrong = refused and refused.item_id == item.id %}
+      <tr{% if wrong %} class="wrong"{% endif %}>
+        <td class="item">{{ item.name }}{% if wrong %}<span class="error-text" id="why_{{ item.id }}">{{ icons.icon("error", 14) }}{{ refused.reason }}</span>{% endif %}</td>
+        <td class="num" data-label="Recorded">{{ stock.qty_base|qty(item.display_unit) }}</td>
+        <td data-label="On the shelf"><div class="qty-line">{{ forms.quantity_field("qty_" ~ item.id, item.name ~ " counted", item.display_unit|unit, value=typed[0], packages=item.packages, unit_name="unit_" ~ item.id, chosen=typed[1], invalid=wrong, described_by=("why_" ~ item.id) if wrong else none) }}</div></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <button class="btn u-mt-3" type="submit">Save the count</button>
+  <div class="post-bar"><p>Blank rows stay as they are.</p>{{ actions.button("Save the count") }}</div>
 {% endcall %}
+<script src="{{ asset_url('js/quantity.js') }}"></script>
 {% endif %}
 {% endblock %}

@@ -1,41 +1,50 @@
+{#- The rows of a file before importing, or what importing (or the grid) added (AC-INV-12): the
+    refused ones first, each with why. Requires: results, ready, refused, imported; before
+    importing: digest, location, place. -#}
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/icons.html" as icons %}
+{% import "components/structure.html" as structure %}
+{% block wrap_class %}wrap{% endblock %}
 {% block content %}
-<p class="small"><a href="/app/items/import">← Add items</a></p>
-<h1>{{ title }}</h1>
-{% if imported %}
-{% call feedback.notice("error" if refused else "ok", "status") %}{{ ready }} item{{ "s" if ready != 1 else "" }} added{% if refused %}; {{ refused }} row{{ "s" if refused != 1 else "" }} could not be, listed below with why{% endif %}.{% endcall %}
-{% else %}
-<p class="lede">{{ ready }} row{{ "s" if ready != 1 else "" }} ready{% if refused %}, {{ refused }} with something to fix{% endif %}{% if place %}, to be stocked at {{ place.name }}{% endif %}.</p>
-{% endif %}
+{% set step = setup_return.next if setup_return else none %}
+{% if imported %}{% call feedback.notice("error" if refused else "ok", "status") %}{{ ready }} item{{ "s" if ready != 1 else "" }} added{% if refused %}; {{ refused }} row{{ "s" if refused != 1 else "" }} could not be, listed below with why{% endif %}.{% endcall %}{% endif %}
+{% set lede %}{{ ready }} row{{ "s" if ready != 1 else "" }} ready{% if refused %}, {{ refused }} with something to fix{% endif %}{% if place %}, to be stocked at {{ place.name }}{% endif %}.{% endset %}
+{{ structure.page_header(request, title, none if imported else lede, "/app/items/import", "Add items") }}
 
 {% if refused %}
-<h2>{{ "Not added" if imported else "To fix" }}</h2>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Row</th><th>Item</th><th>Why</th></tr></thead>
-  <tbody>{% for r in results if r.error %}<tr><td class="small">{{ r.line }}</td><td>{{ r.name }}</td><td class="small">{{ r.error }}</td></tr>{% endfor %}</tbody>
-</table>
-</div>
+<section>
+  <h2 class="part-title">{{ "Not added" if imported else "To fix" }}</h2>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col" class="num c-row">Row</th><th scope="col">Item</th><th scope="col">Why</th></tr></thead>
+    <tbody>{% for r in results if r.error %}<tr><td class="num">{{ r.line }}</td><td class="c-name"><strong>{{ r.name }}</strong></td><td>{{ r.error }}</td><td class="c-sum">Row {{ r.line }}: {{ r.error }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
 {% endif %}
-
 {% if not imported %}
+<section>
+  <h2 class="part-title">Ready</h2>
+  {% if ready %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col" class="num c-row">Row</th><th scope="col">Item</th><th scope="col">Counted in</th></tr></thead>
+    <tbody>{% for r in results if not r.error %}<tr><td class="num">{{ r.line }}</td><td class="c-name"><strong>{{ r.name }}</strong></td><td class="c-key">{{ r.unit|unit }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No row is ready yet. Fix them in the file and <a href="/app/items/import">upload it again</a>.</p>{% endif %}
+</section>
 {% if ready %}
-{% call actions.post_form(request, "/app/items/import/" ~ digest, "u-my-4") %}
+{% call actions.post_form(request, "/app/items/import/" ~ digest, "post-bar") %}
   <input type="hidden" name="location_id" value="{{ location }}">
-  <button class="btn" type="submit">Add the {{ ready }} ready item{{ "s" if ready != 1 else "" }}</button>
-  {% if refused %}<span class="small muted">The rows to fix are left out; fix them in the file and upload it again.</span>{% endif %}
+  <p>{% if refused %}The rows to fix are left out: fix them in the file and upload it again.{% else %}Every row is ready.{% endif %}</p>
+  {{ actions.button("Add the " ~ ready ~ " ready item" ~ ("s" if ready != 1 else "")) }}
 {% endcall %}
 {% endif %}
-<h2>Ready</h2>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Row</th><th>Item</th><th>Unit</th></tr></thead>
-  <tbody>{% for r in results if not r.error %}<tr><td class="small">{{ r.line }}</td><td>{{ r.name }}</td><td class="small">{{ r.unit }}</td></tr>{% else %}<tr><td colspan="3" class="muted">No row is ready yet.</td></tr>{% endfor %}</tbody>
-</table>
-</div>
 {% else %}
-<p>{{ actions.link_button("/app/catalog", "See your items", "secondary") }} <a class="small" href="/app">Back to the dashboard</a></p>
+<div class="act-row">
+  {% if step and step.key != "payments" %}{{ actions.link_button(step.link, step.action or step.title) }}{% endif %}
+  {{ actions.link_button("/app/catalog", "See your items", "secondary") }}
+  {{ actions.link_button("/app/items/quick-add", "Add more", "secondary") }}
+</div>
 {% endif %}
 {% endblock %}

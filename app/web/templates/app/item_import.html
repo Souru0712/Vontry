@@ -1,26 +1,46 @@
+{#- Adding items: from a file, or typed in (INV-FR-08). Requires: places. -#}
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
 {% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/icons.html" as icons %}
 {% import "components/structure.html" as structure %}
+{% block wrap_class %}wrap{% endblock %}
 {% block content %}
 {{ feedback.flash(message) }}
 {{ structure.page_header(request, "Add items", "Bring in your whole list from a spreadsheet, or type a few at a time.") }}
-
 {% if not places %}
-<div class="card"><p class="u-m-0">Set up a location first: items are stocked somewhere. <a href="/app/locations">Add a location →</a></p></div>
+<div class="empty"><p class="what">Set up a location first</p><p class="why">Items are stocked somewhere: a shop, a kitchen, a stand.</p>{{ actions.link_button("/app/locations", "Add a location") }}</div>
 {% else %}
-<h2>From a CSV file</h2>
-<form method="post" action="/app/items/import" enctype="multipart/form-data" class="card">{{ csrf_field(request) }}
-  <p class="small muted u-mt-0">Columns: {{ template_header|join(", ") }}. Only Name is required; Unit is a unit like each, g, kg, ml, l, oz or lb. <a href="/app/items/import/template.csv">Download a template</a>.</p>
-  <div class="row">
-    <div class="field"><label for="location_id">Stock them at</label><select id="location_id" name="location_id">{% for p in places %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="file">File (CSV)</label><input id="file" type="file" name="file" accept=".csv,text/csv" required></div>
+<div class="ways">
+  <form method="post" action="/app/items/import" enctype="multipart/form-data" class="form-panel">{{ csrf_field(request) }}
+    <h2>From a file</h2>
+    <p>Start from <a href="/app/items/import/template.csv">our template</a>, or save your own spreadsheet as CSV.</p>
+    {% if places|length > 1 %}
+    <div class="field"><label for="location_id">Stock them at</label><select class="input select" id="location_id" name="location_id">{% for p in places %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+    {% else %}<input type="hidden" name="location_id" value="{{ places[0].id }}">{% endif %}
+    <div class="field"><label for="file">File (CSV)</label><input class="input" id="file" type="file" name="file" accept=".csv,text/csv" required aria-describedby="file-hint"><span class="hint" id="file-hint">Nothing is added until you have seen every row.</span></div>
+    {{ actions.button("Check the file") }}
+  </form>
+  <div class="form-panel">
+    <h2>Type them in</h2>
+    <p>Up to 12 at a time: a name, how you count it and what you have.</p>
+    {{ actions.link_button("/app/items/quick-add", "Open the quick-add grid", "secondary") }}
+    <p class="hint">Only one? <a href="/app/catalog/new">Add an item with every detail</a>.</p>
   </div>
-  {{ actions.button("Check the file") }}
-  <p class="small muted u-mb-0">Nothing is added until you have seen every row.</p>
-</form>
-
-<h2>Type them in</h2>
-<p>{{ actions.link_button("/app/items/quick-add", "Open the quick-add grid", "secondary") }} <a class="small" href="/app/catalog/new">or add one item with every detail</a></p>
+</div>
+<details class="disclosure">
+  <summary>What each column means<span class="chev">{{ icons.icon("chevron", 16) }}</span></summary>
+  <div class="panel"><dl class="columns">
+    <div><dt>Name</dt><dd>The only one you need. Each item once.</dd></div>
+    <div><dt>Unit</dt><dd>How you count it: each, dozen, g, kg, oz, lb, ml, l, gal. Left out, it is each.</dd></div>
+    <div><dt>Category</dt><dd>Dairy, Dry goods, Packaging: a new one is made for you.</dd></div>
+    <div><dt>Quantity</dt><dd>What you have now. You can count it later instead.</dd></div>
+    <div><dt>Reorder point</dt><dd>At or below it, the item asks to be ordered.</dd></div>
+    <div><dt>Par</dt><dd>The level an order brings it back up to.</dd></div>
+    <div><dt>Cost</dt><dd>What one unit costs you.</dd></div>
+    <div><dt>Type</dt><dd>Raw, prepared, finished, packaging, supply or resale. Left out, it is raw.</dd></div>
+  </dl></div>
+</details>
 {% endif %}
 {% endblock %}

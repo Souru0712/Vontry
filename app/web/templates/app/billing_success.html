@@ -1,14 +1,23 @@
+{#- Back from Stripe. Its next link is the next setup step, or the dashboard (SET-10). -#}
 {% extends "layouts/app.html" %}
 {% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
+{% block wrap_class %}wrap{% endblock %}
 {% block content %}
-<div class="l-measure-sm">
-  <h1>You are subscribed</h1>
-  <p class="lede">Thanks &mdash; {{ tenant.name }} is on {{ subscription(tenant).plan_name }}.</p>
-  <div class="card">
-    <p class="u-mt-0">Next: make sure your reorder points reflect how you actually run.</p>
-    <p>{{ actions.link_button("/app", "Open inventory") }}</p>
-    <p class="small muted u-mb-0">Anything wrong with the invoice or the plan?
-      Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>.</p>
-  </div>
+{% set step = setup.next if setup else none %}
+{% set waits = step and step.verified and request.state.email_verified is sameas false %}
+{{ structure.page_header(request, "You are subscribed", "Thank you. " ~ tenant.name ~ " is on " ~ subscription(tenant).plan_name ~ ".") }}
+<div class="form-panel">
+  {% if step %}
+  <h2>Next: {{ step.title }}</h2>
+  <p>{{ step.hint }}</p>
+  {{ actions.link_button("/app" if waits else step.link, "Continue" if waits or step.key == "payments" else step.action or step.title) }}
+  <p class="hint"><a href="/app">See every step</a></p>
+  {% else %}
+  <h2>You are all set</h2>
+  <p>Your stock, sales and what needs attention are on the dashboard.</p>
+  {{ actions.link_button("/app", "Open the dashboard") }}
+  {% endif %}
 </div>
+<p class="hint">Anything wrong with the invoice or the plan? Email <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>. Your plan and its card are under <a href="/app/subscription">Your plan</a>.</p>
 {% endblock %}

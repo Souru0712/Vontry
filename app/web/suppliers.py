@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext, select_scoped
 from app.db import get_db
 from app.models import InventoryItem, Tenant
+from app.onboarding import setup_progress
 from app.orchestration.views import tenant_currency
 from app.security import require_permission, require_tenant, require_writable
 from app.suppliers import (
@@ -89,6 +90,7 @@ def suppliers_page(
         {
             "title": "Suppliers",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "suppliers": list_suppliers(db, org, inactive=show == "all"),
             "show": show,

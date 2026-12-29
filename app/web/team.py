@@ -18,6 +18,7 @@ from app.access import OrgContext, select_scoped, team
 from app.access.system import user_by_email
 from app.db import get_db
 from app.models import Invitation, Location, Tenant, User
+from app.onboarding import setup_progress
 from app.security import (
     MIN_PASSWORD_LENGTH,
     current_user,
@@ -88,6 +89,7 @@ def team_page(
         {
             "title": "Team",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "user": user,
             "members": [(m, person) for m, person in team(db, org) if m.status == "active"],
             "invitations": [(i, status_of(i)) for i in open_invitations(db, org)],

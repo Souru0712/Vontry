@@ -23,6 +23,7 @@ from app.daily_sales import entered, save_day
 from app.db import get_db
 from app.location_days import DayRuleError, close_day, mark_of, reopen_day
 from app.models import Location, ProductVariation, Tenant
+from app.onboarding import setup_progress
 from app.sales import NotFound, daily_sales
 from app.security import location_filter, require_permission, require_tenant, require_writable
 from app.throttle import client_ip
@@ -72,6 +73,7 @@ def daily_page(
         {
             "title": "Daily sales",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "places": places,
             "place": place,

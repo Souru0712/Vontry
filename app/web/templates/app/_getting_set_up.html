@@ -1,0 +1,57 @@
+{% import "components/actions.html" as actions %}
+{% import "components/icons.html" as icons %}
+{#- Getting set up, under the dashboard's title (ONB-05 to 07, 09; the order is C-114's): the first
+    open step with its button, the rest folded under it. The first step is the payments question,
+    asked here; "Which POS?" shows for the one answer that needs it, by CSS alone.
+    Requires: request, setup (app/onboarding.py, Progress; none once nothing is open), answers. -#}
+{% if setup %}
+{% set step = setup.next %}
+{% set total = setup.steps|length %}
+<section class="setup" aria-labelledby="setup-title">
+  <div class="setup-head">
+    <h2 id="setup-title">Getting set up</h2>
+    <span class="done">{{ setup.done }} of {{ total }} done{% if setup.skipped %} &middot; {{ setup.skipped }} skipped{% endif %}</span>
+    <ol class="progress" aria-hidden="true">{% for s in setup.steps %}<li{% if s.done %} class="on"{% elif s.skipped %} class="skip"{% endif %}></li>{% endfor %}</ol>
+  </div>
+  <div class="next">
+    {% if step.key == "payments" %}
+    {% set kept = request.query_params.get("answer") %}
+    {% call actions.post_form(request, "/app/onboarding/payments", "what") %}
+      <span class="label">Next &middot; step 1 of {{ total }}</span>
+      <h3 id="payments-title">{{ step.title }}</h3>
+      <p>{{ step.hint }}</p>
+      <fieldset aria-labelledby="payments-title"><div class="choices">
+        {% for key, label in answers.items() %}<label><input type="radio" name="answer" value="{{ key }}" required{% if key == kept %} checked{% endif %}> {{ label }}</label>{% endfor %}
+      </div></fieldset>
+      <div class="field pos-name"><label for="pos_name">Which POS?</label><input class="input" id="pos_name" name="pos_name" maxlength="80" autocomplete="off" aria-describedby="pos-name-hint"><span class="hint" id="pos-name-hint">Only if we don't support it yet.</span></div>
+      {{ actions.button("Continue") }}
+    {% endcall %}
+    {% else %}
+    {% set waits = step.verified and request.state.email_verified is sameas false %}
+    <div class="what">
+      <span class="label">Next &middot; step {{ setup.number }} of {{ total }}</span>
+      <h3>{{ step.title }}</h3>
+      <p>{{ step.hint }}{% if waits %} Confirm your email first, with the link we sent you.{% endif %}</p>
+    </div>
+    <div class="do">
+      {% if waits %}{% call actions.post_form(request, "/app/verify-email/resend") %}{{ actions.button("Send the link again") }}{% endcall %}
+      {% else %}{{ actions.link_button(step.link, step.action or step.title) }}{% endif %}
+      {% call actions.post_form(request, "/app/onboarding/skip") %}<input type="hidden" name="step" value="{{ step.key }}"><input type="hidden" name="skip" value="yes"><button class="link-button" type="submit">Skip this step</button>{% endcall %}
+    </div>
+    {% endif %}
+  </div>
+  <details>
+    <summary><span class="shut">Show all {{ total }} steps</span><span class="open">Hide the steps</span></summary>
+    <ol class="steps">
+      {% for s in setup.steps %}
+      <li{% if s.done %} class="is-done"{% elif s.skipped %} class="is-skipped"{% elif s.key == step.key %} class="is-next"{% endif %}>
+        <span class="mark">{% if s.done %}{{ icons.icon("ok", 14) }}{% else %}{{ loop.index }}{% endif %}</span>
+        <span><span class="title">{% if s.done or s.key == "payments" %}{{ s.title }}{% else %}<a href="{{ s.link }}">{{ s.title }}</a>{% endif %}</span><span class="hint">{{ s.hint }}</span></span>
+        <span class="side">{% if s.done %}{{ s.said or "Done" }}
+          {%- elif s.key != "payments" %}{% call actions.post_form(request, "/app/onboarding/skip") %}<input type="hidden" name="step" value="{{ s.key }}"><input type="hidden" name="skip" value="{{ "no" if s.skipped else "yes" }}">{% if s.skipped %}Skipped &middot; {% endif %}<button class="link-button" type="submit" aria-label="{{ "Take it back up" if s.skipped else "Skip" }}: {{ s.title }}">{{ "Take it back up" if s.skipped else "Skip" }}</button>{% endcall %}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+</section>
+{% endif %}

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.access import OrgContext, select_scoped
 from app.db import get_db
 from app.models import Location, ProductVariation, SalesImport, Tenant, User
+from app.onboarding import setup_progress
 from app.sales import NotFound
 from app.sales_import import (
     get_import,
@@ -62,6 +63,7 @@ def imports_page(
         {
             "title": "Import sales",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "imports": list(
                 db.scalars(

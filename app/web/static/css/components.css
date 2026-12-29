@@ -107,6 +107,13 @@ form.inline { display: inline; margin: 0; }
 .input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: inset 0 0 0 3px var(--color-focus-glow); }
 .input[aria-invalid="true"] { border-color: var(--color-danger-mark); box-shadow: inset 0 0 0 1px var(--color-danger-mark); }
 .input[disabled] { background: var(--color-surface-disabled); border-color: var(--color-surface-disabled); color: var(--color-text-disabled); }
+/* A password and the button that shows it (macro: password_field) */
+.reveal { position: relative; display: flex; }
+.reveal .input { flex: 1; min-width: 0; padding-right: calc(var(--target-min) + var(--space-5)); }
+.reveal button { position: absolute; inset: 0 0 0 auto; min-width: var(--target-min); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none;
+  font: 600 var(--text-sm)/1 var(--font-body); color: var(--color-link); cursor: pointer; }
+.reveal button:hover { color: var(--color-link-hover); }
+.reveal button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }
 .readonly-value { min-height: var(--control-height); display: flex; align-items: center; font: 400 var(--text-base) var(--font-mono); }
 .qty { display: inline-flex; align-items: stretch; min-height: var(--control-height); }
 .qty .step { width: var(--target-min); min-height: var(--control-height); display: inline-flex; align-items: center; justify-content: center; padding: 0;
@@ -692,15 +699,19 @@ table.lines .date { width: 11ch; min-height: var(--control-height-sm); font-fami
 .next p { margin: var(--space-1) 0 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
 .next .do { display: flex; align-items: center; gap: var(--space-4); }
 .next fieldset { margin: var(--space-3) 0 0; padding: 0; border: 0; }
+.next .what > .btn { margin-top: var(--space-4); }
+.next form, .steps form { margin: 0; }
 .next .pos-name { margin-top: var(--space-3); max-width: 20rem; }
 @supports selector(:has(*)) {
   .next .pos-name { display: none; }
-  .next form:has(input[value="other"]:checked) .pos-name { display: flex; }
+  .next form:has(input[value="pos_unsupported"]:checked) .pos-name { display: flex; }
 }
 .setup > details { border-top: var(--hairline) solid var(--color-border-faint); }
 .setup > details > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-5); cursor: pointer; list-style: none;
   color: var(--color-link); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; }
 .setup > details > summary::-webkit-details-marker { display: none; }
+.setup > details > summary .open, .setup > details[open] > summary .shut { display: none; }
+.setup > details[open] > summary .open { display: inline; }
 .setup > details > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .steps { list-style: none; margin: 0; padding: 0 var(--space-5) var(--space-3); }
 .steps li { display: grid; grid-template-columns: var(--space-7) minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); padding: var(--space-3) 0;
@@ -719,6 +730,38 @@ table.lines .date { width: 11ch; min-height: var(--control-height-sm); font-fami
 .setup-return { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4);
   background: var(--color-surface); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-md); font-size: var(--text-sm); }
 .setup-return .where { color: var(--color-text-muted); }
+.setup-return a { display: inline-flex; align-items: center; min-height: var(--control-height-sm); color: var(--color-link); font-weight: 600; text-underline-offset: 3px; }
+
+/* ---- Setting up: the opening count and the quick-add grid (rows of fields), and the two ways to add items ---- */
+.count-sheet { display: grid; gap: var(--space-4); margin: 0; }
+.qty-line { display: flex; align-items: center; gap: var(--space-2); }
+.qty-line .box { width: 8.5rem; }
+.qty-line .box input { flex: 1; width: 0; }
+.qty-line .select { width: auto; min-width: 6rem; }
+table.lines tr.wrong { background: var(--color-danger-wash); }
+table.lines .error-text { margin-top: var(--space-1); font-weight: 400; }
+table.lines .error-text svg { flex: none; }
+table.grid-rows td, table.grid-rows th { padding-inline: var(--space-2); }
+table.grid-rows th { white-space: normal; }
+table.grid-rows td:first-child, table.grid-rows th:first-child { padding-left: var(--space-4); }
+table.grid-rows td:last-child, table.grid-rows th:last-child { padding-right: var(--space-4); }
+table.grid-rows .c-line { min-width: 11rem; }
+.grid-rows .input { width: 100%; }
+.grid-rows .select { min-width: 6rem; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-5); align-items: start; }
+.ways .form-panel { max-width: none; }
+.form-panel > p { margin: 0; color: var(--color-text-secondary); }
+.form-panel > .btn, .form-panel > a.btn { align-self: flex-start; }
+.form-panel a:not(.btn) { color: var(--color-link); text-underline-offset: 3px; }
+input[type="file"].input { padding: var(--space-2); }
+p.hint { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4) var(--space-6); margin: 0; }
+.columns dt { font-weight: 600; }
+.columns dd { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.part-title { margin: 0 0 var(--space-3); font: 600 var(--text-lg)/var(--leading-title) var(--font-display); }
+table.data .c-row { width: var(--space-10); }
+.steps .link-button, .next .link-button { font-size: var(--text-sm); }
+.act-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 @media (max-width: 719.98px) {
 
 table.lines thead { display: none; }
@@ -746,11 +789,26 @@ table.lines .acts .btn { flex: 1; }
 .next .do { flex-direction: column; align-items: stretch; width: 100%; gap: var(--space-2); }
 .next .do .btn { width: 100%; }
 .next .do .link-button, .next .do > a:not(.btn) { align-self: center; }
+.next .do form:has(.link-button) { align-self: center; }
 .setup-head { padding: var(--space-4) var(--space-4) 0; }
 .setup > details > summary { padding: 0 var(--space-4); }
 .steps { padding: 0 var(--space-4) var(--space-3); }
 .steps li { grid-template-columns: var(--space-7) minmax(0, 1fr); }
 .steps .side { grid-column: 2; white-space: normal; }
+.setup-return a, .steps .link-button, .next .link-button { min-height: var(--target-min); }
+.count-sheet .post-bar p { display: none; }
+/* The count: the item, what is recorded, then the field across the card */
+table.count-rows td[data-label="On the shelf"]::before { display: none; }
+.count-rows .qty-line { width: 100%; }
+.count-rows .qty { flex: 1; }
+.count-rows .qty .box { flex: 1; width: auto; }
+table.grid-rows td:first-child, table.grid-rows td:last-child, table.grid-rows td { padding-inline: 0; }
+table.grid-rows td.c-line { display: block; }
+table.grid-rows td.c-line::before { display: block; margin-bottom: var(--space-1); }
+.grid-rows td:not(.c-line) .input { width: 9rem; }
+/* One empty card at a time: the next appears as the last is named. Without :has, all are there. */
+.grid-rows tr:has(.name:placeholder-shown) ~ tr:has(.name:placeholder-shown) { display: none; }
+.act-row .btn, .ways .btn { width: 100%; }
 .empty { padding: var(--space-6) var(--space-4); }
 .reading { padding: var(--space-4); }
 .page-error { padding: var(--space-7) 0; }

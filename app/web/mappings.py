@@ -31,6 +31,7 @@ from app.mappings import (
     unmapped_sales,
 )
 from app.models import Tenant
+from app.onboarding import setup_progress
 from app.products import ProductRuleError, list_modifiers
 from app.security import require_permission, require_tenant, require_writable
 from app.throttle import client_ip
@@ -69,6 +70,7 @@ def mappings_page(
         {
             "title": "Product mapping",
             "tenant": tenant,
+            "setup_return": setup_progress(db, org),
             "message": pop_flash(request),
             "provider": name_of(PROVIDER),
             "connection": connection,

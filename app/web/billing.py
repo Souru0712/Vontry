@@ -21,6 +21,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.entitlements import entitlements, has_live_subscription, state
 from app.models import SubscriptionStatus, Tenant, User
+from app.onboarding import setup_progress
 from app.orchestration.stripe_events import handle_event
 from app.plans import plan_of, sellable
 from app.security import require_permission, require_tenant, require_user
@@ -163,13 +164,16 @@ def checkout(
 @router.get("/billing/success", response_class=HTMLResponse)
 def success(
     request: Request,
+    db: Session = Depends(get_db),
     tenant: Tenant = Depends(require_tenant),
     org: OrgContext = Depends(require_permission("subscription.manage")),
 ):
     """Stripe sends them back here. The webhook is what actually grants the plan, and it may
     arrive a second either side of this page, so the page does not promise anything it cannot see."""
     return templates.TemplateResponse(
-        request, "app/billing_success.html", {"title": "You are subscribed", "tenant": tenant}
+        request,
+        "app/billing_success.html",
+        {"title": "You are subscribed", "tenant": tenant, "setup": setup_progress(db, org)},
     )
 
 
