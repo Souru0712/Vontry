@@ -1,15 +1,17 @@
 """T1.09: sign-in and emailed-link forms are throttled by account and by address (SAAS-A-03)."""
 
+import threading
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import Throttle
-from app.throttle import LOGIN_ACCOUNT, LOGIN_IP, hit, prune
+from app.throttle import LOGIN_ACCOUNT, LOGIN_IP, clear, hit, locked_for, prune, upload_wait
 from app.web import accounts
 
 OWNER = {"email": "owner@corner.test", "password": "a-good-password"}
@@ -198,6 +200,110 @@ def test_a_real_link_still_works_from_another_address(owner, mailbox):
     with visitor("198.51.100.51") as owner_phone:
         done = owner_phone.post("/verify-email", data={"token": token}, follow_redirects=False)
     assert done.status_code == 303
+
+
+# --- requests that overlap ----------------------------------------------------------------------
+
+
+@contextmanager
+def _in_step(requests: int):
+    """Hold each request after every statement on the counters until the others have run theirs,
+    so what one reads is always out of date by the time it writes. The first request that has to
+    wait for another's lock ends it: from there they run freely."""
+    step = threading.Barrier(requests)
+
+    def wait_for_the_others(conn, cursor, statement, *_):
+        if "throttles" in statement:
+            try:
+                step.wait(timeout=0.5)
+            except threading.BrokenBarrierError:
+                pass
+
+    event.listen(engine, "after_cursor_execute", wait_for_the_others)
+    try:
+        yield
+    finally:
+        event.remove(engine, "after_cursor_execute", wait_for_the_others)
+
+
+def _overlapping(*requests) -> list:
+    """What each request returns when they all run at once, each in a thread of its own."""
+    results: list = [None] * len(requests)
+    errors: list[Exception] = []
+
+    def run(index, request):
+        try:
+            results[index] = request()
+        except Exception as exc:  # noqa: BLE001 (reported by the assertion below)
+            errors.append(exc)
+
+    threads = [threading.Thread(target=run, args=pair) for pair in enumerate(requests)]
+    with _in_step(len(requests)):
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=60)
+    assert not errors, errors
+    return results
+
+
+def _attempt(act=hit) -> None:
+    with SessionLocal() as db:
+        act(db, LOGIN_ACCOUNT, OWNER["email"])
+        db.commit()
+
+
+def _attempts() -> list[int]:
+    return [row.attempts for row in _rows()]
+
+
+def test_two_first_attempts_at_once_both_count(db):
+    _overlapping(_attempt, _attempt)
+    assert _attempts() == [2]
+
+
+def test_attempts_at_once_on_a_counter_all_count_and_lock_it(db):
+    for _ in range(LOGIN_ACCOUNT.limit - 2):
+        _attempt()
+    assert locked_for(db, LOGIN_ACCOUNT, OWNER["email"]) is None
+    _overlapping(_attempt, _attempt)
+    assert _attempts() == [LOGIN_ACCOUNT.limit]
+    db.expire_all()
+    assert locked_for(db, LOGIN_ACCOUNT, OWNER["email"]) > timedelta(seconds=40)
+
+
+def test_attempts_at_once_after_the_window_start_one_new_count(db):
+    for _ in range(3):
+        _attempt()
+    _age(LOGIN_ACCOUNT.name, window_started_at=datetime.now(UTC) - timedelta(hours=1))
+    _overlapping(_attempt, _attempt)
+    assert _attempts() == [2]
+
+
+def test_a_guess_as_a_good_sign_in_clears_the_count_does_not_fail(db):
+    _attempt()
+    _overlapping(_attempt, lambda: _attempt(clear))
+    assert _attempts() in ([], [1])  # whichever came first
+
+
+def test_two_first_uploads_at_once_are_both_let_in_and_counted(db):
+    def upload():
+        with SessionLocal() as session:
+            return upload_wait(session, 1, "198.51.100.60")
+
+    assert _overlapping(upload, upload) == [None, None]
+    assert _attempts() == [2, 2]  # the business's and the address's
+
+
+def test_two_first_reset_requests_at_once_get_the_same_page(owner, mailbox):
+    def ask():
+        return visitor().post("/password/forgot", data={"email": OWNER["email"]})
+
+    pages = _overlapping(ask, ask)
+    assert [page.status_code for page in pages] == [200, 200]
+    assert all("Check your email" in page.text for page in pages)
+    assert _attempts() == [2, 2]  # the address's and the account's
+    assert len(mailbox) == 2
 
 
 # --- housekeeping -------------------------------------------------------------------------------
