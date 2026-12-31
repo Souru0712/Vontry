@@ -1,4 +1,4 @@
-/* The public pages beside the landing page: /pricing, /support and the legal pages (RD-6). They link
+/* The public pages beside the landing page: /pricing, /consultation, /support and the legal pages (RD-6). They link
    the shared sheets, then surfaces/public.css for the header, the footer and the margin they share
    with the landing page, then this one. */
 @layer surface {

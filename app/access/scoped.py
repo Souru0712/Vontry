@@ -66,6 +66,7 @@ from app.models import (
     SalesReturnLine,
     SalesTransaction,
     SalesTransactionLine,
+    SignupLink,
     SoldItem,
     StockAlias,
     StockBatch,
@@ -87,7 +88,7 @@ M = TypeVar("M", bound=Base)
 
 # Belong to no single organization: users are global identities (SAAS-T-03), reached through
 # members() or by name through app.access.system.
-GLOBAL_MODELS: frozenset[type[Base]] = frozenset({EmailSuppression, WebhookEvent, User})
+GLOBAL_MODELS: frozenset[type[Base]] = frozenset({EmailSuppression, SignupLink, WebhookEvent, User})
 
 # History that is only ever added to (DR-23): no UPDATE path exists for these.
 APPEND_ONLY: frozenset[type[Base]] = frozenset(

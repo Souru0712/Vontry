@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import timedelta
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -20,7 +21,7 @@ from app.db import get_db
 from app.entitlements import has_live_subscription
 from app.exports import KEEP as EXPORT_KEPT
 from app.models import BillingPlan, Tenant, User
-from app.plans import public_plans
+from app.plans import public_plans, sellable
 from app.security import current_user, require_org, require_tenant
 from app.support import LONGEST, SHORTEST
 from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
@@ -140,6 +141,40 @@ def pricing(
             "can_choose": business is not None and not subscribed,
             # One subscription a business: its plan and card change from the plan page.
             "subscribed": subscribed,
+        },
+    )
+
+
+# What the booking email asks for, so the first conversation starts from an answer (C-127).
+BOOKING_ASKS = (
+    "Business name:",
+    "How many locations:",
+    "How we take sales today (Square, another POS, or none):",
+    "What goes wrong with our stock now:",
+    "Times that suit us:",
+)
+
+
+def booking_email(plan: BillingPlan | None) -> str:
+    """A mailto link that opens the visitor's own email, begun for them. The site itself takes
+    nothing: a form or a booking service would be new personal data or a new sub-processor."""
+    subject = f"A consultation about {plan.name}" if plan else "A consultation"
+    body = "\r\n\r\n".join(BOOKING_ASKS)
+    return f"mailto:{get_settings().support_email}?subject={quote(subject)}&body={quote(body)}"
+
+
+@router.get("/consultation", response_class=HTMLResponse)
+def consultation(request: Request, plan: str = "", db: Session = Depends(get_db)):
+    """How a business starts (C-127); the plan is the one whose button brought the visitor."""
+    asked = sellable(db, plan)
+    return templates.TemplateResponse(
+        request,
+        "marketing/consultation.html",
+        {
+            "title": "Book a consultation",
+            "plan": asked,
+            "booking_email": booking_email(asked),
+            "trial_days": get_settings().trial_days,
         },
     )
 

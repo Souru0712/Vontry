@@ -55,6 +55,8 @@ OPEN_WHEN_READ_ONLY = {
     "/app/settings/deletion": "deleting the business works in every state (SAAS-D-04)",
     "/app/settings/deletion/cancel": "keeping the business works in every state",
     "/founder/verify": "the founder console acts for Vontry, not the business",
+    "/founder/signup-links": "the founder console acts for Vontry, not a business",
+    "/founder/signup-links/{link_id}/withdraw": "the founder console acts for Vontry",
     "/founder/tenants/{tenant_id}/jobs/{job_id}/retry": "the founder console acts for Vontry",
     "/founder/tenants/{tenant_id}/support": "support access is read-only already",
     "/founder/support/end": "leaving support access",

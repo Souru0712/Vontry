@@ -1,0 +1,13 @@
+{#- A sign-up link that opens nothing: used, withdrawn, expired or never made (C-127). It does not say
+    which. Requires: days (how long a link works). -#}
+{% extends "layouts/auth.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/structure.html" as structure %}
+{% block page %}
+{{ structure.plain_header("That link no longer works", "A sign-up link works once, for " ~ days ~ " days. Write to us and we'll send you a new one.") }}
+<div class="auth-form">
+  {{ actions.link_button("mailto:" ~ public.support_email ~ "?subject=" ~ "A new sign-up link"|urlencode, "Email us") }}
+  <p>Or write to <a href="mailto:{{ public.support_email }}">{{ public.support_email }}</a>.</p>
+</div>
+<p class="auth-links">Already signed up? <a href="/login">Log in</a>.</p>
+{% endblock %}

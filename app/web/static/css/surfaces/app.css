@@ -34,6 +34,8 @@ body[data-surface="auth"], body[data-surface="marketing"], body[data-surface="fo
 .auth-form { display: grid; gap: var(--space-4); padding: var(--space-6); background: var(--color-surface); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-md); }
 .auth-form .btn { width: 100%; }
 .auth-form .input { width: 100%; }
+.auth-form .input[readonly] { background: var(--color-surface-sunken); }
+.auth-form .field .hint { margin: 0; }
 .auth-form > p { margin: 0; color: var(--color-text-secondary); }
 .auth-form .input.code { font-family: var(--font-mono); letter-spacing: var(--tracking-label); }
 .auth-form .agree { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--text-sm); line-height: var(--leading-body); color: var(--color-text-secondary); }
@@ -52,7 +54,7 @@ body[data-surface="auth"], body[data-surface="marketing"], body[data-surface="fo
 .dark-band a:not(.btn) { color: var(--color-text-on-dark); text-underline-offset: 3px; }
 .dark-band a:focus-visible { outline: 2px solid var(--color-focus-on-dark); outline-offset: 2px; border-radius: var(--radius-sm); }
 
-/* ---- The founder console (layouts/founder.html): the application's header with its own two links ---- */
+/* ---- The founder console (layouts/founder.html): the application's header with its own links ---- */
 body[data-surface="founder"] main { flex: 1; }
 
 /* ---- Pages that stand alone: the 500, and the 404 for an address that matches no page or when signed out ---- */

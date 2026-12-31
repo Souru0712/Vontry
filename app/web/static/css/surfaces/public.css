@@ -1,5 +1,5 @@
-/* What the landing page and the other public pages share (/pricing, /terms, /privacy, /subprocessors,
-   /support): the mark, the header and the footer. It stands alone, on the tokens: the landing page
+/* What the landing page and the other public pages share (/pricing, /consultation, /terms, /privacy,
+   /subprocessors, /support): the mark, the header and the footer. It stands alone, on the tokens: the landing page
    links neither the shared sheets nor surfaces/app.css. */
 @layer surface {
 /* The page's margin: every public page's header, sections and footer share its two edges. */
@@ -22,7 +22,7 @@
 .head-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:.4rem;white-space:nowrap}
 .log-in{padding:.62rem .8rem;font-size:.94rem;font-weight:500}
 .site-head .log-in:hover{color:var(--color-accent)}
-/* "Start free" is the outlined button: a page with a dark section keeps one filled one (RD-1). */
+/* "Book a consultation" is the outlined button: a page with a dark section keeps one filled one (RD-1). */
 .ghost{display:inline-flex;align-items:center;border:1px solid var(--color-text);border-radius:var(--radius-pill);
   padding:.62rem 1.25rem;font-size:.94rem;font-weight:500;transition:border-color .18s ease,background .18s ease,color .18s ease}
 .site-head .ghost:hover{background:var(--color-text);color:var(--color-bg)}
@@ -49,9 +49,12 @@
   .head-row{grid-template-columns:auto 1fr;gap:1rem}
   .head-actions{grid-column:2}
 }
-/* On the smallest phones Log in is in the menu only. */
-@media (max-width:360px){
+/* On a phone there is no room for Log in beside the button: it is in the menu only. */
+@media (max-width:480px){
   .log-in{display:none}
+}
+@media (max-width:360px){
+  .ghost{padding-inline:.8rem}
 }
 
 /* ---- footer ----------------------------------------------------------- */

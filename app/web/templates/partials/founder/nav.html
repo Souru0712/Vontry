@@ -1,4 +1,4 @@
 {% set path = request.url.path %}
-{% for href, label in [("/founder", "Console"), ("/founder/health", "Health")] %}
+{% for href, label in [("/founder", "Console"), ("/founder/signup-links", "Sign-ups"), ("/founder/health", "Health")] %}
 <li><a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a></li>
 {% endfor %}

@@ -272,9 +272,9 @@ NOT_REDESIGNED = {
 
 def is_legacy(text: str) -> bool:
     """Whether the page's content sits in `.legacy`, by its layout's own default or its own word."""
-    if '"layouts/app.html"' in text:
+    if '"layouts/app.html"' in text or '"layouts/founder.html"' in text:
         return "block wrap_class" not in text or "legacy" in text
-    return '"layouts/founder.html"' in text or "legacy" in text
+    return "legacy" in text
 
 
 def test_only_the_pages_not_redesigned_yet_keep_the_old_spacing():

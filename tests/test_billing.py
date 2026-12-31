@@ -672,18 +672,13 @@ def test_checkout_requires_the_terms_and_states_the_renewal(client_for, stripe):
     assert "$" not in message and len(message) <= 1200  # Stripe's limit for the text
 
 
-def test_a_visitor_who_picks_a_plan_signs_up_first_then_pays(stripe):
+def test_a_customer_signs_up_on_the_agreed_plan_first_then_pays(stripe):
     """Account creation comes before checkout, so nothing is orphaned in Stripe."""
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as session:
         price_catalogue(session)
     with TestClient(app) as client:
-        assert 'name="plan" value="standalone"' in client.get("/signup?plan=standalone").text
-        assert 'name="plan" value=' not in client.get("/signup?plan=starter").text, (
-            "a retired or unknown plan is not offered"
-        )
-
         page = client.post(
             "/signup",
             data={
@@ -705,17 +700,17 @@ def test_a_visitor_who_picks_a_plan_signs_up_first_then_pays(stripe):
 
 
 def test_a_business_on_its_trial_chooses_its_plan_on_the_pricing_page(client_for, stripe):
-    """The subscription and settings pages send an Owner to /pricing; there they pay, not sign
-    up again (found in the T4.04 run)."""
+    """The subscription and settings pages send an Owner to /pricing; there they pay, not ask for
+    a consultation (found in the T4.04 run)."""
     owner = client_for(SubscriptionStatus.TRIALING, "standalone")
     page = owner.get("/pricing").text
     assert 'action="/billing/checkout"' in page
     assert 'name="plan" value="standalone"' in page
-    assert "/signup?plan=" not in page
+    assert "/consultation?plan=" not in page
 
     with TestClient(app) as visitor:
         page = visitor.get("/pricing").text
-    assert "/signup?plan=standalone" in page
+    assert "/consultation?plan=standalone" in page
     assert 'action="/billing/checkout"' not in page
 
 
@@ -743,7 +738,7 @@ def _sent_to_the_plan_page(client: TestClient, stripe: FakeStripe) -> None:
     assert stripe.created == {}, "nothing was asked of Stripe"
     pricing = client.get("/pricing").text
     assert 'href="/app/subscription"' in pricing
-    assert 'action="/billing/checkout"' not in pricing and "/signup?plan=" not in pricing
+    assert 'action="/billing/checkout"' not in pricing and "/consultation?plan=" not in pricing
     assert 'action="/billing/portal"' in client.get("/app/subscription").text
 
 

@@ -15,7 +15,7 @@ from app.config import get_settings
 from app.main import app
 from app.web.marketing import SUITS
 
-PAGES = ("/", "/pricing", "/terms", "/privacy", "/subprocessors", "/support")
+PAGES = ("/", "/pricing", "/consultation", "/terms", "/privacy", "/subprocessors", "/support")
 # What the landing page claimed before RD-6. Nothing is written to Square and its counts are never
 # read (C-34); only a count sets a balance (ADR-0047); the reading times are ours, not the owner's.
 NEVER = (
@@ -51,7 +51,7 @@ def test_no_public_page_claims_what_the_product_does_not_do(visitor):
 def test_the_length_of_the_trial_is_the_setting(visitor, monkeypatch):
     """ADR-0091: no page types it in."""
     monkeypatch.setattr(get_settings(), "trial_days", 14)
-    for page in ("/", "/pricing"):
+    for page in ("/", "/pricing", "/consultation"):
         text = flat(visitor.get(page).text)
         assert "14 days free" in text and "30 days" not in text, page
 
@@ -72,7 +72,7 @@ def test_every_public_page_has_one_header_and_its_links_open(visitor):
         assert header, page
         bar, menu = header[0].split('<details class="site-menu">')
         links = {part: re.findall(r'href="([^"]+)"', part) for part in (bar, menu)}
-        assert set(links[bar]) - {"/", "/signup"} <= set(links[menu]), page
+        assert set(links[bar]) - {"/", "/consultation"} <= set(links[menu]), page
         assert {"/support", "/terms", "/privacy", "/subprocessors", "/login"} <= set(links[menu])
         for href in {*links[bar], *links[menu]}:
             path, _, section = href.partition("#")

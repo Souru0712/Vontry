@@ -16,6 +16,7 @@ from app.plans import public_plans
 from app.support import LONGEST, SHORTEST
 from app.transform.photos import KEEP_AFTER_RECEIVED, KEEP_UNRECEIVED
 from app.web.marketing import LEGAL, SUBPROCESSORS
+from tests.browser import signup_token
 
 PAGES = ("/terms", "/privacy", "/subprocessors", "/support")
 
@@ -47,7 +48,7 @@ def test_every_public_page_has_the_landing_pages_footer_and_its_links_open(db):
             assert client.get(href).status_code == 200, href
 
 
-@pytest.mark.parametrize("page", ["/login", "/signup", "/password/forgot"])
+@pytest.mark.parametrize("page", ["/login", "/signup?token=old", "/password/forgot"])
 def test_signing_in_has_no_footer(db, page):
     """Owner, 2026-12-27. What the form needs it links itself: the Terms and Privacy Policy here
     below, and the support address on the two-step code's page (tests/test_mfa.py)."""
@@ -56,14 +57,14 @@ def test_signing_in_has_no_footer(db, page):
     assert response.status_code == 200 and footer(response.text) is None
 
 
-def test_the_landing_page_offers_signing_up_in_its_header(db):
+def test_the_landing_page_offers_a_consultation_in_its_header(db):
     with TestClient(app) as client:
-        assert {"/signup", "/login"} <= links(client.get("/").text, "header")
+        assert {"/consultation", "/login"} <= links(client.get("/").text, "header")
 
 
 def test_signing_up_names_the_terms_and_the_privacy_policy(db):
     with TestClient(app) as client:
-        form = links(client.get("/signup").text, "form")
+        form = links(client.get(f"/signup?token={signup_token('new@corner.test')}").text, "form")
     assert {"/terms", "/privacy"} <= form
 
 
@@ -73,7 +74,8 @@ SIGN_UP = {"business_name": "Corner Cafe", "email": "owner@corner.test", "passwo
 def test_signing_up_asks_for_an_unticked_box(db):
     """C-85: the person agrees by ticking it; nothing ticks it for them."""
     with TestClient(app) as client:
-        form = re.search(r"<form\b.*?</form>", client.get("/signup").text, re.S).group(0)
+        page = client.get(f"/signup?token={signup_token('new@corner.test')}").text
+    form = re.search(r"<form\b.*?</form>", page, re.S).group(0)
     box = re.search(r'<input type="checkbox" name="accept_terms"[^>]*>', form)
     assert box and "required" in box.group(0) and "checked" not in box.group(0)
 

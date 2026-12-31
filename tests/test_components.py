@@ -182,15 +182,15 @@ CASES = [
     ),
     Case(
         "forms.field",
-        "auth/signup.html",
+        "founder/signup_links.html",
         """<div class="field">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" value="{{ email or '' }}" required{% if wrong == "email" %} autofocus{% endif %} class="input" autocomplete="email"{% if wrong == "email" %} aria-invalid="true"{% endif %}>
+      <label for="email">Their email address</label>
+      <input id="email" name="email" type="email" value="{{ email or '' }}" required{% if not made %} autofocus{% endif %} class="input" autocomplete="off"{% if error %} aria-invalid="true"{% endif %}>
     </div>""",
-        """{{ forms.field("Email", "email", type="email", value=email or "", required=true,
-              autofocus=wrong == "email", attrs={"class": "input", "autocomplete": "email",
-              "aria-invalid": "true" if wrong == "email" else none}) }}""",
-        [{"email": None}, {"email": 'a"b@example.test', "wrong": "email"}],
+        """{{ forms.field("Their email address", "email", type="email", value=email or "", required=true,
+              autofocus=not made, attrs={"class": "input", "autocomplete": "off",
+              "aria-invalid": "true" if error else none}) }}""",
+        [{"email": None}, {"email": 'a"b@example.test', "error": "No.", "made": True}],
     ),
     Case(
         "forms.password_field",

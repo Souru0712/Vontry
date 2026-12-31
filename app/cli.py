@@ -236,6 +236,22 @@ def cmd_verify_email(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signup_link(args: argparse.Namespace) -> int:
+    """Make a sign-up link from the server (C-127): how the first founder account starts, since the
+    console that makes the others needs one."""
+    from app.signup_links import LIFETIME, LinkRefused, make_link
+
+    try:
+        with session_scope() as db:
+            link, address = make_link(db, args.email, args.plan)
+            plan = link.plan.name
+    except LinkRefused as exc:
+        print(f"no link made: {exc}")
+        return 1
+    print(f"{address}\nfor {plan}; works once, for {LIFETIME.days} days")
+    return 0
+
+
 def cmd_reset_mfa(args: argparse.Namespace) -> int:
     """Turn two-step sign-in off for someone who lost their phone and recovery codes. Support
     only, after confirming who is asking; they set it up again after signing in."""
@@ -695,6 +711,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("verify-email", help="mark an account's email as confirmed")
     p.add_argument("--email", required=True)
     p.set_defaults(func=cmd_verify_email)
+
+    p = sub.add_parser("signup-link", help="make a link that opens sign-up, after a consultation")
+    p.add_argument("--email", required=True)
+    p.add_argument("--plan", required=True, help="the plan agreed, e.g. complete")
+    p.set_defaults(func=cmd_signup_link)
 
     p = sub.add_parser("reset-mfa", help="turn two-step sign-in off for a locked-out person")
     p.add_argument("--email", required=True)
