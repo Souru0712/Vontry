@@ -37,7 +37,7 @@ The demo serves only this computer, so the phone reaches it through your ngrok t
 sign-in, every page and a form posted through a tunnel's https address were checked on
 2026-12-11.
 
-1. In PowerShell, from the repository, start the demo and leave it running (about four minutes
+1. In PowerShell, from the repository, start the demo and leave it running (about six minutes
    the first time each day):
 
    ```powershell

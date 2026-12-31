@@ -62,8 +62,8 @@ In the Square dashboard, for the **sandbox** application:
 
 - [ ] OAuth redirect URL: `{APP_BASE_URL}/connect/square/callback`
 - [ ] Webhook notification URL: `{APP_BASE_URL}/webhooks/square`
-- [ ] Webhook events: `inventory.count.updated`, `catalog.version.updated`, `payment.updated`,
-      `refund.created`, `refund.updated`
+- [ ] Webhook events: `order.created`, `order.updated`, `order.fulfillment.updated`,
+      `catalog.version.updated`, `oauth.authorization.revoked`
 - [ ] The webhook **signature key** into `SQUARE_WEBHOOK_SIGNATURE_KEY`
 - [ ] A sandbox seller with one location and a few inventory-tracked items
 
