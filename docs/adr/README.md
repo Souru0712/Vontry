@@ -145,3 +145,4 @@ Task status and the record of work follow the roadmap's
 | [ADR-0111](0111-personal-data-that-need-not-leave.md) | Personal data that need not leave does not: error reports without values, photos without metadata, own fonts, no names typed at the till | none | Accepted |
 | [ADR-0112](0112-pillow-imagemath-finding-accepted.md) | The audit accepts CVE-2026-137940 (Pillow 13.0.0's ImageMath, unused here) until 13.1.0 | none | Accepted |
 | [ADR-0114](0114-landing-page-motion.md) | The landing page's motion is an addition of our own: CSS and one script, no library | none | Accepted |
+| [ADR-0115](0115-sign-up-links.md) | Sign-up opens from a link the founder makes; a link lives only while it can be used | none | Proposed |

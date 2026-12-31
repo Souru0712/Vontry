@@ -27,7 +27,7 @@ answer to SAAS-T-04; Phase 2 decides.
 
 | ID | Requirement | Rel |
 |---|---|---|
-| SAAS-A-01 | Registration with email + password; password policy ≥ 10 chars, breached-password check where available | R1 |
+| SAAS-A-01 | Registration with email + password, from a link the founder sends after a consultation (C-127); password policy ≥ 10 chars, breached-password check where available | R1 |
 | SAAS-A-02 | Email verification before connecting a POS, uploading invoices (AI cost) or inviting staff [CONFIRMED C-31] | R1 |
 | SAAS-A-03 | Login with throttling per account and per IP; generic error messages [CONFIRMED C-31] | R1 |
 | SAAS-A-04 | Logout; "log out all devices" | R1 |
@@ -137,7 +137,7 @@ opening count and first day's sales entered — in the same time.
 
 | # | Step [CONFIRMED list] | Square-connected path | Standalone path |
 |---|---|---|---|
-| 1 | Create organization | Sign up → verify email → business name | Same |
+| 1 | Create organization | Open the sign-up link (C-127) → sign up with the business name → verify email | Same |
 | 2 | Configure location | Address, **time zone** (pre-filled from browser/Square), currency, business-day cutoff | Same, no Square pre-fill |
 | 3 | Add/import inventory items | Square catalog imported as sellable products; ingredients added via CSV import, starter template (R1.1) or quick-add grid | CSV import, starter template (R1.1) or quick-add grid |
 | 4 | Configure units | Display units per item; purchase packs; cross-dimension conversions prompted when a recipe needs them | Same |
