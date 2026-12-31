@@ -22,7 +22,7 @@ def test_public_pages_render(client):
     assert client.get("/healthz").json()["status"] == "ok"
 
 
-def test_signup_creates_a_workspace_and_lands_on_the_dashboard(client):
+def test_signup_creates_a_workspace_then_opens_the_dashboard(client):
     response = client.post(
         "/signup",
         data={
@@ -33,6 +33,9 @@ def test_signup_creates_a_workspace_and_lands_on_the_dashboard(client):
         },
         follow_redirects=True,
     )
+    # The link names the plan, so paying now or later comes first (C-126, C-127).
+    assert response.status_code == 200 and "Skip for now" in response.text
+    response = client.get("/app")
     assert response.status_code == 200
     assert "Rosewood Coffee" in response.text
     assert "Connect Square" in response.text

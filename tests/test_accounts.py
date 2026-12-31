@@ -12,6 +12,7 @@ from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import AuthToken, EmailLog, Location, Tenant, User
 from app.web import accounts
+from tests.browser import signup_token
 from tests.sample_files import jpeg
 
 OWNER = {"email": "owner@corner.test", "password": "a-good-password"}
@@ -243,7 +244,6 @@ def test_the_sign_up_form_starts_empty(db):
     """A template global named like a form's field once filled it (RD-1): an unset name in a page
     reads as empty only while nothing else has it."""
     with TestClient(app) as visitor:
-        page = visitor.get("/signup").text
-    for field in ("business_name", "email"):
-        tag = re.search(rf'<input id="{field}"[^>]*>', page).group(0)
-        assert re.search(r'value="([^"]*)"', tag).group(1) == ""
+        page = visitor.get(f"/signup?token={signup_token('new@corner.test')}").text
+    tag = re.search(r'<input id="business_name"[^>]*>', page).group(0)
+    assert re.search(r'value="([^"]*)"', tag).group(1) == ""

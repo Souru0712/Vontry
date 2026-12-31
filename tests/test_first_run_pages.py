@@ -11,6 +11,7 @@ from app.access.permissions import role_permissions
 from app.items import NewItem, add_package, create_item
 from app.models import InventoryItem, User
 from app.onboarding import answer_payments, set_skipped, setup_progress
+from tests.browser import signup_token
 
 OWNER = {"email": "owner@rosewood.test", "password": "a-good-password"}
 SIGN_UP = {
@@ -72,11 +73,9 @@ def test_signing_up_says_what_is_free_and_which_plan(client, monkeypatch):
     from app.config import get_settings
 
     monkeypatch.setattr(get_settings(), "trial_days", 21)
-    page = client.get("/signup").text
-    assert "21 days free, with Square or without a POS. No card needed." in page
-    assert "21 days free on Vontry Complete. No card needed." in (
-        client.get("/signup?plan=complete").text
-    )
+    token = signup_token("new@juniper.test", "standalone")
+    page = client.get(f"/signup?token={token}").text
+    assert "21 days free on Vontry Standalone. No card needed." in page
 
 
 @pytest.mark.parametrize(
@@ -84,7 +83,6 @@ def test_signing_up_says_what_is_free_and_which_plan(client, monkeypatch):
     [
         ("accept_terms", {"accept_terms": ""}),
         ("password", {"password": "short"}),
-        ("email", {"email": OWNER["email"]}),
     ],
 )
 def test_a_refused_sign_up_marks_the_field_and_keeps_the_rest(client, wrong, typed):
@@ -95,6 +93,16 @@ def test_a_refused_sign_up_marks_the_field_and_keeps_the_rest(client, wrong, typ
     assert 'value="Juniper"' in field(page.text, "business_name")
     assert "checked" in field(page.text, "accept_terms") or wrong == "accept_terms"
     assert "value=" not in field(page.text, "password")
+
+
+def test_an_address_that_got_an_account_since_its_link_was_made_is_told_to_log_in(client, db):
+    """By an invitation, say. Nothing on the form would put it right, so no field is marked."""
+    token = signup_token("new@juniper.test")
+    db.add(User(email="new@juniper.test", password_hash="x"))  # noqa: S106 (no real password)
+    db.commit()
+    page = client.post("/signup", data={**SIGN_UP, "token": token})
+    assert page.status_code == 400 and "already has an account. Log in instead." in page.text
+    assert "aria-invalid" not in page.text
 
 
 def test_picking_a_plan_offers_paying_now_or_later_and_sends_nobody_on(client):

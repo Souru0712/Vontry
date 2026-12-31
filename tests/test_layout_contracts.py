@@ -43,7 +43,7 @@ PARTIALS = {
 }
 # Errors where no header can be relied on; the other error pages are the application's.
 STANDALONE = {"errors/404_alone.html", "errors/500.html"}
-MARKETING = {"/", "/pricing", "/terms", "/privacy", "/subprocessors", "/support"}
+MARKETING = {"/", "/pricing", "/consultation", "/terms", "/privacy", "/subprocessors", "/support"}
 SURFACE = re.compile(r'<body data-surface="([a-z]*)">')
 
 
@@ -192,7 +192,7 @@ def test_each_page_a_visitor_opens_states_the_surface_and_header_of_its_area(db)
                 "content-type", ""
             ):
                 seen[route.path] = shown(response.text)
-    assert set(MARKETING) | {"/login", "/signup"} <= set(seen), sorted(seen)
+    assert set(MARKETING) | {"/login"} <= set(seen), sorted(seen)
     wrong = {path: got for path, got in seen.items() if got != expected(path)}
     assert wrong == {}
 
@@ -220,7 +220,7 @@ def test_the_page_of_a_refused_change_has_the_application_header(corner):  # noq
 
 
 def test_every_founder_page_has_the_founder_header(founder):  # noqa: F811
-    """N-2 and N-12 (C-81 D-2, C-93): Console, Health and Log out on all four pages; the
+    """N-2 and N-12 (C-81 D-2, C-93): the console's links and Log out on each page; the
     business page shows no application navigation and none of that business's notices."""
     _open(founder)
     with SessionLocal() as db:
@@ -231,13 +231,19 @@ def test_every_founder_page_has_the_founder_header(founder):  # noqa: F811
     for path in (
         "/founder",
         "/founder/health",
+        "/founder/signup-links",
         "/founder/verify",
         f"/founder/tenants/{business_id}",
     ):
         html = founder.get(path).text
         head = html.split("</header>", 1)[0].split("<header", 1)[1]
         assert shown(html) == ("founder", "founder"), path
-        assert re.findall(r'<a [^>]*href="([^"]+)"', head) == ["/", "/founder", "/founder/health"]
+        assert re.findall(r'<a [^>]*href="([^"]+)"', head) == [
+            "/",
+            "/founder",
+            "/founder/signup-links",
+            "/founder/health",
+        ]
         assert 'action="/logout"' in head, path
         assert "will be deleted on" not in html, path
 

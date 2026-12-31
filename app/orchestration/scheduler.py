@@ -38,6 +38,7 @@ from app.observability import log_context, new_request_id
 from app.orchestration.health import record_snapshot
 from app.orchestration.receiving import expire_photos
 from app.orchestration.subscriptions import expire_due_trials
+from app.signup_links import delete_expired
 from app.throttle import prune
 from app.transform.integrity import SCHEDULER
 from app.transform.retention import POS_COPIES_KEPT
@@ -283,6 +284,17 @@ def prune_throttles() -> None:
         log.exception("could not prune throttle counters")
 
 
+def delete_expired_signup_links() -> None:
+    """An unused sign-up link is deleted with the address it was for (C-127)."""
+    try:
+        with session_scope() as db:
+            deleted = delete_expired(db)
+        if deleted:
+            log.info("deleted %s expired sign-up links", deleted)
+    except Exception:
+        log.exception("could not delete expired sign-up links")
+
+
 def _job(func: Callable[[], None]) -> Callable[[], None]:
     """Each run of a job gets its own id on every line it logs, as a web request does."""
 
@@ -400,6 +412,14 @@ def _add_jobs(scheduler: BaseScheduler) -> None:
         hour=3,
         minute=25,
         id="prune_throttles",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _job(delete_expired_signup_links),
+        "cron",
+        minute=50,
+        id="delete_expired_signup_links",
         max_instances=1,
         coalesce=True,
     )

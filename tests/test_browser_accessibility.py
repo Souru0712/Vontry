@@ -151,7 +151,7 @@ LANDING_LAYOUT = """() => {
   const name = e => e.className || e.tagName;
   const off = (s, side, edge) => Math.abs(box(s)[side] - edge) > 1 ? [`${s} ${side}`] : [];
   const left = box('.d1').left, right = box('.mk-card').right;
-  // The header ends in "Start free", or below 900 px in the menu.
+  // The header ends in "Book a consultation", or below 900 px in the menu.
   const last = [...document.querySelectorAll('.head-actions > *')]
     .map(e => e.getBoundingClientRect()).filter(b => b.width).at(-1).right;
   return {

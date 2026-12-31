@@ -35,6 +35,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Membership, User
+from tests.browser import signup_token
 from tests.parity import MASK_SCRIPT, UNREADABLE, browser_masks, compare, page_slug, report
 from tests.test_browser_accessibility import employee, live, sign_in, urls  # noqa: F401
 from tests.test_isolation import world  # noqa: F401  (the fixture, by name)
@@ -170,8 +171,8 @@ def test_capture_every_page_for_each_person(live, monkeypatch):  # noqa: F811
                 page = context.new_page()
                 if credentials == "founder":
                     _founder(monkeypatch)
-                    page.goto(f"{base}/signup")
-                    for field in ("business_name", "email", "password"):
+                    page.goto(f"{base}/signup?token={signup_token(FOUNDER['email'])}")
+                    for field in ("business_name", "password"):
                         page.fill(f"#{field}", FOUNDER[field])
                     page.check("input[name=accept_terms]")  # required since T4.12 (C-85)
                     page.click("button[type=submit]")

@@ -12,8 +12,7 @@ from app.audit import record_audit
 from app.db import get_db
 from app.entitlements import start_trial, trial_days
 from app.mfa import start_challenge
-from app.models import BillingPlan, Membership, Tenant, User
-from app.plans import DEFAULT_PLAN, plan_by_code, sellable
+from app.models import Membership, SignupLink, Tenant, User
 from app.security import (
     MIN_PASSWORD_LENGTH,
     choose_membership,
@@ -26,6 +25,7 @@ from app.security import (
     revoke_sessions,
     verify_password,
 )
+from app.signup_links import LIFETIME, live_link, spend
 from app.throttle import LOGIN_ACCOUNT, LOGIN_IP, clear, client_ip, hit, locked_for, retry_after
 from app.web.accounts import send_link
 from app.web.marketing import LEGAL
@@ -37,14 +37,19 @@ TOO_MANY = "Too many attempts. Wait a few minutes and try again, or reset your p
 UNAGREED = "Tick the box to agree to the Terms of Service before creating the workspace."
 
 
-def _signup_page(request: Request, plan: BillingPlan | None, status_code: int = 200, **typed: str):
-    """The form; after a refusal, `error` says why, `wrong` names the field and the rest is kept."""
+def _signup_page(
+    request: Request, link: SignupLink, token: str, status_code: int = 200, **typed: str
+):
+    """The form; after a refusal, `error` says why, `wrong` names a field to put right and the rest
+    is kept."""
     return templates.TemplateResponse(
         request,
         "auth/signup.html",
         {
-            "title": "Start free",
-            "plan": plan,
+            "title": "Create your workspace",
+            "email": link.email,
+            "plan": link.plan,
+            "token": token,
             "trial_days": trial_days(),
             "min_password": MIN_PASSWORD_LENGTH,
             **typed,
@@ -53,23 +58,39 @@ def _signup_page(request: Request, plan: BillingPlan | None, status_code: int = 
     )
 
 
+def _link_gone(request: Request, status_code: int = 200):
+    """The same words for a used, withdrawn, expired or invented link."""
+    return templates.TemplateResponse(
+        request,
+        "auth/signup_link_gone.html",
+        {"title": "That link no longer works", "days": LIFETIME.days},
+        status_code=status_code,
+    )
+
+
 @router.get("/signup", response_class=HTMLResponse)
-def signup_form(request: Request, plan: str = "", db: Session = Depends(get_db)):
-    return _signup_page(request, sellable(db, plan))
+def signup_form(request: Request, token: str = "", db: Session = Depends(get_db)):
+    """Opens only from a link the founder sent (C-127); without one, how to ask for it."""
+    if not token:
+        return RedirectResponse("/consultation", status_code=303)
+    link = live_link(db, token)
+    return _link_gone(request) if link is None else _signup_page(request, link, token)
 
 
 @router.post("/signup")
 def signup(
     request: Request,
-    business_name: str = Form(...),
-    email: str = Form(...),
-    password: str = Form(...),
-    plan: str = Form(""),
+    token: str = Form(""),
+    business_name: str = Form(""),
+    password: str = Form(""),
     accept_terms: str = Form(""),
     db: Session = Depends(get_db),
 ):
-    email = email.strip().lower()
-    chosen = sellable(db, plan)
+    link = live_link(db, token)
+    if link is None:
+        return _link_gone(request, 400)
+    # Who may sign up, and on which plan, is what the link says, never what the form does.
+    email, plan = link.email, link.plan
     wrong = problem = ""
     if accept_terms != "on":  # C-85; the form's `required` alone is not relied on
         wrong, problem = "accept_terms", UNAGREED
@@ -77,26 +98,23 @@ def signup(
         wrong = "password"
         problem = f"Use at least {MIN_PASSWORD_LENGTH} characters for your password."
     elif email_taken(db, email):
-        wrong, problem = "email", "That email already has an account. Log in instead."
+        problem = "That email already has an account. Log in instead."
     if problem:
         return _signup_page(
             request,
-            chosen,
+            link,
+            token,
             400,
             error=problem,
             wrong=wrong,
             business_name=business_name,
-            email=email,
             agreed=accept_terms,
         )
+    if not spend(db, link.id):
+        return _link_gone(request, 400)
 
-    # The trial is of the plan they picked, or the default plan (PD-56).
-    tenant = start_trial(
-        Tenant(
-            name=business_name.strip() or "My business",
-            billing_plan=chosen or plan_by_code(db, DEFAULT_PLAN),
-        )
-    )
+    # The trial is of the plan agreed in the consultation (PD-56, C-127), and starts now.
+    tenant = start_trial(Tenant(name=business_name.strip() or "My business", billing_plan=plan))
     db.add(tenant)
     db.flush()
     user = User(email=email, password_hash=hash_password(password))
@@ -119,14 +137,11 @@ def signup(
     db.flush()
     send_link(db, user, "verify_email")
     db.commit()
-    # Someone who picked a plan on the way in may pay for it now or start the trial without a card;
-    # everyone else starts their trial in the app. The account exists either way, so nothing is
-    # orphaned in Stripe and nobody types their details twice.
-    if chosen is not None:
-        return templates.TemplateResponse(
-            request, "auth/to_checkout.html", {"title": "One more step", "plan": chosen}
-        )
-    return RedirectResponse("/app", status_code=303)
+    # They may pay now or start the trial without a card. The account exists either way, so nothing
+    # is orphaned in Stripe and nobody types their details twice.
+    return templates.TemplateResponse(
+        request, "auth/to_checkout.html", {"title": "One more step", "plan": plan}
+    )
 
 
 @router.get("/login", response_class=HTMLResponse)

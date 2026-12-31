@@ -174,3 +174,16 @@ policies") and on the Checkout session in Stripe, which is the evidence to give 
 | A court or government demand for business data | Before disclosing anything | Try to redirect it to the business, tell the business unless the law forbids it, disclose only what is required; call the attorney | §9.10 |
 
 A notice of breach or of a legal claim must also come by post to the address in §21.1: check it.
+
+## 8. Bring a business in
+
+A business starts with a consultation and signs up from a link of yours (C-127, ADR-0115).
+
+1. It writes to the support address, from the site's "Book a consultation". Agree a time, then its plan.
+2. `/founder` → Sign-ups: its email address and the plan, then **Make the link**. Copy the link at once: it
+   is shown only then. Send it from your own email. It works once, for seven days.
+3. It signs up with that address, and its free trial begins. A lost or expired link: make another for the
+   same address; an earlier one stops working. Sent to the wrong person: **Withdraw**.
+4. Your own first account has no console to make its link. On the server, run
+   `python -m app.cli signup-link --email <your address> --plan complete` and open the link; then turn on
+   two-step sign-in and set `FOUNDER_EMAILS` (NEEDS-YOU 3b).

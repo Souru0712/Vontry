@@ -75,7 +75,8 @@ Supplier ─► PO (R1.1) ─► Receiving ◄─ Invoice
 ## WF-01 Business registration and onboarding
 
 Steps:
-1. Owner signs up (email, password) and verifies email.
+1. After a consultation, Owner opens the sign-up link the founder sent for their address and plan
+   (C-127), signs up (business name, password) and verifies email.
 2. Answers **"How do you take payments today?"** → Scenario A (Connected/Complete), B
    (Standalone), C (wants a POS → Standalone or supported POS + Complete; interest recorded).
 3. Creates organization (business name) and first location (address, **time zone**, currency,
@@ -86,10 +87,10 @@ Steps:
 
 | Field | Detail |
 |---|---|
-| Trigger | Prospect signs up |
+| Trigger | Prospect opens the sign-up link the founder sent |
 | Actor | Owner |
-| Preconditions | None |
-| Inputs | Email, password, business name, location details, POS situation |
+| Preconditions | A sign-up link that still works (C-127, ADR-0115) |
+| Inputs | Password, business name, location details, POS situation; the email and the plan are the link's |
 | System behavior | Creates organization, location, Owner membership, subscription (trialing/active), entitlement set, onboarding checklist; restricts POS connection, invoice extraction and invitations until email is verified |
 | Ledger effects | None |
 | Records created | User, Organization, BusinessLocation, Membership (Owner), Subscription, SalesSource (mode default per answer), AuditEvent |

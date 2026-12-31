@@ -149,8 +149,8 @@ app/web/static/
 │   ├── surfaces/
 │   │   ├── marketing.css          from landing.css, on shared tokens
 │   │   ├── landing-motion.css     how the landing page's parts arrive (ADR-0114)
-│   │   ├── public.css             the header, footer and margin all six public pages share
-│   │   ├── public-pages.css       pricing, support and the legal pages (RD-6)
+│   │   ├── public.css             the header, footer and margin all seven public pages share
+│   │   ├── public-pages.css       pricing, consultation, support and the legal pages (RD-6, T4.19)
 │   │   ├── app.css                app header, nav, switcher, floor tiles
 │   │   ├── auth.css               narrow form column
 │   │   └── founder.css
@@ -159,6 +159,7 @@ app/web/static/
 ├── js/landing-motion.js           when each part of the landing page plays (ADR-0114)
 ├── js/show-password.js            Show and Hide in a password field (RD-2)
 ├── js/quantity.js                 − and + beside a quantity (RD-2, C-108)
+├── js/copy.js                     Copy beside a field to send on (T4.19)
 ├── vendor/zxing.min.js            unchanged
 └── landing.css                    kept until FE-6 wave B, removed in FE-7 with approval
 ```

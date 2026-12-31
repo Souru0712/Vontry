@@ -4,7 +4,7 @@
 <div class="pub-head">
   <p class="pub-label">Pricing</p>
   <h1>One product, with or without a POS</h1>
-  <p class="pub-lede">{{ trial_days }} days free on the plan you pick. No card needed, and you can cancel any time.</p>
+  <p class="pub-lede">{{ trial_days }} days free on your plan. No card needed, and you can cancel any time.</p>
 </div>
 
 <div class="pub-plans">
@@ -26,7 +26,7 @@
       {% elif subscribed %}
         {{ actions.link_button("/app/subscription", "Go to your plan") }}
       {% else %}
-        {{ actions.link_button("/signup?plan=" ~ plan.code, "Start " ~ plan.name) }}
+        {{ actions.link_button("/consultation?plan=" ~ plan.code, "Ask about " ~ plan.name) }}
         <p class="after">{{ trial_days }} days free{% if plan.price %}, then {{ plan.price }} {{ plan.per }}{% endif %}.</p>
       {% endif %}
     </div>
@@ -47,6 +47,9 @@
   <h2>Questions we get asked</h2>
   <div>
     <dl class="pub-questions">
+      <dt>How do I start?</dt>
+      <dd>With <a href="/consultation">a consultation</a>. We look at what your business needs and agree a
+        plan, then send you a link to sign up.</dd>
       <dt>Do I have to change how I use Square?</dt>
       <dd>No. Vontry reads your Square catalog and orders; it never changes your stock in Square.</dd>
       <dt>I have another POS, or none. Can I still use it?</dt>

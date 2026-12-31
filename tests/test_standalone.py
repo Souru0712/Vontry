@@ -117,7 +117,9 @@ def test_ac_sal_01_every_r1_workflow_with_no_pos(db, no_pos):
             "password": "a-long-enough-password",
         },
     )
-    assert signed_up.url.path == "/app"
+    # The link names a plan, so paying now or later is asked first (C-126, C-127).
+    assert signed_up.status_code == 200 and "Skip for now" in signed_up.text
+    assert client.get("/app", follow_redirects=False).status_code == 200
     tenant = db.scalars(select(Tenant).where(Tenant.name == "Corner Juice")).one()
 
     # Onboarding: no POS, a location, items from a file.

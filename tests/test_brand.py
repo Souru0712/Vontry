@@ -46,7 +46,7 @@ def test_no_string_in_the_app_names_an_old_product():
     assert found == [], "\n".join(found)
 
 
-@pytest.mark.parametrize("page", ["/", "/pricing", "/login", "/signup"])
+@pytest.mark.parametrize("page", ["/", "/pricing", "/consultation", "/login", "/signup?token=old"])
 def test_public_pages_say_vontry(db, page):
     with TestClient(app) as client:
         response = client.get(page)

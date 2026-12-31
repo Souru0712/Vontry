@@ -5,6 +5,57 @@ issues · decisions · next task.
 
 ---
 
+## 2026-12-31 — T4.19: consultation first, and sign-up by link (C-127)
+
+Owner: "Start T4.19", shown in the demo first, then "when you are finished commit and push and merge".
+
+**Implemented**
+
+| Where | What changed |
+|---|---|
+| Public pages | Every button that opened sign-up now opens `/consultation`: "Book a consultation", or "Ask about <plan>" on a plan's card. The page says what is talked through and what happens next, and its button opens the visitor's own email, already begun. The site takes nothing |
+| `/signup` | Opens only from a link. The email and the plan are the link's, whatever the form says. No link: the consultation page. A used, withdrawn, expired or invented one: "That link no longer works", with whom to write to |
+| After signing up | Every link names a plan, so everyone sees "Continue to payment" or "Skip for now" (C-126). The 30 days start when the workspace is made, with no card (C-44) |
+| `/founder/signup-links` | The founder picks an address and a plan, copies the link, shown once, and can withdraw it. Behind the console's two-step code |
+| `app.cli signup-link` | Makes one from the server, for the founder's own first account |
+
+A link works once, for seven days; only its token's hash is kept, and the row, address included, is deleted
+when it is used, withdrawn or expired (hourly) (ADR-0115).
+
+**Verified**
+- `tests/test_signup_links.py` (new): a link used once, by two at the same moment, expired, withdrawn, replaced,
+  or with another email or plan typed into the form; no public page links to `/signup`; what the log leaves out;
+  the page, the command and the hourly job.
+- `tests/test_browser_first_run.py`, `test_browser_public_pages.py` (CI): axe and width on the consultation page,
+  sign-up from a link, a dead link and the founder's page, whose Copy puts the whole link on the clipboard.
+- The whole way in a browser at 320, 375, 480 and 1280 px, on a throwaway server: no console error.
+- Full suite on SQLite: 1924 passed, 37 skipped (PostgreSQL only, run in CI), 1 failed: `test_standalone.py` still
+  expected sign-up to open the dashboard at once. Its step was put right and the file run again: passed. After that
+  run the header's button also lost a few pixels at 320 px, and what it touches was run again: passed. The
+  browser tests pass. `ruff`, `mypy` and `scripts/check_docs.py` clean.
+- Not checked: Stripe's own page, the visitor's email program, Firefox, Safari, a real phone, a screen reader.
+
+**Files changed**
+- New: `app/signup_links.py`, migration `d3f8b1c6a9e4` (additive, one table), `marketing/consultation.html`,
+  `auth/signup_link_gone.html`, `founder/signup_links.html`, `js/copy.js`, `tests/test_signup_links.py`, ADR-0115.
+- `models.py`, `access/scoped.py`, `cli.py`, `orchestration/scheduler.py`, `web/auth.py`, `web/founder.py`,
+  `web/marketing.py`; the sign-in, sign-up, landing, pricing and header templates; `layouts/founder.html`, whose
+  pages can now leave the old spacing as the application's do; `public.css`, `app.css`, `components.css`.
+- Tests that opened `/signup` directly: `tests/browser.py` makes the link for them.
+- Docs: PD-101, SAAS_REQUIREMENTS §2 and §5, BUSINESS_WORKFLOWS WF-01, DESIGN_SCREEN_SPECS, RUNBOOKS §8, NEEDS-YOU,
+  the T4.19 entry, FRONTEND_ARCHITECTURE_PLAN.
+
+**Open issues**
+- The owner asked for the merge without having reviewed the wording, so T4.19 stays In review until PD-101 is
+  answered.
+- `CLAUDE.md` has no line for `app/signup_links.py` yet, and still says six public pages: left to the owner.
+- No contract notice is owed (C-84): no price, legal text or sub-processor changes; Terms §1.2 and §5.1 still
+  read true.
+
+**Decisions for the owner:** PD-101, the consultation page's wording ("free" included) and the link's rules.
+
+**Next task:** RD-3, RD-4 or RD-5.
+
 ## 2026-12-29 — RD-2: first run, sign-up to the opening count (C-126)
 
 Owner: "Start RD-2", with the pages drafted here and shown in the demo, then "Approve the drafts".

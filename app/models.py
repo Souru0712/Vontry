@@ -209,6 +209,25 @@ class BillingPlan(Base):
     entitlement: Mapped[Entitlement] = relationship(back_populates="plan", uselist=False)
 
 
+class SignupLink(Base):
+    """A link that opens sign-up for one email address on one plan, once (C-127, T4.19).
+
+    Written only by `app/signup_links.py`, which deletes it once it is used, withdrawn or expired.
+    Only the token's hash is stored.
+    """
+
+    __tablename__ = "signup_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    plan_id: Mapped[int] = mapped_column(ref("plans.id"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    plan: Mapped[BillingPlan] = relationship()
+
+
 class Entitlement(Base):
     """What a plan entitles a business to (E-02, SAAS-B-17): the sales modes it may use, how
     many active locations, the capability flags beyond the core, and usage limits. Core

@@ -126,6 +126,8 @@ Without `SMTP_HOST`, email is written to the log instead of sent.
 
 ## 3b. The founder console (T4.07)
 
+- [ ] On a new server, make your own account's sign-up link first (sign-up opens only from a link since
+      T4.19): `python -m app.cli signup-link --email <your address> --plan complete`
 - [ ] Turn on two-step sign-in on your own account (Settings → Two-step sign-in)
 - [ ] Put that account's email in `.env` as `FOUNDER_EMAILS` (comma-separate more than one) and
       restart. Then `/founder` asks for a fresh code and opens for 30 minutes; entering a

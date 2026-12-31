@@ -1,0 +1,51 @@
+{#- Links that open sign-up, made after a consultation (C-127, T4.19). Requires: plans, links, days.
+    Right after making one: made and address, which is shown this once. After a refusal: error,
+    email, chosen. -#}
+{% extends "layouts/founder.html" %}
+{% import "components/actions.html" as actions %}
+{% import "components/feedback.html" as feedback %}
+{% import "components/forms.html" as forms %}
+{% import "components/structure.html" as structure %}
+{% block wrap_class %}wrap{% endblock %}
+{% block content %}
+{{ structure.page_header(request, "Sign-up links", "Make one once you have agreed a plan with a business. Vontry does not send it: paste it into your own email.") }}
+{% if made %}
+<section class="form-panel">
+  <h2>Send this to {{ made.email }}</h2>
+  <div class="field">
+    <label for="address">Sign-up link</label>
+    <div class="reveal"><input class="input" id="address" value="{{ address }}" readonly><button type="button" data-copy="address" hidden>Copy</button></div>
+  </div>
+  <p class="hint">For {{ made.plan.name }}. It works once, until {{ made.expires_at|local }}. Copy it now: it is not shown again.</p>
+</section>
+<script src="{{ asset_url('js/copy.js') }}"></script>
+{% endif %}
+{% if error %}{% call feedback.notice("error", "alert") %}{{ error }}{% endcall %}{% endif %}
+{% call actions.post_form(request, "/founder/signup-links", "form-panel") %}
+  {{ forms.field("Their email address", "email", type="email", value=email or "", required=true, autofocus=not made, attrs={"class": "input", "autocomplete": "off", "aria-invalid": "true" if error else none}) }}
+  {% call forms.select_field("The plan you agreed", "plan", attrs={"class": "input select", "required": ""}) %}
+    <option value="">Pick a plan</option>
+    {% for plan in plans %}<option value="{{ plan.code }}"{% if plan.code == chosen %} selected{% endif %}>{{ plan.name }}</option>{% endfor %}
+  {% endcall %}
+  {{ actions.button("Make the link") }}
+{% endcall %}
+
+<section>
+<h2 class="section-title">Links that still work</h2>
+{% if links %}
+<div class="table-wrap l-measure-lg"><table class="data">
+  <thead><tr><th>For</th><th>Plan</th><th>Works until</th><th></th></tr></thead>
+  <tbody>
+    {% for link in links %}
+    <tr>
+      <td class="c-name"><strong>{{ link.email }}</strong></td><td>{{ link.plan.name }}</td><td>{{ link.expires_at|local }}</td>
+      <td class="c-sum">{{ link.plan.name }}, until {{ link.expires_at|local }}</td>
+      <td class="c-act">{% call actions.post_form(request, "/founder/signup-links/" ~ link.id ~ "/withdraw", confirm="Withdraw the link for " ~ link.email ~ "? It stops working.") %}{{ actions.button("Withdraw", "secondary", "small", attrs={"aria-label": "Withdraw the link for " ~ link.email}) }}{% endcall %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p>None.</p>{% endif %}
+</section>
+<p class="small muted l-measure-md">A link leaves this list once it is used, withdrawn or {{ days }} days old. To replace one, make it again for the same address: the earlier link stops working.</p>
+{% endblock %}

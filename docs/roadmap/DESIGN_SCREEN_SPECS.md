@@ -170,7 +170,7 @@ error pages `templates/errors/`.
 - **Job:** the frame each surface shares; step 1 designs the frames, later steps their pages.
 - **Approved change (owner, 2026-12-26; RD-1 round 1):** the page grain goes, on every surface. The
   founder header reuses the application header's classes, with its own two links and no phone bar. On a
-  public page with a dark section the header's "Start free" is secondary.
+  public page with a dark section the header's button is secondary.
 - **Changed (owner, 2026-12-27):** the public pages share one footer, the landing page's; signing in and
   signing up have none, so a page there that names support links the address itself.
 
@@ -217,19 +217,20 @@ The checklist's other steps open screens designed in their own step:
 answered; ONB-10 and ONB-12 were in RD-1, and ONB-11 is Today's (RD-3).*
 
 ### 2.1 Sign up
-- **Route · template:** `GET/POST /signup` · `auth/signup.html`.
-- **Who:** a visitor.
+- **Route · template:** `GET/POST /signup?token=…` · `auth/signup.html`, or `auth/signup_link_gone.html`
+  for a link that opens nothing (C-127, ADR-0115). Without a link, `/consultation` (§6.4).
+- **Who:** someone with the link the founder sent after a consultation.
 - **Job:** create a business and an account.
 - **Primary action:** "Create workspace".
-- **Shows:** business name, email, password, acceptance of the Terms; the chosen plan when one is
-  passed from Pricing.
-- **States:** empty; error (the field at fault marked, the rest kept but for the password); with a plan.
+- **Shows:** business name, the link's email (read-only) and plan, password, acceptance of the Terms.
+- **States:** empty; error (the field at fault marked, the rest kept but for the password); a used,
+  withdrawn, expired or unknown link, which all say the same.
 - **Audit:** ONB-01, ONB-02, ONB-13.
 - **Keep:** one action; the Terms acceptance, which is recorded (C-85).
 - **Must not:** print a price or a trial length (they come from the catalogue and settings).
 
 ### 2.2 Checkout hand-off and "You are subscribed"
-- **Routes · templates:** after sign-up with a plan · `auth/to_checkout.html` (POST
+- **Routes · templates:** after sign-up · `auth/to_checkout.html` (POST
   `/billing/checkout`); `GET /billing/success` · `app/billing_success.html`.
 - **Who:** the new Owner (`subscription.manage`).
 - **Job:** hand over to Stripe Checkout; come back subscribed.
@@ -815,12 +816,12 @@ Not named in B-8's steps; designed here because they share sign-up's layout (con
   as a draft to check, C-71); dates (batches and expiry); with or without a POS (Connected and
   Standalone); pricing from the catalogue. As built (C-125), the opening text and the plan cards say
   that it works with or without a POS; there is no section for it.
-- **Header:** the same on all six public pages; from 900 px down, a menu holds its links, Log in and the
-  legal pages.
+- **Header:** the same on all seven public pages; from 900 px down, a menu holds its links, Log in and the
+  legal pages, and from 480 px down Log in is only there (PD-101).
 - **Motion** (C-124, ADR-0114): the stock card sells two lattes and falls below its reorder point; the
   delivery note is read, converted and flagged; headings, facts, cards, the loop and the plans arrive as
   they are reached. Each plays once and ends on the page as drawn.
-- **Primary action:** "Start free" (sign-up).
+- **Primary action:** "Book a consultation" (§6.4; C-127).
 - **Audit:** **MKT-01** (defect D-4), MKT-02, MKT-04, MKT-05: answered in RD-6.
 - **Must not:** claim write-back (C-34); name a price or trial length in text; invent metrics,
   logos or testimonials; count a price up; move in a way that changes where anything ends.
@@ -829,7 +830,7 @@ Not named in B-8's steps; designed here because they share sign-up's layout (con
 - **Route · template:** `/pricing` · `marketing/pricing.html`.
 - **Shows:** the plans from the catalogue (price, or "announced at launch" when none is set);
   whom each plan suits (MKT-05); what every plan includes; questions.
-- **Primary action:** "Choose <plan>" (to sign-up).
+- **Primary action:** "Ask about <plan>" (§6.4), or "Choose <plan>" for a signed-in Owner.
 - **States:** a price set; no price; signed in (`can_choose`); already subscribed
   (`subscribed`: "Go to your plan", a link to `/app/subscription`, in place of "Choose <plan>").
 - **Audit:** MKT-03, MKT-05, MKT-06: answered in RD-6. ONB-03 is the sign-up form's (RD-2).
@@ -843,6 +844,15 @@ Not named in B-8's steps; designed here because they share sign-up's layout (con
 - **Keep:** "Never send a password"; the sub-processors table with its notice period; the
   draft banner while it applies.
 - **Must not:** edit the legal text.
+
+### 6.4 Book a consultation
+- **Route · template:** `/consultation`, `?plan=` from a plan's card · `marketing/consultation.html` (T4.19,
+  C-127; the wording is PD-101's).
+- **Who:** a visitor, from every public button and from "New here?" on Log in.
+- **Primary action:** "Email us to book": the visitor's own email opens, its subject and questions written.
+- **Shows:** what is talked through, what to write, what happens next, and what to do with a link that no
+  longer works; the support address as text too.
+- **Must not:** take or keep anything a visitor types (C-84).
 
 ---
 
@@ -958,10 +968,11 @@ Not named in B-8's steps; designed here because they share sign-up's layout (con
 
 ### 7.14 Founder console
 - **Routes · templates:** `/founder/verify`, `/founder`, `/founder/tenants/{id}`,
-  `/founder/health` · `founder/…`.
+  `/founder/health`, `/founder/signup-links` · `founder/…`.
 - **Who:** `FOUNDER_EMAILS` with a fresh code; 404 to anyone else.
 - **Shows:** find a business; a business (enter as support with a reason and a time box, needs
-  attention, recent jobs with Run again, sync runs, support visits); health across businesses.
+  attention, recent jobs with Run again, sync runs, support visits); health across businesses; sign-up
+  links, made, copied once and withdrawn (T4.19).
 - **May follow the first customer** (B-8). No customer sees it.
 
 ---

@@ -16,6 +16,7 @@ from app.jobs import drain
 from app.main import app
 from app.models import Location, Tenant
 from tests.accounts import confirm_email
+from tests.browser import signup_token
 from tests.sample_files import jpeg
 
 
@@ -70,14 +71,15 @@ async def test_a_slow_extraction_does_not_hold_up_other_requests(monkeypatch):
             html = (await client.get(page)).text
             return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
 
+        invited = signup_token("o@rosewood.test")
         await client.post(
             "/signup",
             data={
                 "accept_terms": "on",
                 "business_name": "Rosewood",
-                "email": "o@rosewood.test",
+                "token": invited,
                 "password": "a-good-password",
-                "csrf_token": await form_token("/signup"),
+                "csrf_token": await form_token(f"/signup?token={invited}"),
             },
         )
         confirm_email("o@rosewood.test")

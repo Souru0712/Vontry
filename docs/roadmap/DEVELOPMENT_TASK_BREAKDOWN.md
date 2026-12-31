@@ -123,7 +123,7 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
 | T4.15 | Invoice extraction trial on real invoices | P1 | S | M6 | T2.11, OA-4 | Completed (2026-12-03; each reading's tokens kept on its invoice (`documents.extract_usage`, migration `d6f1b8e3a5c7`), `extraction-quality` reports tokens and cost per invoice beside per-field accuracy; the trial runs locally while staging waits (C-56). Run on four real invoices (JFC and Hadson, 16 pages, 284 lines), kept out of the repository: quantities, prices and amounts right on every line, 57 of 59 dates; receiving's piece count fixed for ounces written Z, pieces times a pack size and bracketed packs; 23¢ to 65¢ an invoice; a reading the API refuses now points to receiving by hand. PD-25's cap kept at 40 (C-70); the photo draft against the owner's purpose (C-71) is PD-70, with PD-67 and PD-68, OPEN) |
 | T4.16 | Contract migration (DM-16) | P1 | L | M6 | T1.05, T1.13, T1.18, T3.12 | Completed (2026-12-02; C-65, ADR-0099: `users.tenant_id`, `tenants.plan` and `stock_items` with its `qty_base` projection dropped; stock is held on `item_locations`, its quantity the ledger's balance; eight references re-pointed, history kept; migrations `d1f4a8c3e6b2`, `f2b6d8a4c1e9`, `a3c7e1f5b9d2`, `b5d9f3a7c2e4`, `c8e2a4f6d1b3`) |
 | T4.18 | The photo draft to the owner's purpose (C-71) | P1 | L | M6 | T4.15 | Completed (2026-12-04; C-72: a new item made from an invoice line, invoiced, arrived and kept a line with discrepancies (AC-RCV-06), several pages read as one invoice (ADR-0101); C-73: a counted item received in single pieces unless its own case is a group the notation prints (PD-68)) |
-| T4.19 | Consultation first: the public buttons, and sign-up by link (C-127) | P1 | S | M6 | RD-2 | Not started |
+| T4.19 | Consultation first: the public buttons, and sign-up by link (C-127) | P1 | S | M6 | RD-2 | In review (built 2026-12-31; the wording and the link's rules await the owner, PD-101) |
 | T4.17 | Launch gate review | P1 | S | M6 | all P1, incl. T4.16, T4.18 | In progress (2026-12-06; G-R1 evidence prepared in GATE_REVIEWS, gate by gate, ahead of its deferred and in-progress dependencies: not passed; `scripts/trace_criteria.py` traces every R1 criterion, kept by a test; `docs/RUNBOOKS.md` written; PD-71..75 decided as C-74..C-78 and built where they are code: the encryption key ring, a request-size cap with upload limits, `forget-person`. 2026-12-08: secret scanning and push protection on. Left: hosting, monitoring, the owner's checks, onboarding sessions, pilots, the load run, sign-off) |
 | T4B.01–13 | R1.1 increment (outline) | P2 | — | M7 | G-R1 | Not started |
 | T5.01–04 | JuJu validation (outline; plan in JUJU_VALIDATION_PLAN) | P2 | — | M3, M4, M7 | M3/M4/M7 | Not started |
@@ -1442,6 +1442,9 @@ every task is *Not started* or *Ready*; none is complete. Stages, milestones and
   and plan once; the 30 days start when the workspace is made.
 - **Tests:** public pages, sign-up with a good, used, expired and missing link; the demo still builds.
 - **Done when:** merged before the first customer, with the owner's approval of the wording.
+- **As built (2026-12-31):** ADR-0115. `/signup` with no link goes to `/consultation`; a link that opens
+  nothing has a page of its own, for a customer already on the way. The founder's first account gets its
+  link from the server (`app.cli signup-link`).
 
 ### T4.17 Launch gate review · P1 · S
 - **Objective:** confirm every NFR §8 production-readiness gate with evidence (G-R1).

@@ -34,10 +34,10 @@
         <p class="mk-body">Every sale takes its ingredients out of stock, in bags, grams and millilitres,
           and you are told what runs out next. Connect Square, or enter the day's sales yourself.</p>
         <div class="hero-cta">
-          <a class="mk-pill" href="/signup">See it on your own stock</a>
+          <a class="mk-pill" href="/consultation">Book a consultation</a>
           <a class="link" href="#receiving">Watch a delivery get received</a>
         </div>
-        <p class="mk-small hero-note">{{ trial_days }} days free, on the full product. No card required.</p>
+        <p class="mk-small hero-note">We look at your stock together first. Then {{ trial_days }} days free, no card required.</p>
       </div>
 
       <div class="mk-panel" data-motion="stock" aria-hidden="true">
@@ -185,7 +185,7 @@
               supplier's wording is remembered for next time.</p>
           </div>
         </div>
-        <a class="link" href="/signup">Try it with your own invoice</a>
+        <a class="link" href="/consultation">Bring an invoice to your consultation</a>
       </div>
     </div>
   </section>
@@ -294,13 +294,13 @@
             {% endfor %}
           </ul>
           <div class="plan-cta">
-            <a class="link" href="/signup?plan={{ plan.code }}">Choose {{ plan.name }}</a>
+            <a class="link" href="/consultation?plan={{ plan.code }}">Ask about {{ plan.name }}</a>
           </div>
         </div>
         {% endfor %}
       </div>
       <div class="price-close" data-motion="self">
-        <p class="mk-small">{{ trial_days }} days free on the plan you pick, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
+        <p class="mk-small">{{ trial_days }} days free on the plan we agree, no card. Every plan has the whole core: stock, recipes, receiving, counts, waste, reorder and reports.</p>
         <div class="cluster">
           <a class="link" href="/pricing">See what each plan includes</a>
         </div>

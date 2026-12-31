@@ -1,0 +1,61 @@
+{#- How a business starts (C-127): a conversation, then a sign-up link of its own. The button opens the
+    visitor's email; nothing is typed or kept here. Requires: booking_email, trial_days, and plan when
+    a plan's button led here. -#}
+{% extends "layouts/marketing.html" %}
+{% import "components/actions.html" as actions %}
+{% block content %}
+<div class="pub-head">
+  <p class="pub-label">Consultation</p>
+  <h1>Start with a conversation</h1>
+  <p class="pub-lede">Before you sign up, we look at how your business buys, uses and counts its stock, and
+whether Vontry fits. It is free, and you decide afterwards.{% if plan %} You asked about {{ plan.name }}: we will
+check together that it is the right plan.{% endif %}</p>
+  <div class="pub-act">{{ actions.link_button(booking_email, "Email us to book") }}
+    <span>or write to <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a></span></div>
+</div>
+
+<section class="pub-part">
+  <h2>What we talk through</h2>
+  <div>
+    <ul class="pub-list">
+      <li>What you keep in stock, and how you measure it</li>
+      <li>Where your sales come from: Square, another POS, or none</li>
+      <li>Your deliveries, your recipes and your dates</li>
+      <li>Which plan fits, and what it costs</li>
+    </ul>
+  </div>
+</section>
+
+<section class="pub-part">
+  <h2>What to put in your email</h2>
+  <div>
+    <p>Your business's name, how many locations you have, how you take sales today, and a few times that
+suit you. Tell us what goes wrong with your stock now: that is where we start.</p>
+  </div>
+</section>
+
+<section class="pub-part">
+  <h2>What happens next</h2>
+  <div>
+    <dl class="pub-questions">
+      <dt>We agree a time and talk.</dt>
+      <dd>If Vontry is not right for your business, we say so.</dd>
+      <dt>You get your own sign-up link.</dt>
+      <dd>It is for your email address and the plan we agreed, and it works once.</dd>
+      <dt>You have {{ trial_days }} days free.</dt>
+      <dd>They start when you create your workspace. No card is needed, and nothing is charged when they
+        end unless you subscribe.</dd>
+      <dt>We help you set up.</dt>
+      <dd>Your items, your recipes and your first count. Write to us at any step.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="pub-part">
+  <h2>Already have a link?</h2>
+  <div>
+    <p>Open it from the email we sent you. If it no longer works, write to us for a new one. If you have
+signed up already, <a href="/login">log in</a>.</p>
+  </div>
+</section>
+{% endblock %}

@@ -18,7 +18,9 @@ from app.access.system import find_tenants, integrity, last_beat, tenant_by_id
 from app.db import get_db
 from app.entitlements import entitlements, state
 from app.models import ExceptionRecord, Job, Location, SupportSession, SyncRun, User, UserSession
+from app.plans import public_plans
 from app.security import require_user
+from app.signup_links import LIFETIME, LinkRefused, make_link, open_links, spend
 from app.support import (
     SupportRefused,
     console_open,
@@ -119,6 +121,56 @@ def health_page(
             "now": now,
         },
     )
+
+
+def _links_page(request: Request, db: Session, status_code: int = 200, **shown: object):
+    """The form and the links that still work; `made` and `address` right after making one."""
+    return templates.TemplateResponse(
+        request,
+        "founder/signup_links.html",
+        {
+            "title": "Founder console: sign-up links",
+            "plans": public_plans(db),
+            "links": open_links(db),
+            "days": LIFETIME.days,
+            **shown,
+        },
+        status_code=status_code,
+    )
+
+
+@router.get(PAGE + "/signup-links", response_class=HTMLResponse)
+def signup_links_page(
+    request: Request, db: Session = Depends(get_db), founder: User = Depends(require_console)
+):
+    return _links_page(request, db)
+
+
+@router.post(PAGE + "/signup-links")
+def make_signup_link(
+    request: Request,
+    email: str = Form(""),
+    plan: str = Form(""),
+    db: Session = Depends(get_db),
+    founder: User = Depends(require_console),
+):
+    """Answered with the page itself, not a redirect: the address is shown once and never kept."""
+    try:
+        made, address = make_link(db, email, plan, by_user_id=founder.id)
+    except LinkRefused as exc:
+        return _links_page(request, db, 400, error=str(exc), email=email, chosen=plan)
+    db.commit()
+    return _links_page(request, db, made=made, address=address)
+
+
+@router.post(PAGE + "/signup-links/{link_id}/withdraw")
+def withdraw_signup_link(
+    link_id: int, db: Session = Depends(get_db), founder: User = Depends(require_console)
+):
+    """Gone already (used, expired, withdrawn twice) is what was asked for, so never an error."""
+    spend(db, link_id)
+    db.commit()
+    return RedirectResponse(PAGE + "/signup-links", status_code=303)
 
 
 @router.get(PAGE + "/tenants/{tenant_id}", response_class=HTMLResponse)
